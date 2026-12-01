@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
-import { healthRouter } from './routes/health.routes';
-import { notFoundHandler } from './middlewares/not-found.middleware';
-import { errorHandler } from './middlewares/error.middleware';
+import { healthRouter } from './routes/health.routes.js';
+import { notFoundHandler } from './middlewares/not-found.middleware.js';
+import { errorHandler } from './middlewares/error.middleware.js';
 
 export function createApp(): Express {
   const app = express();

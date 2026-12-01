@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { AppError } from '../utils/app-error';
+import { AppError } from '../utils/app-error.js';
 
 export function errorHandler(
   error: unknown,

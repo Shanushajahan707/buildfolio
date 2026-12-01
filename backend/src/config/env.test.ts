@@ -1,4 +1,4 @@
-import { loadEnv } from './env';
+import { loadEnv } from './env.js';
 
 const validEnv = {
   NODE_ENV: 'test',

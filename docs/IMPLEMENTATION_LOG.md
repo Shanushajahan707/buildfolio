@@ -65,4 +65,69 @@
 ### Relevant commits
 
 - `bde6a3a` — `docs: initialize project universe architecture`
-- Pending follow-up documentation commit recording Phase 0 completion.
+- `dc86e93` — `docs: record phase 0 completion`
+
+## Phase 1 — Project foundation
+
+### Date
+
+2026-12-01
+
+### Actions performed
+
+- Scaffolded `frontend/` with Next.js `16.4.6`, React `19.3.0`, TypeScript, Tailwind CSS `4.3.3`, App Router, and ESLint.
+- Replaced the generated homepage/metadata with a minimal Project Universe foundation page.
+- Added frontend Jest + React Testing Library setup and a baseline page test.
+- Added frontend `typecheck` script and pinned Turbopack's root to `frontend/` to avoid parent-directory lockfile warnings.
+- Initialized `backend/` as an Express `5.3.0` TypeScript API.
+- Established Clean Architecture directories: `entities`, `providers`, `repositories`, `usecases`, `controllers`, `routes`, `middlewares`, `validators`, `config`, and `utils`.
+- Added Zod-backed environment validation with `dotenv` for local `.env` loading.
+- Added `/api/health`, centralized JSON 404 handling, and safe error responses.
+- Added backend Jest + Supertest baseline tests for environment validation, health endpoint, and 404 handling.
+- Added backend ESLint and Prettier configuration.
+- Converted the backend to ESM: `"type": "module"`, `NodeNext` TypeScript module resolution, `.js` import specifiers, and the `ts-jest` ESM preset.
+- Updated `README.md` and `docs/IMPLEMENTATION_PLAN.md` with setup commands, structure, and Phase 1 status.
+
+### Architectural decisions
+
+- Use npm independently inside `frontend/` and `backend/`; no root workspace was introduced.
+- Keep frontend and backend as separately installable/deployable applications inside the same Git repository.
+- Keep Zod environment validation because it gives typed, validated configuration before the server accepts traffic.
+- Keep `.env` loading local-only through `dotenv`; production must use real environment variables.
+- Use ESM for the backend to align with modern Node.js module behavior.
+- Keep MongoDB connectivity out of Phase 1; `MONGODB_URI` is validated but not yet connected.
+- Commit the generated `frontend/AGENTS.md` because Next.js regenerates it and the file documents version-specific rules.
+
+### Tests performed
+
+- Frontend `npm run lint` — passed.
+- Frontend `npm run typecheck` — passed.
+- Frontend `npm test` — 1 suite passed, 1 test passed.
+- Frontend `npm run build` — passed; `/` and `/_not-found` prerendered as static content.
+- Backend `npm test` after ESM conversion — 2 suites passed, 6 tests passed.
+- Backend `npm run typecheck` — passed.
+- Backend `npm run lint` — passed.
+- Backend `npm run build` — passed.
+- Backend `npm start` — started successfully on port `4000`.
+- `curl http://localhost:4000/api/health` — returned `200` with `status: "ok"`.
+- `git check-ignore` verified `.env` files are ignored and `.env.example` files are tracked.
+
+### Issues discovered
+
+- Backend `npm audit --omit=dev` reports `0` production vulnerabilities.
+- Backend/frontend `npm audit` report `18` moderate vulnerabilities in dev/test tooling, primarily Jest/`glob`/`minimatch`; production dependencies are clean. This should be reviewed during the security audit phase.
+- MongoDB Atlas credentials are still not configured; the backend does not yet connect to MongoDB.
+
+### Pending work
+
+- Commit the ESM backend adjustment and Phase 1 documentation updates.
+- Phase 2: public experience, visual direction, navigation, discovery layouts, and resilient loading states.
+- Phase 3: MongoDB providers, project/theme/question schemas, repositories, use cases, and public APIs.
+
+### Relevant commits
+
+- `bde6a3a` — `docs: initialize project universe architecture`
+- `dc86e93` — `docs: record phase 0 completion`
+- `cc75e63` — `feat(frontend): initialize Next.js foundation`
+- `47ac118` — `feat(backend): initialize Express API foundation`
+- Current commit — ESM backend adjustment plus Phase 1 log update.
