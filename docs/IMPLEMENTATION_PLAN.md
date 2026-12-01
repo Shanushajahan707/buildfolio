@@ -1,0 +1,286 @@
+# Project Universe Implementation Plan
+
+## Status legend
+
+- `[ ]` Not started
+- `[~]` In progress
+- `[x]` Completed and verified
+
+## Phase 0 — Workspace audit and architecture foundation
+
+Goal: verify repository boundaries, define architecture, and prepare documentation before application code.
+
+Tasks:
+
+- [x] Inspect `F:\Portfolio` and identify existing folders.
+- [x] Confirm `F:\Portfolio` is not a Git repository.
+- [x] Confirm `F:\Portfolio\portfolio` is an independent Angular portfolio repository.
+- [x] Confirm `project-universe` did not already exist.
+- [x] Create `F:\Portfolio\project-universe` as a sibling directory.
+- [x] Initialize an independent Git repository inside `project-universe`.
+- [x] Create feature branch `feature/project-universe-initial-development`.
+- [x] Create initial README, implementation plan, architecture document, implementation log, and root `.gitignore`.
+- [ ] Commit Phase 0 documentation.
+
+Acceptance criteria:
+
+- Portfolio files and Git history remain unchanged.
+- Project Universe is not nested inside the portfolio repository.
+- Parent workspace has no `.git` directory.
+- The new repository has its own feature branch.
+
+## Phase 1 — Project foundation
+
+Goal: create runnable frontend and backend foundations with strict TypeScript, environment validation, linting, formatting, and tests.
+
+Tasks:
+
+- [ ] Initialize Next.js App Router frontend with TypeScript and Tailwind CSS.
+- [ ] Initialize Express TypeScript backend.
+- [ ] Configure strict TypeScript and shared lint/format conventions.
+- [ ] Establish backend Clean Architecture directories.
+- [ ] Add environment validation for backend and frontend.
+- [ ] Add test runners and baseline tests.
+- [ ] Verify local startup commands for both apps.
+- [ ] Update README and implementation log.
+- [ ] Commit foundation work incrementally.
+
+Dependencies:
+
+- Node.js and npm versions confirmed.
+- No MongoDB connection required for initial compile/startup verification, but runtime configuration must be explicit.
+
+Acceptance criteria:
+
+- `frontend` and `backend` can be installed independently.
+- Backend validates required environment variables before accepting traffic.
+- Frontend has a minimal shell that does not depend on the backend.
+- Baseline lint/typecheck/test commands are documented and run.
+
+## Phase 2 — Public experience
+
+Goal: implement the immersive public landing and discovery experience.
+
+Tasks:
+
+- [ ] Define the visual direction and theme token system.
+- [ ] Implement public layout, navigation, footer, and connection indicator shell.
+- [ ] Implement landing composition and introductory typography.
+- [ ] Add restrained Three.js/React Three Fiber scene with reduced-motion and mobile fallbacks.
+- [ ] Implement project discovery sections using editorial/asymmetric layouts.
+- [ ] Add loading, empty, error, retry, and unavailable states.
+- [ ] Verify responsive behavior and accessibility basics.
+
+Dependencies:
+
+- Phase 1 frontend foundation.
+- Public API contract may initially use clearly isolated fixtures only for layout development; production data must come from the public API.
+
+Acceptance criteria:
+
+- Public pages render without backend availability for static shell content.
+- Heavy 3D code is lazy-loaded.
+- Animations respect `prefers-reduced-motion`.
+- No admin route or private information appears publicly.
+
+## Phase 3 — Backend and data model
+
+Goal: implement Clean Architecture project, theme, question, and publishing APIs.
+
+Tasks:
+
+- [ ] Define entities, DTOs, repositories, providers, use cases, controllers, routes, validators, and middlewares.
+- [ ] Implement MongoDB/Mongoose providers and indexes.
+- [ ] Implement project CRUD internals and public read APIs.
+- [ ] Implement publish/unpublish/private visibility rules.
+- [ ] Implement featured/latest/category/technology endpoints.
+- [ ] Implement active theme and public theme endpoints.
+- [ ] Implement custom question templates and project answers.
+- [ ] Add unit, integration, validation, and security tests.
+
+Dependencies:
+
+- MongoDB Atlas connection string for real integration verification.
+- Phase 1 backend foundation.
+
+Acceptance criteria:
+
+- Public endpoints return explicit DTOs only.
+- Private/unpublished projects are never exposed publicly.
+- Business logic remains independent of Express and Mongoose.
+- Validation rejects malformed input before persistence.
+
+## Phase 4 — Authentication and admin
+
+Goal: create the private admin control room and secure authentication.
+
+Tasks:
+
+- [ ] Implement secure initial administrator setup/seed flow.
+- [ ] Implement Argon2id or bcrypt password hashing.
+- [ ] Implement login, logout, session validation, and session invalidation.
+- [ ] Use secure HTTP-only cookies with appropriate SameSite and production Secure settings.
+- [ ] Implement login rate limiting and CSRF protections where applicable.
+- [ ] Implement admin authorization middleware for all protected routes.
+- [ ] Build private admin dashboard shell at a non-obvious route.
+- [ ] Implement dashboard metrics and diagnostics.
+
+Dependencies:
+
+- Phase 3 project APIs or coordinated API contracts.
+- Secure environment secrets for JWT/session/password configuration.
+
+Acceptance criteria:
+
+- No public signup exists.
+- Login errors do not reveal whether an account exists.
+- Anonymous users cannot access admin APIs.
+- Sessions use HTTP-only cookies, not browser storage.
+- Destructive/admin actions are authorized server-side.
+
+## Phase 5 — Storytelling editor
+
+Goal: implement flexible project content management and live preview.
+
+Tasks:
+
+- [ ] Build organized project editor tabs/sections.
+- [ ] Implement common project fields and classification.
+- [ ] Implement optional reorderable story sections.
+- [ ] Implement supported structured section types safely.
+- [ ] Implement custom question management.
+- [ ] Implement media/gallery/link management.
+- [ ] Implement draft preview and unsaved-change warnings.
+- [ ] Implement publish/unpublish/archive/duplicate/reorder workflows.
+
+Dependencies:
+
+- Phase 4 admin authentication.
+- Phase 3 project schema and APIs.
+
+Acceptance criteria:
+
+- New optional questions can be added without changing the core project schema.
+- Arbitrary HTML/JavaScript from content cannot execute.
+- Project pages render only enabled sections with published content.
+- Admin actions provide clear validation and confirmation feedback.
+
+## Phase 6 — Theme studio
+
+Goal: implement dynamic theme management and project-specific appearance.
+
+Tasks:
+
+- [ ] Implement theme schema, validation, and repositories.
+- [ ] Implement theme CRUD, duplication, draft/publish state, and default selection.
+- [ ] Build visual palette editor with color and hex controls.
+- [ ] Apply themes through CSS variables.
+- [ ] Support project-specific theme assignment and reset-to-default.
+- [ ] Implement live preview and cache-safe theme delivery.
+
+Dependencies:
+
+- Phase 3 theme APIs.
+- Phase 4 admin authentication.
+- Phase 2 public theme token integration.
+
+Acceptance criteria:
+
+- Normal theme changes do not require frontend redeployment.
+- Public pages apply active and project-specific themes safely.
+- Theme drafts do not affect public output until published/activated as designed.
+
+## Phase 7 — Performance and resilience
+
+Goal: optimize initial loading, caching, retries, and cold-start behavior.
+
+Tasks:
+
+- [ ] Load initial featured projects efficiently.
+- [ ] Implement pagination/cursor loading for remaining projects.
+- [ ] Add backend cache headers and safe public response caching.
+- [ ] Implement request timeouts, retry limits, and connection states.
+- [ ] Add subtle public connection indicator based on real request results.
+- [ ] Provide cached/fallback public content where safe.
+- [ ] Add admin diagnostics for API/database status.
+
+Dependencies:
+
+- Phase 3 public APIs.
+- Phase 2 public loading architecture.
+
+Acceptance criteria:
+
+- Initial public experience does not require the entire project collection.
+- Private/unpublished data is never cached into public responses.
+- Backend cold starts degrade gracefully.
+- No continuous unnecessary polling is introduced.
+
+## Phase 8 — Final quality and security audit
+
+Goal: verify security, accessibility, responsiveness, performance, and documentation.
+
+Tasks:
+
+- [ ] Run security review against authentication, authorization, cookies, CSRF, CORS, rate limits, injection, XSS, uploads, URL validation, and secret exposure.
+- [ ] Run frontend accessibility and responsive review.
+- [ ] Run performance review for initial load, lazy loading, animation, and caching.
+- [ ] Complete/verify test coverage and fix failures.
+- [ ] Update `AUDIT.md`, `SECURITY.md`, and operations documentation.
+
+Dependencies:
+
+- All prior phases.
+
+Acceptance criteria:
+
+- No known critical/high security issue remains unaddressed.
+- Public and admin flows have executed tests, not just written tests.
+- Documentation matches the implemented system.
+
+## Phase 9 — Deployment
+
+Goal: deploy frontend, backend, database, and media services independently.
+
+Tasks:
+
+- [ ] Configure Vercel frontend deployment.
+- [ ] Configure Render backend deployment.
+- [ ] Configure MongoDB Atlas network/database access.
+- [ ] Configure Cloudinary media credentials.
+- [ ] Configure production environment variables.
+- [ ] Verify authentication, public APIs, caching, SEO, and error handling in production.
+- [ ] Document deployment and rollback procedures.
+
+Dependencies:
+
+- Completed and audited application.
+- User-provided deployment accounts/secrets where required.
+
+Acceptance criteria:
+
+- Frontend and backend deploy independently.
+- Public visitors can browse published projects.
+- Admin can authenticate and manage content.
+- Private routes/data remain protected.
+- Operations documentation is verified against the real deployment.
+
+## Architectural risks and mitigations
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| Render cold starts make public pages feel broken | Poor first impression | Lightweight initial load, caching, retry/timeout handling, subtle status indicator, graceful fallback |
+| Flexible storytelling schema becomes unmanageable | Admin complexity and rendering bugs | Typed section registry, discriminated unions, validation per section type, safe renderers |
+| Theme changes leak into cached public responses | Stale or incorrect themes | Cache keys include theme version/slug; explicit revalidation strategy |
+| Admin route is discoverable | Increased attack surface | Non-obvious route plus mandatory authentication/authorization; no public links or indexing |
+| Content rendering introduces XSS | Security vulnerability | No arbitrary HTML execution; sanitize/validate structured content; safe React rendering |
+| Portfolio accidentally receives Project Universe files | Repository contamination | Sibling directory, independent `.git`, verify `git rev-parse` before every commit |
+| Scope grows before foundations are stable | Delays and rework | Phase gates, incremental commits, documentation updates after each phase |
+
+## Current decisions
+
+- Project Universe is a sibling of `portfolio`, not a subdirectory.
+- Parent `F:\Portfolio` remains non-Git.
+- Project Universe uses its own Git repository and feature branch.
+- Frontend and backend are separate deployable applications within the same repository.
+- MongoDB Atlas, Vercel, Render, and Cloudinary are the intended production services.
