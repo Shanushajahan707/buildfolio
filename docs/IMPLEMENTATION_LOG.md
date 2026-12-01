@@ -64,4 +64,5 @@
 
 ### Relevant commits
 
-- Pending initial Phase 0 commit.
+- `bde6a3a` — `docs: initialize project universe architecture`
+- Pending follow-up documentation commit recording Phase 0 completion.

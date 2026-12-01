@@ -20,7 +20,7 @@ Tasks:
 - [x] Initialize an independent Git repository inside `project-universe`.
 - [x] Create feature branch `feature/project-universe-initial-development`.
 - [x] Create initial README, implementation plan, architecture document, implementation log, and root `.gitignore`.
-- [ ] Commit Phase 0 documentation.
+- [x] Commit Phase 0 documentation.
 
 Acceptance criteria:
 
