@@ -120,7 +120,6 @@
 
 ### Pending work
 
-- Commit the ESM backend adjustment and Phase 1 documentation updates.
 - Phase 2: public experience, visual direction, navigation, discovery layouts, and resilient loading states.
 - Phase 3: MongoDB providers, project/theme/question schemas, repositories, use cases, and public APIs.
 
@@ -130,4 +129,5 @@
 - `dc86e93` — `docs: record phase 0 completion`
 - `cc75e63` — `feat(frontend): initialize Next.js foundation`
 - `47ac118` — `feat(backend): initialize Express API foundation`
-- Current commit — ESM backend adjustment plus Phase 1 log update.
+- `49f83ac` — `refactor(backend): adopt ESM modules`
+- This documentation commit records Phase 1 setup commands and completion status.

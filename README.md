@@ -4,7 +4,7 @@ Project Universe is an independent platform for presenting, documenting, managin
 
 ## Current status
 
-Phase 0 — workspace audit and architecture foundation is in progress. This repository currently contains project documentation and governance files. Application code has not been initialized yet.
+Phase 1 — project foundation is implemented. The repository now contains a runnable Next.js frontend foundation and an Express TypeScript backend foundation with environment validation, health endpoint, linting, formatting, typechecking, and baseline tests.
 
 ## Product goals
 
@@ -15,12 +15,12 @@ Phase 0 — workspace audit and architecture foundation is in progress. This rep
 - Themes can be changed dynamically without frontend redeployment.
 - The frontend remains resilient when the backend is cold-starting or temporarily unavailable.
 
-## Planned technology stack
+## Technology stack
 
-- Frontend: Next.js App Router, React, TypeScript, Tailwind CSS, Three.js, React Three Fiber, GSAP, Lenis, Lucide icons.
-- Backend: Node.js, Express, TypeScript, MongoDB Atlas, Mongoose, JWT, secure HTTP-only cookies, Zod.
-- Architecture: Clean Architecture with explicit entities, providers, repositories, use cases, controllers, routes, middlewares, validators, config, and utilities.
-- Deployment: Vercel for frontend, Render for backend, MongoDB Atlas for data, Cloudinary for media.
+- Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, ESLint, Jest, React Testing Library.
+- Backend: Node.js, Express 5, TypeScript, MongoDB/Mongoose, Zod environment validation, Jest, Supertest.
+- Planned additions: Three.js, React Three Fiber, GSAP, Lenis, Lucide icons, JWT/session auth, Cloudinary.
+- Deployment target: Vercel for frontend, Render for backend, MongoDB Atlas for data, Cloudinary for media.
 
 ## Repository boundary
 
@@ -34,26 +34,132 @@ F:\Portfolio\
 
 The parent folder is not a Git repository. Project Universe has its own `.git` directory and must never be committed into the portfolio repository.
 
-## Planned structure
+## Project structure
 
 ```text
 project-universe/
-├── frontend/           # Next.js public experience and private admin UI
-├── backend/            # Express API and Clean Architecture backend
-├── docs/               # Architecture, operations, security, and audit documentation
+├── frontend/                 # Next.js App Router application
+│   ├── app/                  # Routes, layouts, and pages
+│   ├── components/           # Planned shared/public/admin components
+│   ├── __tests__/            # Frontend Jest tests
+│   ├── .env.example
+│   └── package.json
+├── backend/                  # Express API
+│   ├── src/
+│   │   ├── entities/         # Domain entities
+│   │   ├── providers/        # External service adapters
+│   │   ├── repositories/     # Persistence abstractions
+│   │   ├── usecases/         # Application workflows
+│   │   ├── controllers/      # HTTP controllers
+│   │   ├── routes/           # Express routes
+│   │   ├── middlewares/      # Auth, errors, validation, security
+│   │   ├── validators/       # Request schemas
+│   │   ├── config/           # Environment configuration
+│   │   ├── utils/            # Shared utilities
+│   │   ├── app.ts            # Express app factory
+│   │   └── main.ts           # Server entry point
+│   ├── .env.example
+│   └── package.json
+├── docs/                     # Architecture, plan, log, and future operations docs
 ├── README.md
 └── .gitignore
 ```
+
+## Prerequisites
+
+- Node.js `20.19+` or `22+`/`24+`
+- npm `10+`
+- Git
+
+## Backend setup
+
+```bash
+cd backend
+cp .env.example .env
+npm install
+```
+
+Edit `backend/.env` and provide at least:
+
+```env
+NODE_ENV=development
+PORT=4000
+MONGODB_URI=mongodb://127.0.0.1:27017/project-universe
+FRONTEND_URL=http://localhost:3000
+```
+
+`MONGODB_URI` is required for environment validation. MongoDB connectivity is implemented in a later phase; the current backend validates configuration and serves the health endpoint.
+
+Backend commands:
+
+```bash
+npm run dev          # Start API with tsx watch mode
+npm run build        # Compile TypeScript to dist/
+npm start            # Run compiled backend
+npm test             # Run Jest tests
+npm run lint         # Run ESLint
+npm run typecheck    # Run TypeScript without emitting files
+npm run format       # Format with Prettier
+npm run format:check # Check formatting
+```
+
+Health check:
+
+```bash
+curl http://localhost:4000/api/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok",
+  "service": "project-universe-api",
+  "timestamp": "2026-12-01T00:00:00.000Z"
+}
+```
+
+## Frontend setup
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+```
+
+`frontend/.env` is optional for the foundation. When backend integration begins, set:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
+
+Frontend commands:
+
+```bash
+npm run dev          # Start Next.js dev server
+npm run build        # Create production build
+npm start            # Run production server
+npm test             # Run Jest + React Testing Library tests
+npm run lint         # Run ESLint
+npm run typecheck    # Run TypeScript without emitting files
+```
+
+## Environment variables
+
+Backend variables are documented in `backend/.env.example`. Frontend public variables are documented in `frontend/.env.example`.
+
+Rules:
+
+- Never commit `.env` files.
+- Only `NEXT_PUBLIC_` frontend variables are exposed to the browser.
+- Backend secrets stay server-side.
+- Required backend variables are validated before the server accepts traffic.
 
 ## Documentation
 
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Implementation log](docs/IMPLEMENTATION_LOG.md)
-
-## Development
-
-No application dependencies have been installed yet. Local setup instructions will be added when Phase 1 initializes the frontend and backend.
 
 ## Security
 

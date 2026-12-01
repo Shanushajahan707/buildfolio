@@ -35,15 +35,15 @@ Goal: create runnable frontend and backend foundations with strict TypeScript, e
 
 Tasks:
 
-- [ ] Initialize Next.js App Router frontend with TypeScript and Tailwind CSS.
-- [ ] Initialize Express TypeScript backend.
-- [ ] Configure strict TypeScript and shared lint/format conventions.
-- [ ] Establish backend Clean Architecture directories.
-- [ ] Add environment validation for backend and frontend.
-- [ ] Add test runners and baseline tests.
-- [ ] Verify local startup commands for both apps.
-- [ ] Update README and implementation log.
-- [ ] Commit foundation work incrementally.
+- [x] Initialize Next.js App Router frontend with TypeScript and Tailwind CSS.
+- [x] Initialize Express TypeScript backend.
+- [x] Configure strict TypeScript and shared lint/format conventions.
+- [x] Establish backend Clean Architecture directories.
+- [x] Add environment validation for backend and frontend.
+- [x] Add test runners and baseline tests.
+- [x] Verify local startup commands for both apps.
+- [x] Update README and implementation log.
+- [x] Commit foundation work incrementally.
 
 Dependencies:
 
