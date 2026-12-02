@@ -3,6 +3,8 @@ import type {
   AdminProfile,
   AdminProject,
   AdminProjectListResponse,
+  AdminProjectPatch,
+  AdminProjectWrite,
   ProjectVisibility,
 } from "@/types/admin";
 
@@ -168,4 +170,26 @@ export function setProjectVisibility(
     method: "PATCH",
     body: JSON.stringify({ visibility }),
   });
+}
+
+export function getAdminProject(slug: string): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}`);
+}
+
+export async function createProject(write: AdminProjectWrite): Promise<AdminProject> {
+  return adminRequest<AdminProject>("/projects", {
+    method: "POST",
+    body: JSON.stringify(write),
+  });
+}
+
+export function updateProject(slug: string, patch: AdminProjectPatch): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteProject(slug: string): Promise<void> {
+  await adminRequest<void>(`/projects/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }

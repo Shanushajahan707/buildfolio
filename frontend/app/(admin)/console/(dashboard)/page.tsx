@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { AdminDiagnostics, AdminProject, ProjectVisibility } from "@/types/admin";
 import {
@@ -159,14 +160,22 @@ export default function ConsoleDashboardPage() {
               {projects.length} total · {filtered.length} shown
             </p>
           </div>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter by title, slug, or category"
-            aria-label="Filter projects"
-            className="w-full max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent sm:w-72"
-          />
+          <div className="flex items-center gap-3">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Filter by title, slug, or category"
+              aria-label="Filter projects"
+              className="w-full max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent sm:w-72"
+            />
+            <Link
+              href="/console/projects/new"
+              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
+            >
+              New project
+            </Link>
+          </div>
         </div>
 
         {error ? (
@@ -212,6 +221,12 @@ export default function ConsoleDashboardPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Link
+                    href={`/console/projects/${project.slug}`}
+                    className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+                  >
+                    Edit
+                  </Link>
                   {project.publication === "draft" ? (
                     <button
                       type="button"
