@@ -292,6 +292,7 @@ Complete — verified against a real MongoDB Atlas cluster on 2026-12-02 (see Ph
 ### Environment notes
 
 - Local `.env` now uses the Atlas `MONGODB_URI`; JWT secrets were regenerated as 64-char hex values and the initial admin password was replaced with a generated value (the email-as-password placeholder was too weak). `.env` remains gitignored; `.env.example` keeps commented placeholders.
+- Post-phase fix `f22d4d8`: hero mouse-follow used `state.pointer`, which never updates because the canvas wrapper is `pointer-events-none` — pointer is now tracked on `window`. Scroll-triggered reveals caused React hydration mismatches because GSAP mutated DOM before streamed boundaries hydrated; init is deferred to `window.load` + `requestAnimationFrame`. `THREE.Clock` deprecation silenced by accumulating delta time manually.
 
 ### Relevant commits
 
