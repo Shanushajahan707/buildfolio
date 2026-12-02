@@ -8,6 +8,10 @@ import {
   PROJECT_VISIBILITIES,
   TECHNOLOGY_CATEGORIES,
 } from '../entities/project.entity.js';
+import {
+  QUESTION_INPUT_TYPES,
+  QUESTION_TEMPLATE_STATUSES,
+} from '../entities/question.entity.js';
 import { projectSlugSchema } from './public.validator.js';
 
 export const loginSchema = z.object({
@@ -73,4 +77,47 @@ export const adminProjectsQuerySchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
   publication: z.enum(PROJECT_PUBLICATION_STATES).optional(),
   visibility: z.enum(PROJECT_VISIBILITIES).optional(),
+});
+
+export const questionKeySchema = projectSlugSchema;
+
+export const questionKeyParamsSchema = z.object({ key: questionKeySchema });
+
+export const answerParamsSchema = z.object({
+  slug: projectSlugSchema,
+  templateKey: questionKeySchema,
+});
+
+const questionTemplateFieldsSchema = z.object({
+  key: questionKeySchema,
+  label: z.string().trim().min(1).max(120),
+  prompt: z.string().trim().min(1).max(2000),
+  inputType: z.enum(QUESTION_INPUT_TYPES),
+  options: z.array(z.string().trim().min(1).max(120)).max(50),
+  required: z.boolean(),
+  status: z.enum(QUESTION_TEMPLATE_STATUSES),
+});
+
+export const questionTemplateWriteSchema = questionTemplateFieldsSchema.superRefine(
+  (value, ctx) => {
+    if (value.inputType === 'select' && value.options.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'Select questions require at least one option',
+      });
+    }
+  },
+);
+
+export const questionTemplatePatchSchema = questionTemplateFieldsSchema
+  .omit({ key: true })
+  .partial();
+
+export const questionTemplatesQuerySchema = z.object({
+  status: z.enum(QUESTION_TEMPLATE_STATUSES).optional(),
+});
+
+export const projectAnswerSchema = z.object({
+  value: z.string().max(5000),
 });

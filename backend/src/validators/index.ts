@@ -8,8 +8,15 @@ export {
 export type { PublicProjectsQuery } from './public.validator.js';
 export {
   adminProjectsQuerySchema,
+  answerParamsSchema,
   loginSchema,
+  projectAnswerSchema,
   projectPatchSchema,
   projectVisibilitySchema,
   projectWriteSchema,
+  questionKeyParamsSchema,
+  questionKeySchema,
+  questionTemplatePatchSchema,
+  questionTemplateWriteSchema,
+  questionTemplatesQuerySchema,
 } from './admin.validator.js';
