@@ -1,9 +1,15 @@
 import type {
   Project,
   ProjectCategory,
+  ProjectPublicationState,
   ProjectStatus,
+  ProjectVisibility,
   TechnologyCategory,
 } from '../entities/project.entity.js';
+
+export type ProjectWrite = Omit<Project, 'id' | 'createdAt' | 'updatedAt'> & {
+  id?: string;
+};
 
 export interface ProjectListQuery {
   limit: number;
@@ -34,8 +40,16 @@ export interface ProjectTechnologyCount {
 export interface ProjectRepository {
   listPublished(query: ProjectListQuery): Promise<ProjectListResult>;
   findPublishedBySlug(slug: string): Promise<Project | null>;
+  findBySlug(slug: string): Promise<Project | null>;
   listFeaturedPublished(limit: number): Promise<Project[]>;
   listLatestPublished(limit: number): Promise<Project[]>;
   listPublishedCategories(): Promise<ProjectCategoryCount[]>;
   listPublishedTechnologies(): Promise<ProjectTechnologyCount[]>;
+  save(project: ProjectWrite): Promise<Project>;
+  setPublication(
+    slug: string,
+    publication: ProjectPublicationState,
+  ): Promise<Project | null>;
+  setVisibility(slug: string, visibility: ProjectVisibility): Promise<Project | null>;
+  deleteBySlug(slug: string): Promise<boolean>;
 }

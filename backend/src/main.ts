@@ -1,5 +1,6 @@
 import { loadEnv } from './config/env.js';
 import { createApp } from './app.js';
+import { closeDatabase, ensureIndexes } from './providers/database.provider.js';
 
 const env = loadEnv();
 const app = createApp();
@@ -8,16 +9,23 @@ const server = app.listen(env.PORT, () => {
   console.log(`Project Universe API listening on port ${env.PORT}`);
 });
 
+ensureIndexes()
+  .then(() => console.log('MongoDB indexes ready'))
+  .catch((error: unknown) => {
+    console.error('MongoDB index setup failed:', error);
+  });
+
 server.on('error', (error) => {
   console.error('Failed to start Project Universe API:', error);
   process.exit(1);
 });
 
-function shutdown(): void {
-  server.close(() => {
+async function shutdown(): Promise<void> {
+  server.close(async () => {
+    await closeDatabase();
     process.exit(0);
   });
 }
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());

@@ -1,0 +1,98 @@
+import type { Project, ProjectVisibility } from '../entities/project.entity.js';
+import type { PublicRepositories } from '../repositories/index.js';
+import type { ProjectWrite } from '../repositories/project.repository.js';
+import { AppError } from '../utils/app-error.js';
+import { projectSlugSchema } from '../validators/index.js';
+
+function assertValidSlug(slug: string): void {
+  if (!projectSlugSchema.safeParse(slug).success) {
+    throw new AppError(400, 'Invalid project slug', 'VALIDATION_ERROR');
+  }
+}
+
+async function requireProject(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<Project> {
+  assertValidSlug(slug);
+  const project = await repos.projects.findBySlug(slug);
+  if (!project) {
+    throw new AppError(404, 'Project not found', 'PROJECT_NOT_FOUND');
+  }
+  return project;
+}
+
+function missingPublishFields(project: Project): string[] {
+  const missing: string[] = [];
+  if (!project.title.trim()) missing.push('title');
+  if (!project.tagline.trim()) missing.push('tagline');
+  if (!project.shortDescription.trim()) missing.push('shortDescription');
+  if (!project.fullDescription.trim()) missing.push('fullDescription');
+  if (project.technologies.length === 0) missing.push('technologies');
+  return missing;
+}
+
+export async function saveProject(
+  repos: PublicRepositories,
+  input: ProjectWrite,
+): Promise<Project> {
+  assertValidSlug(input.slug);
+  return repos.projects.save(input);
+}
+
+export async function publishProject(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<Project> {
+  const project = await requireProject(repos, slug);
+  const missing = missingPublishFields(project);
+  if (missing.length > 0) {
+    throw new AppError(
+      422,
+      'Project is not ready to publish',
+      'PROJECT_NOT_PUBLISHABLE',
+      { missing },
+    );
+  }
+  const updated = await repos.projects.setPublication(slug, 'published');
+  return updated ?? project;
+}
+
+export async function unpublishProject(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<Project> {
+  await requireProject(repos, slug);
+  const updated = await repos.projects.setPublication(slug, 'draft');
+  return updated as Project;
+}
+
+export async function archiveProject(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<Project> {
+  await requireProject(repos, slug);
+  const updated = await repos.projects.setPublication(slug, 'archived');
+  return updated as Project;
+}
+
+export async function setProjectVisibility(
+  repos: PublicRepositories,
+  slug: string,
+  visibility: ProjectVisibility,
+): Promise<Project> {
+  await requireProject(repos, slug);
+  const updated = await repos.projects.setVisibility(slug, visibility);
+  return updated as Project;
+}
+
+export async function deleteProject(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<void> {
+  await requireProject(repos, slug);
+  const deleted = await repos.projects.deleteBySlug(slug);
+  if (!deleted) {
+    throw new AppError(404, 'Project not found', 'PROJECT_NOT_FOUND');
+  }
+}

@@ -1,0 +1,89 @@
+import type {
+  PublicProjectCategoryDto,
+  PublicProjectDetailDto,
+  PublicProjectListDto,
+  PublicProjectTechnologyDto,
+} from '../entities/public.dto.js';
+import type { PublicRepositories } from '../repositories/index.js';
+import type { ProjectListQuery } from '../repositories/project.repository.js';
+import { AppError } from '../utils/app-error.js';
+import {
+  toPublicProjectAnswer,
+  toPublicProjectSummary,
+  toPublicTheme,
+} from './mappers.js';
+
+export async function listPublicProjects(
+  repos: PublicRepositories,
+  query: ProjectListQuery,
+): Promise<PublicProjectListDto> {
+  const result = await repos.projects.listPublished(query);
+  return {
+    items: result.items.map(toPublicProjectSummary),
+    nextCursor: result.nextCursor,
+  };
+}
+
+export async function listFeaturedPublicProjects(
+  repos: PublicRepositories,
+  limit: number,
+): Promise<PublicProjectListDto> {
+  const items = await repos.projects.listFeaturedPublished(limit);
+  return { items: items.map(toPublicProjectSummary), nextCursor: null };
+}
+
+export async function listLatestPublicProjects(
+  repos: PublicRepositories,
+  limit: number,
+): Promise<PublicProjectListDto> {
+  const items = await repos.projects.listLatestPublished(limit);
+  return { items: items.map(toPublicProjectSummary), nextCursor: null };
+}
+
+export async function listPublicProjectCategories(
+  repos: PublicRepositories,
+): Promise<PublicProjectCategoryDto[]> {
+  return repos.projects.listPublishedCategories();
+}
+
+export async function listPublicProjectTechnologies(
+  repos: PublicRepositories,
+): Promise<PublicProjectTechnologyDto[]> {
+  return repos.projects.listPublishedTechnologies();
+}
+
+export async function getPublicProjectBySlug(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<PublicProjectDetailDto> {
+  const project = await repos.projects.findPublishedBySlug(slug);
+  if (!project) {
+    throw new AppError(404, 'Project not found', 'PROJECT_NOT_FOUND');
+  }
+
+  const answers = await repos.questions.listAnswersForProject(project.slug);
+  const templates = await repos.questions.listTemplatesByKeys(
+    answers.map((answer) => answer.templateKey),
+  );
+  const labelByKey = new Map(templates.map((template) => [template.key, template.label]));
+
+  let theme = project.themeSlug
+    ? await repos.themes.findPublishedBySlug(project.themeSlug)
+    : null;
+  if (!theme) {
+    theme =
+      (await repos.themes.findActivePublished()) ??
+      (await repos.themes.findDefaultPublished());
+  }
+
+  return {
+    ...toPublicProjectSummary(project),
+    fullDescription: project.fullDescription,
+    links: project.links,
+    sections: project.sections,
+    answers: answers.map((answer) =>
+      toPublicProjectAnswer(answer, labelByKey.get(answer.templateKey) ?? answer.templateKey),
+    ),
+    theme: theme ? toPublicTheme(theme) : null,
+  };
+}
