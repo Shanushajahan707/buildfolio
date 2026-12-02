@@ -293,6 +293,8 @@ Complete — verified against a real MongoDB Atlas cluster on 2026-12-02 (see Ph
 
 - Local `.env` now uses the Atlas `MONGODB_URI`; JWT secrets were regenerated as 64-char hex values and the initial admin password was replaced with a generated value (the email-as-password placeholder was too weak). `.env` remains gitignored; `.env.example` keeps commented placeholders.
 - Post-phase fix `f22d4d8`: hero mouse-follow used `state.pointer`, which never updates because the canvas wrapper is `pointer-events-none` — pointer is now tracked on `window`. Scroll-triggered reveals caused React hydration mismatches because GSAP mutated DOM before streamed boundaries hydrated; init is deferred to `window.load` + `requestAnimationFrame`. `THREE.Clock` deprecation silenced by accumulating delta time manually.
+- `e597f29` — `fix(admin)`: `LoginForm` called `router.replace` during render (React "Cannot update Router while rendering" error / dev-overlay badge); redirect moved into `useEffect`.
+- Hero visual redesign: replaced the spinning wireframe primitives with a seeded particle dust field (900 additive-blended points, teal/mint/slate palette) and three thin orbital rings with independent slow spins; pointer parallax is damped for subtlety. Particle positions use a deterministic PRNG (mulberry32) to satisfy the React purity lint rule.
 
 ### Relevant commits
 
