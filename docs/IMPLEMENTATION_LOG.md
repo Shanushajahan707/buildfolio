@@ -293,3 +293,4 @@ Complete (real MongoDB verification of auth collections still pending reachable 
 
 - `7860fb2` — `feat(backend): add admin auth data layer`
 - `8f54d10` — `feat(backend): expose authenticated admin API`
+- `92789bf` — `feat(admin): add private console shell with auth and diagnostics`
