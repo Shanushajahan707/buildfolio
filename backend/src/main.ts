@@ -1,6 +1,12 @@
 import { loadEnv } from './config/env.js';
 import { createApp } from './app.js';
-import { closeDatabase, ensureIndexes } from './providers/database.provider.js';
+import {
+  closeDatabase,
+  ensureIndexes,
+} from './providers/database.provider.js';
+import { createLazyAdminRepositories } from './providers/index.js';
+import { tokenService } from './providers/token.provider.js';
+import { ensureInitialAdmin } from './usecases/admin-auth.usecase.js';
 
 const env = loadEnv();
 const app = createApp();
@@ -13,6 +19,20 @@ ensureIndexes()
   .then(() => console.log('MongoDB indexes ready'))
   .catch((error: unknown) => {
     console.error('MongoDB index setup failed:', error);
+  });
+
+const adminRepos = createLazyAdminRepositories();
+ensureInitialAdmin(
+  { admins: adminRepos.admins, sessions: adminRepos.sessions, tokens: tokenService },
+  env,
+)
+  .then((created) => {
+    if (created) {
+      console.log('Initial admin account created from environment');
+    }
+  })
+  .catch((error: unknown) => {
+    console.error('Initial admin setup failed:', error);
   });
 
 server.on('error', (error) => {

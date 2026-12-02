@@ -1,6 +1,10 @@
 import type { Project, ProjectVisibility } from '../entities/project.entity.js';
 import type { PublicRepositories } from '../repositories/index.js';
-import type { ProjectWrite } from '../repositories/project.repository.js';
+import type {
+  AdminProjectListOptions,
+  ProjectPatch,
+  ProjectWrite,
+} from '../repositories/project.repository.js';
 import { AppError } from '../utils/app-error.js';
 import { projectSlugSchema } from '../validators/index.js';
 
@@ -84,6 +88,38 @@ export async function setProjectVisibility(
   await requireProject(repos, slug);
   const updated = await repos.projects.setVisibility(slug, visibility);
   return updated as Project;
+}
+
+export async function listAllProjectsForAdmin(
+  repos: PublicRepositories,
+  options?: AdminProjectListOptions,
+): Promise<Project[]> {
+  return repos.projects.listAll(options);
+}
+
+export async function getProjectForAdmin(
+  repos: PublicRepositories,
+  slug: string,
+): Promise<Project> {
+  return requireProject(repos, slug);
+}
+
+export async function updateProject(
+  repos: PublicRepositories,
+  slug: string,
+  patch: ProjectPatch,
+): Promise<Project> {
+  const existing = await requireProject(repos, slug);
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...write } = existing;
+  const cleanPatch = Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as ProjectPatch;
+  const { id: _patchId, ...safePatch } = cleanPatch;
+  return saveProject(repos, {
+    ...write,
+    ...safePatch,
+    slug: existing.slug,
+  } as ProjectWrite);
 }
 
 export async function deleteProject(

@@ -127,6 +127,12 @@ function createFakeRepositories(): PublicRepositories & {
       async listPublishedTechnologies() {
         return [{ name: 'Angular', category: 'frontend' as const, count: 1 }];
       },
+      async listAll() {
+        return [publishedProject];
+      },
+      async countAll() {
+        return 1;
+      },
     },
     themes: {
       async findActivePublished() {

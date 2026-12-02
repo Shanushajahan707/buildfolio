@@ -1,0 +1,76 @@
+import { z } from 'zod';
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_LINK_KINDS,
+  PROJECT_PUBLICATION_STATES,
+  PROJECT_SECTION_TYPES,
+  PROJECT_STATUSES,
+  PROJECT_VISIBILITIES,
+  TECHNOLOGY_CATEGORIES,
+} from '../entities/project.entity.js';
+import { projectSlugSchema } from './public.validator.js';
+
+export const loginSchema = z.object({
+  email: z.email().max(320),
+  password: z.string().min(1).max(200),
+});
+
+const technologySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  category: z.enum(TECHNOLOGY_CATEGORIES),
+});
+
+const linkSchema = z.object({
+  label: z.string().trim().min(1).max(120),
+  url: z.string().url().max(2000),
+  kind: z.enum(PROJECT_LINK_KINDS),
+});
+
+const galleryItemSchema = z.object({
+  url: z.string().url().max(2000),
+  alt: z.string().max(300),
+  caption: z.string().max(500).optional(),
+});
+
+const sectionSchema = z.object({
+  id: z.string().min(1).max(80),
+  type: z.enum(PROJECT_SECTION_TYPES),
+  title: z.string().max(200).optional(),
+  body: z.string().max(50000).optional(),
+  links: z.array(linkSchema).max(50).optional(),
+  images: z.array(galleryItemSchema).max(50).optional(),
+});
+
+export const projectWriteSchema = z.object({
+  slug: projectSlugSchema,
+  title: z.string().trim().min(1).max(200),
+  tagline: z.string().trim().min(1).max(300),
+  shortDescription: z.string().trim().min(1).max(1000),
+  fullDescription: z.string().trim().min(1).max(50000),
+  category: z.enum(PROJECT_CATEGORIES),
+  status: z.enum(PROJECT_STATUSES),
+  visibility: z.enum(PROJECT_VISIBILITIES),
+  publication: z.enum(PROJECT_PUBLICATION_STATES),
+  technologies: z.array(technologySchema).max(50),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  isFeatured: z.boolean(),
+  displayOrder: z.number().int().min(0).max(100000),
+  publishedAt: z.coerce.date().nullish(),
+  themeSlug: z.string().max(120).nullish(),
+  links: z.array(linkSchema).max(50),
+  sections: z.array(sectionSchema).max(100),
+  internalNotes: z.string().max(5000).nullish(),
+});
+
+export const projectPatchSchema = projectWriteSchema.omit({ slug: true }).partial();
+
+export const projectVisibilitySchema = z.object({
+  visibility: z.enum(PROJECT_VISIBILITIES),
+});
+
+export const adminProjectsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  q: z.string().trim().min(1).max(120).optional(),
+  publication: z.enum(PROJECT_PUBLICATION_STATES).optional(),
+  visibility: z.enum(PROJECT_VISIBILITIES).optional(),
+});

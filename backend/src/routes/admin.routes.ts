@@ -1,0 +1,61 @@
+import { Router } from 'express';
+import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
+import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
+import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
+import { createRequireAdmin } from '../middlewares/auth.middleware.js';
+import { requireAllowedOrigin } from '../middlewares/origin-check.middleware.js';
+import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
+import { tokenService } from '../providers/token.provider.js';
+import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
+import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
+
+export interface AdminRouteDeps {
+  public: PublicRepositories;
+  admin: AdminRepositories;
+}
+
+export function createAdminRouter(deps: AdminRouteDeps): Router {
+  const router = Router();
+  const authDeps: AuthDeps = {
+    admins: deps.admin.admins,
+    sessions: deps.admin.sessions,
+    tokens: tokenService,
+  };
+  const auth = createAdminAuthController(authDeps);
+  const projects = createAdminProjectsController(deps.public);
+  const diagnostics = createAdminDiagnosticsController({
+    public: deps.public,
+    admin: deps.admin,
+  });
+  const requireAdmin = createRequireAdmin(tokenService);
+  const loginLimiter = createRateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyFn: (req) => {
+      const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
+      return `${req.ip ?? 'unknown'}:${email}`;
+    },
+  });
+
+  router.post('/auth/login', loginLimiter, auth.login);
+  router.post('/auth/refresh', auth.refresh);
+  router.post('/auth/logout', auth.logout);
+  router.get('/auth/me', requireAdmin, auth.me);
+
+  router.use(requireAdmin);
+  router.use(requireAllowedOrigin);
+
+  router.get('/diagnostics', diagnostics.show);
+
+  router.get('/projects', projects.list);
+  router.post('/projects', projects.create);
+  router.get('/projects/:slug', projects.detail);
+  router.patch('/projects/:slug', projects.update);
+  router.delete('/projects/:slug', projects.remove);
+  router.post('/projects/:slug/publish', projects.publish);
+  router.post('/projects/:slug/unpublish', projects.unpublish);
+  router.post('/projects/:slug/archive', projects.archive);
+  router.patch('/projects/:slug/visibility', projects.setVisibility);
+
+  return router;
+}

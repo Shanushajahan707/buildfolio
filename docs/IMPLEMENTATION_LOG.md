@@ -287,4 +287,5 @@ In progress.
 
 ### Relevant commits
 
-- Pending commits covering the auth data layer and admin API below.
+- `7860fb2` — `feat(backend): add admin auth data layer`
+- Pending commit covering the authenticated admin API below.

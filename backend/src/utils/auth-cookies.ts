@@ -1,0 +1,34 @@
+import type { Response } from 'express';
+import type { AuthTokenPair } from '../entities/admin.entity.js';
+import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS } from '../providers/token.provider.js';
+import { ACCESS_COOKIE, REFRESH_COOKIE } from '../middlewares/auth.middleware.js';
+
+function isProduction(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+function baseCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: (isProduction() ? 'none' : 'lax') as 'none' | 'lax',
+    secure: isProduction(),
+  };
+}
+
+export function setAuthCookies(res: Response, tokens: AuthTokenPair): void {
+  res.cookie(ACCESS_COOKIE, tokens.accessToken, {
+    ...baseCookieOptions(),
+    path: '/',
+    maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000,
+  });
+  res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
+    ...baseCookieOptions(),
+    path: '/api/admin/auth',
+    maxAge: REFRESH_TOKEN_TTL_MS,
+  });
+}
+
+export function clearAuthCookies(res: Response): void {
+  res.clearCookie(ACCESS_COOKIE, { ...baseCookieOptions(), path: '/' });
+  res.clearCookie(REFRESH_COOKIE, { ...baseCookieOptions(), path: '/api/admin/auth' });
+}

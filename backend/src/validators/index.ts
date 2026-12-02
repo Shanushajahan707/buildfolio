@@ -6,3 +6,10 @@ export {
   slugParamsSchema,
 } from './public.validator.js';
 export type { PublicProjectsQuery } from './public.validator.js';
+export {
+  adminProjectsQuerySchema,
+  loginSchema,
+  projectPatchSchema,
+  projectVisibilitySchema,
+  projectWriteSchema,
+} from './admin.validator.js';

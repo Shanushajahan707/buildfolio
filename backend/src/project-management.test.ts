@@ -70,6 +70,12 @@ function createRepos(projects: Project[]): PublicRepositories {
     async listPublishedTechnologies() {
       return [];
     },
+    async listAll() {
+      return [...store.values()];
+    },
+    async countAll() {
+      return store.size;
+    },
     async save(input: ProjectWrite) {
       const project: Project = {
         ...input,
