@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/admin/client";
 import { useAdminSession } from "@/components/admin/AdminSessionProvider";
 
@@ -13,8 +13,15 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (status === "authenticated") {
-    router.replace("/console");
+  const authenticated = status === "authenticated";
+
+  useEffect(() => {
+    if (authenticated) {
+      router.replace("/console");
+    }
+  }, [authenticated, router]);
+
+  if (authenticated) {
     return null;
   }
 
