@@ -1,0 +1,99 @@
+export const PROJECT_CATEGORIES = [
+  'personal',
+  'client',
+  'business',
+  'experimental',
+  'learning',
+  'open-source',
+] as const;
+export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
+
+export const PROJECT_STATUSES = [
+  'idea',
+  'planning',
+  'development',
+  'completed',
+  'live',
+  'maintaining',
+  'archived',
+  'discontinued',
+] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export const PROJECT_VISIBILITIES = ['private', 'unlisted', 'public'] as const;
+export type ProjectVisibility = (typeof PROJECT_VISIBILITIES)[number];
+
+export const PROJECT_PUBLICATION_STATES = ['draft', 'published', 'archived'] as const;
+export type ProjectPublicationState = (typeof PROJECT_PUBLICATION_STATES)[number];
+
+export const TECHNOLOGY_CATEGORIES = [
+  'frontend',
+  'backend',
+  'database',
+  'infrastructure',
+  'tool',
+  'design',
+] as const;
+export type TechnologyCategory = (typeof TECHNOLOGY_CATEGORIES)[number];
+
+export const PROJECT_LINK_KINDS = ['live', 'source', 'docs', 'demo', 'other'] as const;
+export type ProjectLinkKind = (typeof PROJECT_LINK_KINDS)[number];
+
+export const PROJECT_SECTION_TYPES = [
+  'rich-text',
+  'gallery',
+  'links',
+  'quote',
+  'custom',
+] as const;
+export type ProjectSectionType = (typeof PROJECT_SECTION_TYPES)[number];
+
+export interface ProjectTechnology {
+  name: string;
+  category: TechnologyCategory;
+}
+
+export interface ProjectLink {
+  label: string;
+  url: string;
+  kind: ProjectLinkKind;
+}
+
+export interface ProjectGalleryItem {
+  url: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface ProjectSection {
+  id: string;
+  type: ProjectSectionType;
+  title?: string;
+  body?: string;
+  links?: ProjectLink[];
+  images?: ProjectGalleryItem[];
+}
+
+export interface Project {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  shortDescription: string;
+  fullDescription: string;
+  category: ProjectCategory;
+  status: ProjectStatus;
+  visibility: ProjectVisibility;
+  publication: ProjectPublicationState;
+  technologies: ProjectTechnology[];
+  accentColor: string;
+  isFeatured: boolean;
+  displayOrder: number;
+  publishedAt: Date | null;
+  themeSlug: string | null;
+  links: ProjectLink[];
+  sections: ProjectSection[];
+  internalNotes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
