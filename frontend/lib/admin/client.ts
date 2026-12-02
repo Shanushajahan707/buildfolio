@@ -1,0 +1,171 @@
+import type {
+  AdminDiagnostics,
+  AdminProfile,
+  AdminProject,
+  AdminProjectListResponse,
+  ProjectVisibility,
+} from "@/types/admin";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const ADMIN_BASE = `${API_URL}/api/admin`;
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: unknown;
+
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+interface ErrorBody {
+  error?: { code?: string; message?: string; details?: unknown };
+  message?: string;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: ErrorBody | null = null;
+  try {
+    body = (await response.json()) as ErrorBody;
+  } catch {
+    body = null;
+  }
+  const nested = body?.error;
+  return new ApiError(
+    response.status,
+    nested?.code ?? "UNKNOWN_ERROR",
+    nested?.message ?? body?.message ?? `Request failed with status ${response.status}`,
+    nested?.details,
+  );
+}
+
+let refreshPromise: Promise<AdminProfile> | null = null;
+
+async function parseAdmin(response: Response): Promise<AdminProfile> {
+  const body = (await response.json()) as { admin: AdminProfile };
+  return body.admin;
+}
+
+export async function refreshSession(): Promise<AdminProfile> {
+  refreshPromise ??= fetch(`${ADMIN_BASE}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  })
+    .then(async (response) => {
+      if (!response.ok) throw await toApiError(response);
+      return parseAdmin(response);
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+  return refreshPromise;
+}
+
+async function adminRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  retryOnUnauthorized = true,
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${ADMIN_BASE}${path}`, {
+    credentials: "include",
+    ...init,
+    headers,
+  });
+
+  if (response.status === 401 && retryOnUnauthorized && !path.startsWith("/auth/")) {
+    try {
+      await refreshSession();
+    } catch {
+      throw new ApiError(401, "AUTH_REQUIRED", "Authentication required");
+    }
+    return adminRequest<T>(path, init, false);
+  }
+
+  if (!response.ok) throw await toApiError(response);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export async function login(email: string, password: string): Promise<AdminProfile> {
+  const body = await adminRequest<{ admin: AdminProfile }>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  return body.admin;
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await adminRequest<{ ok: boolean }>("/auth/logout", { method: "POST" });
+  } finally {
+    refreshPromise = null;
+  }
+}
+
+export async function getMe(): Promise<AdminProfile> {
+  const body = await adminRequest<{ admin: AdminProfile }>("/auth/me");
+  return body.admin;
+}
+
+export function getDiagnostics(): Promise<AdminDiagnostics> {
+  return adminRequest<AdminDiagnostics>("/diagnostics");
+}
+
+export interface AdminProjectListOptions {
+  limit?: number;
+  q?: string;
+  publication?: ProjectPublicationStateFilter;
+  visibility?: ProjectVisibility;
+}
+
+type ProjectPublicationStateFilter = "draft" | "published" | "archived";
+
+export async function listAdminProjects(
+  options: AdminProjectListOptions = {},
+): Promise<AdminProject[]> {
+  const params = new URLSearchParams();
+  params.set("limit", String(options.limit ?? 200));
+  if (options.q) params.set("q", options.q);
+  if (options.publication) params.set("publication", options.publication);
+  if (options.visibility) params.set("visibility", options.visibility);
+  const body = await adminRequest<AdminProjectListResponse>(`/projects?${params.toString()}`);
+  return body.items;
+}
+
+export function publishProject(slug: string): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}/publish`, {
+    method: "POST",
+  });
+}
+
+export function unpublishProject(slug: string): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}/unpublish`, {
+    method: "POST",
+  });
+}
+
+export function archiveProject(slug: string): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}/archive`, {
+    method: "POST",
+  });
+}
+
+export function setProjectVisibility(
+  slug: string,
+  visibility: ProjectVisibility,
+): Promise<AdminProject> {
+  return adminRequest<AdminProject>(`/projects/${encodeURIComponent(slug)}/visibility`, {
+    method: "PATCH",
+    body: JSON.stringify({ visibility }),
+  });
+}

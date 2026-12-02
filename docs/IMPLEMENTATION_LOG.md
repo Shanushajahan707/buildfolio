@@ -245,7 +245,7 @@ Complete for public read APIs and project management internals. Real-MongoDB int
 
 ### Status
 
-In progress.
+Complete (real MongoDB verification of auth collections still pending reachable Atlas credentials).
 
 ### Approved decisions
 
@@ -266,6 +266,9 @@ In progress.
 - Added admin controllers and `/api/admin` routes: auth (login/refresh/logout/me), diagnostics, and protected project CRUD/publish/visibility/delete.
 - Wired cookie parsing and credentialed CORS into `createApp`; `createApp` now accepts injectable public and admin repositories.
 - `main.ts` seeds the initial admin from `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` when no admin exists.
+- Added frontend admin types (`AdminProfile`, `AdminProject`, `AdminDiagnostics`), a credentialed API client with single-flight refresh and 401 retry, and an `AdminSessionProvider` that restores sessions via `me` → `refresh`.
+- Added the private `/console` area under an `(admin)` route group: standalone login page, guarded dashboard shell, diagnostics cards, metrics, and a project list with publish/unpublish/archive/visibility actions and client-side filtering.
+- Admin routes are `noindex` and the dashboard guard redirects unauthenticated visitors to `/console/login`.
 
 ### Verification so far
 
@@ -273,6 +276,7 @@ In progress.
 - `npm run lint` — passed.
 - `npm test` — 5 suites passed, 32 tests passed (includes auth flow, rotation, logout, origin rejection, rate limiting, diagnostics).
 - `npm run build` — passed.
+- Frontend `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; `/console` and `/console/login` prerender as static shells with client-side auth.
 
 ### Issues discovered
 
@@ -281,11 +285,11 @@ In progress.
 
 ### Pending work
 
-- Frontend `(admin)` route group: non-obvious private path, login page, dashboard, diagnostics UI.
+- Storytelling editor consuming the admin project write APIs (Phase 5).
 - Real MongoDB verification of auth collections once Atlas credentials are reachable.
-- Phase 5: storytelling editor consuming the admin project APIs.
+- Seed script/admin password rotation tooling if a second admin is ever needed.
 
 ### Relevant commits
 
 - `7860fb2` — `feat(backend): add admin auth data layer`
-- Pending commit covering the authenticated admin API below.
+- `8f54d10` — `feat(backend): expose authenticated admin API`
