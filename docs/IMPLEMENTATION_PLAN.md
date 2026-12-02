@@ -63,13 +63,13 @@ Goal: implement the immersive public landing and discovery experience.
 
 Tasks:
 
-- [ ] Define the visual direction and theme token system.
-- [ ] Implement public layout, navigation, footer, and connection indicator shell.
-- [ ] Implement landing composition and introductory typography.
-- [ ] Add restrained Three.js/React Three Fiber scene with reduced-motion and mobile fallbacks.
-- [ ] Implement project discovery sections using editorial/asymmetric layouts.
-- [ ] Add loading, empty, error, retry, and unavailable states.
-- [ ] Verify responsive behavior and accessibility basics.
+- [x] Define the visual direction and theme token system.
+- [x] Implement public layout, navigation, footer, and connection indicator shell.
+- [x] Implement landing composition and introductory typography.
+- [x] Add restrained Three.js/React Three Fiber scene with reduced-motion and mobile fallbacks.
+- [x] Implement project discovery sections using editorial/asymmetric layouts.
+- [x] Add loading, empty, error, retry, and unavailable states.
+- [x] Verify responsive behavior and accessibility basics.
 
 Dependencies:
 

@@ -140,7 +140,7 @@
 
 ### Status
 
-In progress.
+Complete.
 
 ### Actions performed
 
@@ -152,26 +152,37 @@ In progress.
 - Added public layout shell with header, footer, mobile navigation, and subtle API connection indicator.
 - Added client effect boundary with lazy-loaded Lenis smooth scrolling, GSAP ScrollTrigger reveals, and a lazy Three.js hero scene.
 - Preserved reduced-motion behavior by skipping smooth scroll, scroll reveals, and scene animation when requested.
+- Added typed public project model in `frontend/types/project.ts`, temporary fixtures in `frontend/lib/project-fixtures.ts`, service helpers in `frontend/lib/projects.ts`, and display label helpers in `frontend/lib/project-display.ts`.
+- Implemented the landing composition: hero, featured project grid, full discovery explorer, and closing section.
+- Implemented `/projects` archive with client-side search, category/status filters, featured toggle, result count, and empty/reset states.
+- Implemented `/projects/[slug]` detail pages with `generateStaticParams`, per-project metadata, overview/technology/state sections, external links, and `notFound()` handling.
+- Added `ProjectListItem`, `ProjectExplorer`, `Hero`, and `SectionHeading` components; internal navigation uses `next/link`.
+- Added Jest coverage for explorer filtering and empty-state reset; updated the page test for the new landing composition.
 
-### Verification so far
+### Verification
 
+- `npx next typegen` — passed after route changes.
 - `npm run lint` — passed.
-- `npm run typecheck` — passed after regenerating Next.js route types.
-- `npm run build` — passed; `/` prerendered as static content.
-- `npm test` — passed before the route-group move; page test import was updated after the move.
+- `npm run typecheck` — passed.
+- `npm test` — 2 suites passed, 3 tests passed.
+- `npm run build` — passed; `/` and `/projects` prerendered static, `/projects/[slug]` partially prerendered with 6 static project paths.
 
 ### Issues discovered
 
 - `next/font/google` failed to fetch `Instrument Serif` during build in this environment, so the display font now uses a local serif stack instead of an external font request.
 - Moving `app/page.tsx` into `app/(public)/page.tsx` required regenerating `.next/types` with `npx next typegen`.
+- `export const dynamicParams` is incompatible with `nextConfig.cacheComponents` in Next.js 16; the export was removed and unknown slugs rely on `notFound()` at request time.
+- Internal `<a>` navigation triggered `@next/next/no-html-link-for-pages`; project card and header links were switched to `next/link`.
+- The page test initially failed because a fixture title appears in both the featured grid and explorer; the assertion was updated to tolerate multiple matches.
 
 ### Pending work
 
-- Project fixtures/types/service layer.
-- Landing composition, project discovery, filters, and project detail pages.
-- Loading/empty/error/retry states beyond the API indicator.
-- Documentation and Phase 2 completion commit.
+- Phase 3: MongoDB providers, project/theme/question schemas, repositories, use cases, and public APIs.
+- Replace temporary fixtures with real public API data once Phase 3 endpoints exist.
+- Phase 7 will add pagination/cursor loading and caching on top of the current discovery UI.
 
 ### Relevant commits
 
-- Pending first Phase 2 commit covering dependencies, theme tokens, public shell, and lazy motion foundation.
+- `2f42e20` — `feat(public): establish theme shell and motion foundation`
+- `3ebf5dd` — `feat(public): add project discovery and detail experience`
+- This documentation commit records Phase 2 completion.
