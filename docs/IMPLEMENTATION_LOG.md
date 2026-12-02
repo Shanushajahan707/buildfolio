@@ -131,3 +131,47 @@
 - `47ac118` — `feat(backend): initialize Express API foundation`
 - `49f83ac` — `refactor(backend): adopt ESM modules`
 - This documentation commit records Phase 1 setup commands and completion status.
+
+## Phase 2 — Public experience
+
+### Date
+
+2026-12-01
+
+### Status
+
+In progress.
+
+### Actions performed
+
+- Approved direction: charcoal/deep teal/mint palette family, full animation stack, isolated temporary fixtures until the public API exists.
+- Installed frontend motion/visual dependencies: `three`, `@react-three/fiber`, `gsap`, `lenis`, `lucide-react`, and `@types/three`.
+- Restructured routing into `app/(public)` so a future `(admin)` route group can have a separate layout.
+- Added charcoal/teal/mint CSS theme tokens and Tailwind v4 theme mappings.
+- Updated root fonts/metadata for the public product.
+- Added public layout shell with header, footer, mobile navigation, and subtle API connection indicator.
+- Added client effect boundary with lazy-loaded Lenis smooth scrolling, GSAP ScrollTrigger reveals, and a lazy Three.js hero scene.
+- Preserved reduced-motion behavior by skipping smooth scroll, scroll reveals, and scene animation when requested.
+
+### Verification so far
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed after regenerating Next.js route types.
+- `npm run build` — passed; `/` prerendered as static content.
+- `npm test` — passed before the route-group move; page test import was updated after the move.
+
+### Issues discovered
+
+- `next/font/google` failed to fetch `Instrument Serif` during build in this environment, so the display font now uses a local serif stack instead of an external font request.
+- Moving `app/page.tsx` into `app/(public)/page.tsx` required regenerating `.next/types` with `npx next typegen`.
+
+### Pending work
+
+- Project fixtures/types/service layer.
+- Landing composition, project discovery, filters, and project detail pages.
+- Loading/empty/error/retry states beyond the API indicator.
+- Documentation and Phase 2 completion commit.
+
+### Relevant commits
+
+- Pending first Phase 2 commit covering dependencies, theme tokens, public shell, and lazy motion foundation.
