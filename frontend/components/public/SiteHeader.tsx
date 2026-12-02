@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
 const links = [
-  { label: "Index", href: "#top" },
-  { label: "Projects", href: "#projects" },
-  { label: "Discovery", href: "#discovery" },
-  { label: "Closing", href: "#closing" },
+  { label: "Index", href: "/#top" },
+  { label: "Projects", href: "/#projects" },
+  { label: "Discovery", href: "/#discovery" },
+  { label: "Closing", href: "/#closing" },
 ];
 
 export function SiteHeader() {
@@ -16,24 +17,24 @@ export function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/90 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <a href="#top" className="group flex items-center gap-3">
+        <Link href="/#top" className="group flex items-center gap-3">
           <span className="grid h-9 w-9 place-items-center rounded-full border border-accent/40 bg-surface font-mono text-xs text-accent transition-colors group-hover:border-accent">
             PU
           </span>
           <span className="font-display text-lg tracking-wide text-foreground">
             Project Universe
           </span>
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Public">
           {links.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="text-sm text-muted transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -57,14 +58,14 @@ export function SiteHeader() {
         >
           <div className="flex flex-col gap-4">
             {links.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 className="text-base text-foreground transition-colors hover:text-accent"
                 onClick={() => setOpen(false)}
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </div>
         </nav>

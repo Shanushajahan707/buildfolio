@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getProjectBySlug, getPublicProjects } from "@/lib/projects";
+import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
+
+export function generateStaticParams() {
+  return getPublicProjects().map((project) => ({ slug: project.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const project = getProjectBySlug(slug);
+
+  if (!project) {
+    return { title: "Project not found" };
+  }
+
+  return {
+    title: project.title,
+    description: project.tagline,
+  };
+}
+
+export default async function ProjectPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const project = getProjectBySlug(slug);
+
+  if (!project) {
+    notFound();
+  }
+
+  return (
+    <article className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
+      <Link
+        href="/projects"
+        className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
+      >
+        <span aria-hidden="true">←</span>
+        Back to archive
+      </Link>
+
+      <header className="mt-10 max-w-4xl">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-[0.18em] text-muted">
+          <span>{projectCategoryLabel(project.category)}</span>
+          <span className="h-px w-8 bg-border" aria-hidden="true" />
+          <span>{projectStatusLabel(project.status)}</span>
+          <span className="h-px w-8 bg-border" aria-hidden="true" />
+          <span>Published {project.publishedAt.slice(0, 10)}</span>
+        </div>
+
+        <div
+          className="mt-6 h-1 w-24"
+          style={{ backgroundColor: project.accentColor }}
+          aria-hidden="true"
+        />
+
+        <h1 className="mt-6 font-display text-5xl leading-[1.05] text-foreground sm:text-6xl">
+          {project.title}
+        </h1>
+        <p className="mt-6 max-w-2xl text-xl leading-8 text-muted">
+          {project.tagline}
+        </p>
+      </header>
+
+      <section className="mt-16 grid gap-10 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="space-y-10">
+          <div>
+            <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+              Overview
+            </h2>
+            <p className="mt-4 max-w-3xl text-base leading-8 text-muted">
+              {project.fullDescription}
+            </p>
+          </div>
+
+          <div>
+            <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+              Technology
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {project.technologies.map((technology) => (
+                <span
+                  key={technology.name}
+                  className="rounded-full border border-border bg-surface px-4 py-2 text-sm text-muted"
+                >
+                  {technology.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <aside className="h-fit rounded-3xl border border-border bg-surface/70 p-6">
+          <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+            Project state
+          </h2>
+          <dl className="mt-5 space-y-4 text-sm">
+            <div>
+              <dt className="text-muted">Status</dt>
+              <dd className="mt-1 text-foreground">{projectStatusLabel(project.status)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Category</dt>
+              <dd className="mt-1 capitalize text-foreground">
+                {projectCategoryLabel(project.category)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Published</dt>
+              <dd className="mt-1 text-foreground">{project.publishedAt.slice(0, 10)}</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      {project.links.length > 0 ? (
+        <section className="mt-16">
+          <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+            Explore
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {project.links.map((link) => (
+              <a
+                key={`${project.id}-${link.url}`}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center rounded-full border border-border px-5 py-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </article>
+  );
+}

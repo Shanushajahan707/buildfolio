@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
+import type { ProjectStatus, PublicProjectSummary } from "@/types/project";
+
+const statusClasses: Record<ProjectStatus, string> = {
+  idea: "border-border text-muted",
+  planning: "border-border text-muted",
+  development: "border-primary/50 text-primary",
+  completed: "border-accent/40 text-accent",
+  live: "border-accent/60 text-accent",
+  maintaining: "border-primary/40 text-primary",
+  archived: "border-border text-muted",
+  discontinued: "border-border text-muted",
+};
+
+export function ProjectListItem({
+  project,
+  index,
+  featured = false,
+}: {
+  project: PublicProjectSummary;
+  index: number;
+  featured?: boolean;
+}) {
+  const visibleTechnologies = project.technologies.slice(0, 4);
+  const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
+
+  return (
+    <article
+      data-reveal
+      className={`group relative overflow-hidden border border-border bg-surface/80 transition-colors hover:border-accent/40 ${
+        featured ? "p-6 sm:p-8" : "p-5"
+      }`}
+    >
+      <div
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ backgroundColor: project.accentColor }}
+        aria-hidden="true"
+      />
+      <div className="flex flex-col gap-5 pl-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+            <span>{String(index).padStart(2, "0")}</span>
+            <span className="h-px w-8 bg-border" aria-hidden="true" />
+            <span>{projectCategoryLabel(project.category)}</span>
+          </div>
+
+          <h3
+            className={`mt-4 ${
+              featured
+                ? "font-display text-3xl leading-tight text-foreground sm:text-4xl"
+                : "text-xl font-semibold tracking-tight text-foreground"
+            }`}
+          >
+            <Link
+              href={`/projects/${project.slug}`}
+              className="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {project.title}
+            </Link>
+          </h3>
+
+          <p className={`mt-3 text-muted ${featured ? "text-base" : "text-sm"}`}>
+            {project.tagline}
+          </p>
+          {featured ? (
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              {project.shortDescription}
+            </p>
+          ) : null}
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {visibleTechnologies.map((technology) => (
+              <span
+                key={`${project.id}-${technology.name}`}
+                className="rounded-full border border-border bg-raised px-3 py-1 text-xs text-muted"
+              >
+                {technology.name}
+              </span>
+            ))}
+            {hiddenTechnologyCount > 0 ? (
+              <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+                +{hiddenTechnologyCount}
+              </span>
+            ) : null}
+            <span
+              className={`rounded-full border px-3 py-1 text-xs ${statusClasses[project.status]}`}
+            >
+              {projectStatusLabel(project.status)}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          href={`/projects/${project.slug}`}
+          className="inline-flex w-fit items-center gap-2 text-sm text-foreground transition-colors hover:text-accent"
+        >
+          View project
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </article>
+  );
+}
