@@ -223,7 +223,7 @@ Complete for public read APIs and project management internals. Real-MongoDB int
 ### Issues discovered
 
 - `mongoose` was declared but never used; removed in favor of the approved native `mongodb` driver.
-- Live MongoDB Atlas verification is still pending reachable credentials; repositories are currently covered by contract and in-memory fake tests only.
+- Live MongoDB Atlas verification completed on 2026-12-02 during Phase 4 (admin auth, project create/publish/delete, public reads, refresh rotation — all against the real cluster).
 
 ### Pending work
 
@@ -245,7 +245,7 @@ Complete for public read APIs and project management internals. Real-MongoDB int
 
 ### Status
 
-Complete (real MongoDB verification of auth collections still pending reachable Atlas credentials).
+Complete — verified against a real MongoDB Atlas cluster on 2026-12-02 (see Phase 4 verification notes).
 
 ### Approved decisions
 
@@ -277,6 +277,7 @@ Complete (real MongoDB verification of auth collections still pending reachable 
 - `npm test` — 5 suites passed, 32 tests passed (includes auth flow, rotation, logout, origin rejection, rate limiting, diagnostics).
 - `npm run build` — passed.
 - Frontend `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; `/console` and `/console/login` prerender as static shells with client-side auth.
+- Real Atlas smoke test (2026-12-02): backend booted with `MONGODB_URI` pointing at the user's Atlas cluster; admin seeded from env, login set httpOnly cookies, `/auth/me`, `/diagnostics` (database: connected, adminUsers: 1), project create → publish → public detail/list, delete (204), and refresh-token rotation (200) all verified against live MongoDB. Temporary smoke-test project removed afterwards.
 
 ### Issues discovered
 
@@ -286,8 +287,11 @@ Complete (real MongoDB verification of auth collections still pending reachable 
 ### Pending work
 
 - Storytelling editor consuming the admin project write APIs (Phase 5).
-- Real MongoDB verification of auth collections once Atlas credentials are reachable.
-- Seed script/admin password rotation tooling if a second admin is ever needed.
+- Admin password rotation tooling if a second admin is ever needed.
+
+### Environment notes
+
+- Local `.env` now uses the Atlas `MONGODB_URI`; JWT secrets were regenerated as 64-char hex values and the initial admin password was replaced with a generated value (the email-as-password placeholder was too weak). `.env` remains gitignored; `.env.example` keeps commented placeholders.
 
 ### Relevant commits
 
