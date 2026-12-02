@@ -236,3 +236,55 @@ Complete for public read APIs and project management internals. Real-MongoDB int
 - `74a4e2c` — `feat(backend): define domain entities and repository contracts`
 - `dd14ee6` — `feat(backend): implement public API data layer`
 - This documentation commit records Phase 3 completion.
+
+## Phase 4 — Authentication and admin
+
+### Date
+
+2026-12-02
+
+### Status
+
+In progress.
+
+### Approved decisions
+
+- Password hashing: bcrypt.
+- Session strategy: JWT access token (15 min) + rotating refresh token (7 days) stored as HTTP-only cookies; refresh tokens persisted server-side as SHA-256 hashes in MongoDB for rotation and revocation.
+
+### Actions performed
+
+- Installed `bcrypt`, `jsonwebtoken`, `cookie-parser`, and `cors` (plus type packages); removed nothing from public API behavior.
+- Added admin/auth domain entities: `AdminUser`, `AuthSession`, `AdminProfileDto`, `AuthTokenPair`, and the `TokenService` port.
+- Added repository contracts for admin users and auth sessions, plus admin list/count methods on the project repository.
+- Implemented MongoDB providers for admin users and auth sessions with indexes (unique email, unique token hash, TTL expiry).
+- Implemented the JWT/bcrypt token provider: access-token signing/verification, refresh-token generation, SHA-256 token hashing.
+- Added auth use cases: initial admin seeding from environment, login with constant-ish failure responses, refresh-token rotation, logout revocation, profile lookup, and revoke-all.
+- Added project management additions: admin list/detail/update use cases.
+- Added Zod validators for login, project write/patch payloads, visibility, and admin list queries.
+- Added middleware: `requireAdmin` (cookie or bearer), same-host origin check for mutations, in-memory login rate limiting.
+- Added admin controllers and `/api/admin` routes: auth (login/refresh/logout/me), diagnostics, and protected project CRUD/publish/visibility/delete.
+- Wired cookie parsing and credentialed CORS into `createApp`; `createApp` now accepts injectable public and admin repositories.
+- `main.ts` seeds the initial admin from `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` when no admin exists.
+
+### Verification so far
+
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+- `npm test` — 5 suites passed, 32 tests passed (includes auth flow, rotation, logout, origin rejection, rate limiting, diagnostics).
+- `npm run build` — passed.
+
+### Issues discovered
+
+- `exactOptionalPropertyTypes` required entity optional fields and a dedicated `ProjectPatch` type to accept Zod-parsed input safely.
+- Diagnostics must not depend on full env validation; it reads `NODE_ENV` directly so tests without `MONGODB_URI` still work.
+
+### Pending work
+
+- Frontend `(admin)` route group: non-obvious private path, login page, dashboard, diagnostics UI.
+- Real MongoDB verification of auth collections once Atlas credentials are reachable.
+- Phase 5: storytelling editor consuming the admin project APIs.
+
+### Relevant commits
+
+- Pending commits covering the auth data layer and admin API below.

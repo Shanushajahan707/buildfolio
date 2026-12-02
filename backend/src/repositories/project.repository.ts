@@ -11,6 +11,10 @@ export type ProjectWrite = Omit<Project, 'id' | 'createdAt' | 'updatedAt'> & {
   id?: string;
 };
 
+export type ProjectPatch = {
+  [K in keyof ProjectWrite]?: ProjectWrite[K] | undefined;
+};
+
 export interface ProjectListQuery {
   limit: number;
   cursor?: string;
@@ -37,6 +41,13 @@ export interface ProjectTechnologyCount {
   count: number;
 }
 
+export interface AdminProjectListOptions {
+  limit?: number;
+  q?: string;
+  publication?: ProjectPublicationState;
+  visibility?: ProjectVisibility;
+}
+
 export interface ProjectRepository {
   listPublished(query: ProjectListQuery): Promise<ProjectListResult>;
   findPublishedBySlug(slug: string): Promise<Project | null>;
@@ -45,6 +56,8 @@ export interface ProjectRepository {
   listLatestPublished(limit: number): Promise<Project[]>;
   listPublishedCategories(): Promise<ProjectCategoryCount[]>;
   listPublishedTechnologies(): Promise<ProjectTechnologyCount[]>;
+  listAll(options?: AdminProjectListOptions): Promise<Project[]>;
+  countAll(): Promise<number>;
   save(project: ProjectWrite): Promise<Project>;
   setPublication(
     slug: string,

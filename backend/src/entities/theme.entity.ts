@@ -13,13 +13,13 @@ export interface ThemeColorTokens {
 }
 
 export interface ThemeTypographyTokens {
-  displayFont?: string;
-  bodyFont?: string;
-  monoFont?: string;
+  displayFont?: string | undefined;
+  bodyFont?: string | undefined;
+  monoFont?: string | undefined;
 }
 
 export interface ThemeMotionTokens {
-  smoothScroll?: boolean;
+  smoothScroll?: boolean | undefined;
 }
 
 export interface ThemeTokens {

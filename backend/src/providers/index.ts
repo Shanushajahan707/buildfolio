@@ -1,8 +1,10 @@
-import type { PublicRepositories } from '../repositories/index.js';
+import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
 import { getDatabase } from './database.provider.js';
+import { createAdminRepository } from './admin.repository.js';
+import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
 import { createThemeRepository } from './theme.repository.js';
@@ -36,6 +38,8 @@ export function createLazyPublicRepositories(): PublicRepositories {
       loadProjects().then((repo) => repo.listPublishedCategories()),
     listPublishedTechnologies: () =>
       loadProjects().then((repo) => repo.listPublishedTechnologies()),
+    listAll: (options) => loadProjects().then((repo) => repo.listAll(options)),
+    countAll: () => loadProjects().then((repo) => repo.countAll()),
     save: (project) => loadProjects().then((repo) => repo.save(project)),
     setPublication: (slug, publication) =>
       loadProjects().then((repo) => repo.setPublication(slug, publication)),
@@ -62,4 +66,27 @@ export function createLazyPublicRepositories(): PublicRepositories {
   };
 
   return { projects, themes, questions };
+}
+
+export function createLazyAdminRepositories(): AdminRepositories {
+  const loadAdmins = lazy(async () => createAdminRepository(await getDatabase()));
+  const loadSessions = lazy(async () => createAuthSessionRepository(await getDatabase()));
+
+  return {
+    admins: {
+      findByEmail: (email) => loadAdmins().then((repo) => repo.findByEmail(email)),
+      findById: (id) => loadAdmins().then((repo) => repo.findById(id)),
+      count: () => loadAdmins().then((repo) => repo.count()),
+      create: (user) => loadAdmins().then((repo) => repo.create(user)),
+      touchLastLogin: (id) => loadAdmins().then((repo) => repo.touchLastLogin(id)),
+    },
+    sessions: {
+      create: (session) => loadSessions().then((repo) => repo.create(session)),
+      findActiveByTokenHash: (tokenHash, now) =>
+        loadSessions().then((repo) => repo.findActiveByTokenHash(tokenHash, now)),
+      revoke: (id) => loadSessions().then((repo) => repo.revoke(id)),
+      revokeAllForAdmin: (adminId) =>
+        loadSessions().then((repo) => repo.revokeAllForAdmin(adminId)),
+    },
+  };
 }

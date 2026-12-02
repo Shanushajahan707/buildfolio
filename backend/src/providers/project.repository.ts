@@ -1,6 +1,7 @@
 import { ObjectId, type Db, type Document, type Filter } from 'mongodb';
 import { AppError } from '../utils/app-error.js';
 import type {
+  AdminProjectListOptions,
   ProjectListQuery,
   ProjectListResult,
   ProjectRepository,
@@ -168,6 +169,30 @@ export function createProjectRepository(db: Db): ProjectRepository {
         category: row._id.category,
         count: row.count,
       }));
+    },
+
+    async listAll(options: AdminProjectListOptions = {}) {
+      const filter: Filter<Document> = {};
+      if (options.publication) {
+        filter.publication = options.publication;
+      }
+      if (options.visibility) {
+        filter.visibility = options.visibility;
+      }
+      if (options.q) {
+        const pattern = { $regex: escapeRegex(options.q), $options: 'i' };
+        filter.$or = [{ title: pattern }, { slug: pattern }, { tagline: pattern }];
+      }
+      const docs = await projects()
+        .find(filter)
+        .sort({ updatedAt: -1, _id: -1 })
+        .limit(options.limit ?? 100)
+        .toArray();
+      return docs.map(toProject);
+    },
+
+    async countAll() {
+      return projects().countDocuments({});
     },
 
     async findBySlug(slug: string) {

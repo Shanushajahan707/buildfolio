@@ -62,16 +62,16 @@ export interface ProjectLink {
 export interface ProjectGalleryItem {
   url: string;
   alt: string;
-  caption?: string;
+  caption?: string | undefined;
 }
 
 export interface ProjectSection {
   id: string;
   type: ProjectSectionType;
-  title?: string;
-  body?: string;
-  links?: ProjectLink[];
-  images?: ProjectGalleryItem[];
+  title?: string | undefined;
+  body?: string | undefined;
+  links?: ProjectLink[] | undefined;
+  images?: ProjectGalleryItem[] | undefined;
 }
 
 export interface Project {

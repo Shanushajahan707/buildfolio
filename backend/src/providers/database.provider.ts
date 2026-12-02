@@ -60,6 +60,16 @@ export async function ensureIndexes(): Promise<void> {
     { key: { projectSlug: 1, templateKey: 1 }, name: 'answer_unique', unique: true },
     { key: { projectSlug: 1 }, name: 'answers_by_project' },
   ]);
+
+  await db.collection('admin_users').createIndexes([
+    { key: { email: 1 }, name: 'email_unique', unique: true },
+  ]);
+
+  await db.collection('auth_sessions').createIndexes([
+    { key: { tokenHash: 1 }, name: 'token_hash_unique', unique: true },
+    { key: { adminId: 1 }, name: 'sessions_by_admin' },
+    { key: { expiresAt: 1 }, name: 'session_ttl', expireAfterSeconds: 0 },
+  ]);
 }
 
 export async function closeDatabase(): Promise<void> {
