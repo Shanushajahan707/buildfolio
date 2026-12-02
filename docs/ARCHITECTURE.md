@@ -35,7 +35,7 @@ F:\Portfolio\
 
 ## Backend architecture
 
-The backend uses Clean Architecture. Dependencies point inward: controllers and routes depend on use cases; use cases depend on entity interfaces and repository abstractions; MongoDB/Mongoose implementations are providers that satisfy those abstractions.
+The backend uses Clean Architecture. Dependencies point inward: controllers and routes depend on use cases; use cases depend on entity interfaces and repository abstractions; MongoDB native driver implementations are providers that satisfy those abstractions.
 
 ```text
 backend/src/
@@ -54,9 +54,9 @@ backend/src/
 
 ### Layer responsibilities
 
-- `entities`: define project, theme, question, admin/session, and public DTO concepts without Express or Mongoose types.
+- `entities`: define project, theme, question, admin/session, and public DTO concepts without Express or MongoDB driver types.
 - `repositories`: define persistence contracts such as find, save, publish, list, and visibility queries.
-- `providers`: implement MongoDB/Mongoose repositories and external providers such as Cloudinary or session/token services.
+- `providers`: implement MongoDB native driver repositories and external providers such as Cloudinary or session/token services.
 - `usecases`: implement workflows such as publish project, duplicate project, authenticate admin, resolve active theme, and list public projects.
 - `controllers`: translate HTTP requests/responses and delegate to use cases.
 - `routes`: map endpoints to controllers and middleware.

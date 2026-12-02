@@ -186,3 +186,53 @@ Complete.
 - `2f42e20` — `feat(public): establish theme shell and motion foundation`
 - `3ebf5dd` — `feat(public): add project discovery and detail experience`
 - This documentation commit records Phase 2 completion.
+
+## Phase 3 — Backend and data model
+
+### Date
+
+2026-12-02
+
+### Status
+
+Complete for public read APIs and project management internals. Real-MongoDB integration verification is pending reachable Atlas credentials.
+
+### Actions performed
+
+- Approved native MongoDB driver; removed the unused `mongoose` dependency and installed `mongodb`.
+- Defined domain entities with no Express/MongoDB types: project (lifecycle status, category, visibility, publication state, technologies, links, story sections), theme (color/typography/motion tokens, draft/published/archived status, active/default flags), question template, and project answer.
+- Defined explicit public DTOs so internal fields such as `internalNotes` and unpublished content never leave the API.
+- Defined repository contracts for projects, themes, and questions, covering public read queries plus project save/publish/visibility/delete internals.
+- Implemented the MongoDB provider: lazy shared connection, `DATABASE_UNAVAILABLE` mapping, and indexes for slug uniqueness, public listing/featured/latest ordering, theme resolution, question templates, and project answers.
+- Implemented document-to-entity mappers and native-driver repositories: cursor pagination, category/technology aggregation, and publication/visibility updates.
+- Implemented public use cases: project list/detail/featured/latest, category and technology facets, active-theme resolution with default and safe fallback, published question templates, and project answers joined to template labels.
+- Implemented project management use cases: save, publish with required-field validation (`422 PROJECT_NOT_PUBLISHABLE`), unpublish, archive, set visibility, and delete.
+- Implemented Zod validators and `parseOrThrow` producing `VALIDATION_ERROR` responses with issue details; slug format validation on params.
+- Implemented controllers and `/api/public` routes; `createApp` accepts injectable repositories with lazy MongoDB wiring by default so tests never connect.
+- Updated `main.ts` to ensure indexes at boot (non-fatal) and close the Mongo client on shutdown.
+- Added Supertest coverage for all public endpoints and Jest coverage for publish/visibility/delete use cases.
+- Updated `ARCHITECTURE.md`, `README.md`, and `IMPLEMENTATION_PLAN.md` to reference the native MongoDB driver.
+
+### Verification
+
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+- `npm test` — 4 suites passed, 23 tests passed.
+- `npm run build` — passed.
+
+### Issues discovered
+
+- `mongoose` was declared but never used; removed in favor of the approved native `mongodb` driver.
+- Live MongoDB Atlas verification is still pending reachable credentials; repositories are currently covered by contract and in-memory fake tests only.
+
+### Pending work
+
+- Phase 4: authentication, sessions, admin authorization, and protected admin routes that consume the project management use cases.
+- Phase 5: storytelling editor for sections, media, and custom questions.
+- Live MongoDB integration tests once `MONGODB_URI` points to a reachable cluster.
+
+### Relevant commits
+
+- `74a4e2c` — `feat(backend): define domain entities and repository contracts`
+- `dd14ee6` — `feat(backend): implement public API data layer`
+- This documentation commit records Phase 3 completion.

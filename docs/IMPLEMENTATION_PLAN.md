@@ -89,14 +89,14 @@ Goal: implement Clean Architecture project, theme, question, and publishing APIs
 
 Tasks:
 
-- [ ] Define entities, DTOs, repositories, providers, use cases, controllers, routes, validators, and middlewares.
-- [ ] Implement MongoDB/Mongoose providers and indexes.
-- [ ] Implement project CRUD internals and public read APIs.
-- [ ] Implement publish/unpublish/private visibility rules.
-- [ ] Implement featured/latest/category/technology endpoints.
-- [ ] Implement active theme and public theme endpoints.
-- [ ] Implement custom question templates and project answers.
-- [ ] Add unit, integration, validation, and security tests.
+- [x] Define entities, DTOs, repositories, providers, use cases, controllers, routes, validators, and middlewares.
+- [x] Implement MongoDB native driver providers and indexes.
+- [x] Implement project CRUD internals and public read APIs.
+- [x] Implement publish/unpublish/private visibility rules.
+- [x] Implement featured/latest/category/technology endpoints.
+- [x] Implement active theme and public theme endpoints.
+- [x] Implement custom question templates and project answers.
+- [~] Add unit, integration, validation, and security tests. (unit/validation done; real-MongoDB integration pending Atlas credentials)
 
 Dependencies:
 

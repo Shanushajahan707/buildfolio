@@ -18,7 +18,7 @@ Phase 1 — project foundation is implemented. The repository now contains a run
 ## Technology stack
 
 - Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, ESLint, Jest, React Testing Library.
-- Backend: Node.js, Express 5, TypeScript, MongoDB/Mongoose, Zod environment validation, Jest, Supertest.
+- Backend: Node.js, Express 5, TypeScript, MongoDB (native driver), Zod environment validation, Jest, Supertest.
 - Planned additions: Three.js, React Three Fiber, GSAP, Lenis, Lucide icons, JWT/session auth, Cloudinary.
 - Deployment target: Vercel for frontend, Render for backend, MongoDB Atlas for data, Cloudinary for media.
 
