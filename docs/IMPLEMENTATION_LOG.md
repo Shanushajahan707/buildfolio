@@ -301,3 +301,37 @@ Complete — verified against a real MongoDB Atlas cluster on 2026-12-02 (see Ph
 - `7860fb2` — `feat(backend): add admin auth data layer`
 - `8f54d10` — `feat(backend): expose authenticated admin API`
 - `92789bf` — `feat(admin): add private console shell with auth and diagnostics`
+
+## Phase 5 — Storytelling editor
+
+### Date
+
+2026-12-02
+
+### Status
+
+In progress.
+
+### Actions performed
+
+- Extended admin types with `AdminProjectWrite`/`AdminProjectPatch`, option constants, and section/gallery types.
+- Extended the admin API client with `getAdminProject`, `createProject`, `updateProject`, and `deleteProject`.
+- Added reusable editor primitives (`Field`, inputs, `IconButton`) and list editors for technologies, links, gallery images, and story sections (rich-text/gallery/links/quote/custom) with add/remove/reorder controls.
+- Added `ProjectEditorForm` covering all project fields, payload cleaning (empty rows stripped, dates converted), Zod issue surfacing, dirty-state `beforeunload` warnings, and create/edit modes.
+- Added `/console/projects/new` and `/console/projects/[slug]` routes; the edit page includes publish/unpublish/archive/visibility/delete lifecycle actions with delete confirmation.
+- Dashboard gained a "New project" button and per-project "Edit" links.
+- Wrapped `AdminShell` in `<Suspense>` to satisfy the Cache Components rule for `usePathname`.
+
+### Verification so far
+
+- `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; `/console/projects/new` static, `/console/projects/[slug]` partially prerendered.
+
+### Pending work
+
+- Custom question management (requires admin question-template endpoints — not yet built).
+- Duplicate project workflow, draft preview, and richer section-type rendering on the public detail page.
+- Theme studio (Phase 6).
+
+### Relevant commits
+
+- `f50b41a` — `feat(admin): add storytelling project editor`
