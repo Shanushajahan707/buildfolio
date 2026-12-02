@@ -169,6 +169,27 @@ function createFakeRepositories(): PublicRepositories & {
       async listTemplatesByKeys(keys: string[]) {
         return keys.includes(questionTemplate.key) ? [questionTemplate] : [];
       },
+      async listAllTemplates() {
+        return [questionTemplate];
+      },
+      async findTemplateByKey(key: string) {
+        return key === questionTemplate.key ? questionTemplate : null;
+      },
+      async saveTemplate() {
+        throw new Error('not implemented in test fake');
+      },
+      async updateTemplate() {
+        return null;
+      },
+      async deleteTemplateByKey() {
+        return false;
+      },
+      async upsertAnswer() {
+        throw new Error('not implemented in test fake');
+      },
+      async deleteAnswer() {
+        return false;
+      },
     },
   };
 }

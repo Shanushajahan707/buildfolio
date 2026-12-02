@@ -136,6 +136,27 @@ function createRepos(projects: Project[]): PublicRepositories {
       async listTemplatesByKeys() {
         return [];
       },
+      async listAllTemplates() {
+        return [];
+      },
+      async findTemplateByKey() {
+        return null;
+      },
+      async saveTemplate() {
+        throw new Error('not implemented in test fake');
+      },
+      async updateTemplate() {
+        return null;
+      },
+      async deleteTemplateByKey() {
+        return false;
+      },
+      async upsertAnswer() {
+        throw new Error('not implemented in test fake');
+      },
+      async deleteAnswer() {
+        return false;
+      },
     },
   };
 }

@@ -63,6 +63,18 @@ export function createLazyPublicRepositories(): PublicRepositories {
       loadQuestions().then((repo) => repo.listAnswersForProject(projectSlug)),
     listTemplatesByKeys: (keys) =>
       loadQuestions().then((repo) => repo.listTemplatesByKeys(keys)),
+    listAllTemplates: () => loadQuestions().then((repo) => repo.listAllTemplates()),
+    findTemplateByKey: (key) =>
+      loadQuestions().then((repo) => repo.findTemplateByKey(key)),
+    saveTemplate: (write) => loadQuestions().then((repo) => repo.saveTemplate(write)),
+    updateTemplate: (key, patch) =>
+      loadQuestions().then((repo) => repo.updateTemplate(key, patch)),
+    deleteTemplateByKey: (key) =>
+      loadQuestions().then((repo) => repo.deleteTemplateByKey(key)),
+    upsertAnswer: (projectSlug, templateKey, value) =>
+      loadQuestions().then((repo) => repo.upsertAnswer(projectSlug, templateKey, value)),
+    deleteAnswer: (projectSlug, templateKey) =>
+      loadQuestions().then((repo) => repo.deleteAnswer(projectSlug, templateKey)),
   };
 
   return { projects, themes, questions };
