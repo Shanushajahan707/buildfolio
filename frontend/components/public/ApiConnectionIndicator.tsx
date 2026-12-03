@@ -21,7 +21,7 @@ const dotClasses: Record<ConnectionState, string> = {
 async function fetchHealth(): Promise<boolean> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 4000);
-  const apiUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
   try {
     const response = await fetch(`${apiUrl}/api/health`, {

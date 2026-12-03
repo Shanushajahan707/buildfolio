@@ -130,7 +130,7 @@ npm install
 `frontend/.env` is optional for the foundation. When backend integration begins, set:
 
 ```env
-BACKEND_URL=http://localhost:4000
+NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
 Frontend commands:

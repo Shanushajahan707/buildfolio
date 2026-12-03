@@ -13,7 +13,7 @@ import { temporaryProjects } from "@/lib/project-fixtures";
 
 const FALLBACK_PROJECTS = temporaryProjects.slice(0, 3);
 
-const API_URL = process.env.BACKEND_URL ?? "http://localhost:4000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const PUBLIC_BASE = `${API_URL}/api/public`;
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_ATTEMPTS = 2;

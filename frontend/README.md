@@ -19,7 +19,7 @@ npm run typecheck
 Copy `.env.example` to `.env` when backend integration is configured:
 
 ```env
-BACKEND_URL=http://localhost:4000
+NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
 Only `NEXT_PUBLIC_` variables are exposed to the browser.
