@@ -481,3 +481,74 @@ In progress — all repository-side artifacts complete; live deployment pending 
 ### Relevant commits
 
 - `a80504a` — `chore(deploy): prepare phase 9 deployment artifacts`
+
+## Phase 9 — Production readiness verification
+
+### Date
+
+2026-12-03
+
+### Status
+
+Complete for verification and repository-side fixes. Live deployment already existed and was verified end to end; remaining items require user account actions (secret rotation, Atlas hardening).
+
+### Deployment state discovered
+
+- Frontend live on Vercel: `https://shanubuildfolio.vercel.app` (root directory `frontend`, `NEXT_PUBLIC_API_URL` → Render).
+- Backend live on Render: `https://shanubuildfolio.onrender.com` (`/api/health` → 200, CORS origin = Vercel domain, security/cache headers confirmed).
+- MongoDB Atlas cluster live; diagnostics report `database: connected`, `environment: production`.
+- Admin UI calls the API through the Next.js `/api-proxy/*` rewrite so auth cookies are first-party.
+
+### Actions performed
+
+- Reconciled all docs against the actual codebase: Phase 4 was fully implemented (plan checkboxes were stale), README still claimed "Phase 1" status.
+- **Bug found and fixed:** the refresh cookie was scoped to `Path=/api/admin/auth`, but all browser admin traffic flows through `/api-proxy/admin/*`, so browsers never sent `pu_rt` — sessions silently expired after the 15-minute access token. `AUTH_REFRESH_COOKIE_PATH` env var added (default `/api/admin/auth`); `render.yaml` sets `/api-proxy/admin/auth`; local `backend/.env` updated for dev parity. Verified live: proxied refresh returned 401 before the fix.
+- Extended `requireAllowedOrigin` to auth endpoints (login/refresh/logout) — previously only protected routes were origin-checked; cross-site POSTs could rotate sessions or attempt login CSRF.
+- `loadEnv` now requires `JWT_ACCESS_SECRET`/`JWT_REFRESH_SECRET` (≥32 chars) when `NODE_ENV=production`; new env test added.
+- `render.yaml`: `plan: free` (matches docs' $0 tier; comment corrected), `NODE_VERSION=22`, `AUTH_REFRESH_COOKIE_PATH` documented; backend `engines.node >=20`.
+- Added `frontend/app/sitemap.ts` (static routes + published project slugs, 5m revalidate, graceful fallback) and `frontend/app/robots.ts` (disallow `/console`, reference sitemap); `NEXT_PUBLIC_SITE_URL` documented.
+- `docs/OPERATIONS.md` created (diagnostics, monitoring, cold start, rollback, secret rotation).
+
+### Verification executed (live production)
+
+Public:
+
+- `GET /` , `/projects`, `/projects/phase9-verify` on Vercel → 200; project title and story-section body present in HTML.
+- Public API: project list/detail/featured/themes-activate/categories/technologies → 200 with correct DTOs; security headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) and `Cache-Control: public, max-age=30, stale-while-revalidate=120` on GETs; `no-store` on `/api/admin`.
+- Unauthenticated `/api/admin/diagnostics` → 401; bad login → 401 `INVALID_CREDENTIALS`.
+
+Admin (via Vercel proxy, real session):
+
+- Login → httpOnly `pu_at`/`pu_rt` cookies; `/auth/me` → 200; `/diagnostics` → ok/connected with metrics.
+- Created draft project `phase9-verify` → public detail 404 (draft invisible).
+- PATCH title → 200; created `phase9-check` question template + project answer.
+- Publish → public API 200 with sections/answers/theme; Vercel page rendered title + section body.
+- Visibility `private` while published → public 404; restored `public` → 200.
+- Unpublish → public 404.
+- Theme lifecycle: created `phase9-theme` → publish → activate (`/api/public/themes/active` switched) → re-activated `foundry` → deleted test theme (204).
+- Logout → refresh token revoked server-side (direct-backend refresh → 401).
+- Cleanup: test project, answer, and question template all deleted; active theme restored to `foundry`. No test residue remains.
+
+### Tests executed
+
+- Backend: `npm run typecheck`, `npm run lint`, `npm test` — 7 suites / 46 tests pass.
+- Frontend: `npm run typecheck`, `npm run lint`, `npm test` — 2 suites / 4 tests pass; `npm run build` — all routes compile, `/robots.txt` and `/sitemap.xml` generated.
+
+### Issues discovered
+
+- Refresh-cookie path bug (above) — **fixed in code; requires backend redeploy + `AUTH_REFRESH_COOKIE_PATH` env to take effect in production.**
+- Render free-tier cold starts observed (~25s login during verification); frontend timeouts/retries absorb this.
+- Cursor pagination still unexercised at scale (>24 published projects needed).
+- `plan: starter` in the original render.yaml contradicted the documented $0 free tier — corrected to `free`.
+
+### Pending work (requires user action)
+
+- Redeploy backend so the cookie-path fix and origin-check hardening go live; confirm `AUTH_REFRESH_COOKIE_PATH=/api-proxy/admin/auth` is set on Render.
+- Rotate Atlas DB password, JWT secrets, and admin password (all were used during development).
+- Atlas hardening: dedicated least-privilege DB user, review `0.0.0.0/0` network access.
+- Optional: upgrade Render plan off free tier to avoid cold starts; implement Cloudinary uploads.
+
+### Relevant commits
+
+- `a217406` — `fix(deploy): correct refresh-cookie path for proxied admin API`
+- `1e62fd2` — `feat(seo): add sitemap and robots routes for production`

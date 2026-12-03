@@ -2,27 +2,34 @@
 
 Target architecture: **Vercel** (Next.js frontend) + **Render** (Express API) + **MongoDB Atlas** (database) + optional **Cloudinary** (media).
 
+**Current state (2026-12-03): deployed and verified.** Frontend: `https://shanubuildfolio.vercel.app` · Backend: `https://shanubuildfolio.onrender.com` · Database: MongoDB Atlas. End-to-end verification results are recorded in `docs/IMPLEMENTATION_LOG.md` (Phase 9 entry).
+
 ```
 Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API ──► Atlas
-                │                                          │
+                │   (/api-proxy/* rewrite → first-party cookies)   │
                 └── /console admin (cookie auth, credentials: include)
 ```
 
-## 0. Pre-deploy checklist
+> The admin UI never calls the API cross-origin: `frontend/next.config.ts` rewrites `/api-proxy/:path*` → `${NEXT_PUBLIC_API_URL}/api/:path*`, so auth cookies are first-party on the Vercel domain. Because of this, `AUTH_REFRESH_COOKIE_PATH` on the backend must be `/api-proxy/admin/auth` (already set in `render.yaml`).
+
+## 0. Pre-deploy / pre-hardening checklist
 
 - [ ] Rotate the Atlas DB user password (it was shared in dev chat).
-- [ ] Change the admin password after first production login (no UI yet — update via Atlas or re-seed).
-- [ ] Generate fresh production secrets (do NOT reuse dev values):
+- [ ] Rotate `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` on Render (invalidates all sessions — users re-login).
+- [ ] Change the admin password after login (no UI yet — update the hash in Atlas or re-seed).
+- [ ] Generate fresh production secrets if any dev value was reused (do NOT reuse dev values):
   ```bash
   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # run twice
   ```
-- [ ] Merge `feature/project-universe-initial-development` to your deploy branch.
+- [x] Merge deployment branch (`main`) — Vercel/Render auto-deploy from it.
+- [ ] Redeploy backend to pick up the Phase 9 cookie-path fix (`AUTH_REFRESH_COOKIE_PATH`).
 
 ## 1. MongoDB Atlas
 
-1. Atlas → your cluster → **Network Access** → add `0.0.0.0/0` (Render uses dynamic outbound IPs; tighten later if you move to a fixed-IP host).
-2. **Database Access** → confirm the app DB user exists; use a dedicated production user if you rotate credentials.
-3. Connection string: `mongodb+srv://USER:PASSWORD@cluster0.xxxx.mongodb.net/projectuniverse?retryWrites=true&w=majority`
+1. Atlas → your cluster → **Network Access** → `0.0.0.0/0` is currently required because Render uses dynamic outbound IPs. Tighten later (e.g., fixed-IP proxy) if exposure becomes a concern.
+2. **Database Access** → confirm the app DB user exists; recommended: create a dedicated production user with read/write on the app database only (no `atlasAdmin`). Rotate its password (see §0).
+3. Connection string: `mongodb+srv://USER:PASSWORD@cluster0.xxxx.mongodb.net/projectuniverse?retryWrites=true&w=majority` — set as `MONGODB_URI` on Render. Never commit it.
+4. Indexes are created automatically at backend boot (`ensureIndexes`); no manual index setup needed. The session TTL index (`auth_sessions.expiresAt`) is included.
 
 ## 2. Backend on Render
 
@@ -33,15 +40,17 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    | --- | --- |
    | `MONGODB_URI` | Atlas connection string (step 1) |
    | `FRONTEND_URL` | `https://<your-app>.vercel.app` (exact origin — drives CORS + cookie `SameSite`) |
-   | `JWT_ACCESS_SECRET` | fresh random ≥32 chars |
+   | `AUTH_REFRESH_COOKIE_PATH` | `/api-proxy/admin/auth` (set automatically by `render.yaml`; required because the frontend proxies the API) |
+   | `JWT_ACCESS_SECRET` | fresh random ≥32 chars (required in production — env validation enforces) |
    | `JWT_REFRESH_SECRET` | fresh random ≥32 chars (different value) |
    | `ADMIN_EMAIL` | admin login email |
-   | `ADMIN_INITIAL_PASSWORD` | strong password ≥12 chars — seeds admin on first boot only |
+   | `ADMIN_INITIAL_PASSWORD` | strong password ≥12 chars — seeds admin on first boot only; remove after first login |
    | `CLOUDINARY_*` | optional, see step 4 |
+   | `NODE_VERSION` | `22` (set by `render.yaml`) |
 
 3. Deploy. Verify: `https://<api>.onrender.com/api/health` → `{"status":"ok",...}` and `/api/public/projects` returns JSON.
 
-> Free Render tier sleeps after ~15 min idle (cold start ~30–60s). The frontend's 8s timeout + retry and `"use cache"` absorb this; use `plan: starter` for production.
+> `render.yaml` uses `plan: free` — the service sleeps after ~15 min idle (cold start ~30–60s observed). The frontend's 8s timeout + retry and `"use cache"` absorb this; upgrade to `starter` in the Render dashboard for production traffic.
 
 ## 3. Frontend on Vercel
 
@@ -51,11 +60,13 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    | Variable | Value |
    | --- | --- |
    | `NEXT_PUBLIC_API_URL` | `https://<api>.onrender.com` (no trailing slash) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://<your-app>.vercel.app` (used by `sitemap.xml`/`robots.txt`) |
 
 3. Deploy. Verify:
    - `/` and `/projects` render real project data
    - `/projects/<slug>` detail pages render sections + Q&A
-   - `/console/login` signs in (cookies are cross-site: `SameSite=None; Secure` in prod — requires HTTPS on both ends, which Vercel/Render provide)
+   - `/sitemap.xml` and `/robots.txt` return valid output
+   - `/console/login` signs in (cookies are first-party via `/api-proxy`; `SameSite=None; Secure` also set in prod — requires HTTPS on both ends, which Vercel/Render provide)
 
 > If login fails with cookie errors, confirm `FRONTEND_URL` on Render exactly matches the Vercel origin (scheme + host, no trailing slash).
 
@@ -69,13 +80,19 @@ Media upload UI is not yet implemented; gallery sections accept external URLs to
 
 ## 5. Production verification
 
-- [ ] `GET /api/health` → ok; diagnostics (`/console` → dashboard) shows `database: connected`, `environment: production`
-- [ ] Public pages load project data; `Cache-Control` headers present (`max-age=30, stale-while-revalidate=120` on public GETs, `no-store` on admin)
-- [ ] Security headers present (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`)
-- [ ] Admin login → publish/unpublish a project → public site reflects within ~1 min (cache window)
-- [ ] Theme studio: activate a theme → public palette updates within ~1 min
-- [ ] Lighthouse sanity: no console errors, hero lazy-loads, images have alt text
-- [ ] `robots`/metadata correct; admin pages send `noindex` where intended
+Executed 2026-12-03 against the live deployment — see `docs/IMPLEMENTATION_LOG.md` Phase 9 entry for full results.
+
+- [x] `GET /api/health` → ok; `/console` diagnostics shows `database: connected`, `environment: production`
+- [x] Public pages load project data; `Cache-Control` headers present (`max-age=30, stale-while-revalidate=120` on public GETs, `no-store` on admin)
+- [x] Security headers present (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`)
+- [x] Admin login → create/edit/publish/unpublish/delete project verified; public site reflects within the ~1 min cache window
+- [x] Visibility `private` hides a published project publicly (404); restoring `public` re-exposes it
+- [x] Theme studio: create → publish → activate → `/api/public/themes/active` switches; restore + delete verified
+- [x] Question template + project answer create/read/delete verified
+- [x] Logout revokes the refresh session server-side (verified 401 after logout)
+- [x] `robots.txt`/`sitemap.xml` generated; admin pages send `noindex`
+- [ ] Lighthouse sanity pass on production (manual)
+- [ ] Post-redeploy check: admin session survives past 15 min (refresh-cookie fix)
 
 ## 6. Rollback procedures
 
