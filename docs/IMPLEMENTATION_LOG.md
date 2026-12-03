@@ -480,4 +480,4 @@ In progress — all repository-side artifacts complete; live deployment pending 
 
 ### Relevant commits
 
-- (pending)
+- `a80504a` — `chore(deploy): prepare phase 9 deployment artifacts`
