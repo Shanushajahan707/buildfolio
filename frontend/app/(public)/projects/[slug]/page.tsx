@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getProjectBySlug } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
+import { ThemeStyle } from "@/components/public/ThemeStyle";
 
 export async function generateMetadata({
   params,
@@ -38,6 +39,7 @@ async function ProjectDetail({
 
   return (
     <article className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
+      <ThemeStyle theme={project.theme} />
       <Link
         href="/projects"
         className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"

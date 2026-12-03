@@ -60,6 +60,42 @@ export interface PublicProjectAnswer {
   value: string;
 }
 
+export interface PublicThemeColors {
+  background: string;
+  surface: string;
+  raised: string;
+  primary: string;
+  accent: string;
+  foreground: string;
+  muted: string;
+  border: string;
+}
+
+export interface PublicThemeTypography {
+  displayFont?: string;
+  bodyFont?: string;
+  monoFont?: string;
+}
+
+export interface PublicThemeMotion {
+  smoothScroll?: boolean;
+}
+
+export interface PublicThemeTokens {
+  colors: PublicThemeColors;
+  typography?: PublicThemeTypography;
+  motion?: PublicThemeMotion;
+}
+
+export interface PublicTheme {
+  slug: string;
+  name: string;
+  description: string | null;
+  tokens: PublicThemeTokens;
+  version: number;
+  publishedAt: string | null;
+}
+
 export interface PublicProjectSummary {
   id: string;
   slug: string;
@@ -80,4 +116,5 @@ export interface PublicProject extends PublicProjectSummary {
   links: ProjectLink[];
   sections: ProjectSection[];
   answers: PublicProjectAnswer[];
+  theme: PublicTheme | null;
 }

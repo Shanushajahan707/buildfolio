@@ -207,3 +207,66 @@ export interface AdminDiagnostics {
     adminUsers: number;
   };
 }
+
+export type AdminThemeStatus = "draft" | "published" | "archived";
+
+export const ADMIN_THEME_STATUSES: readonly AdminThemeStatus[] = [
+  "draft",
+  "published",
+  "archived",
+];
+
+export interface AdminThemeColors {
+  background: string;
+  surface: string;
+  raised: string;
+  primary: string;
+  accent: string;
+  foreground: string;
+  muted: string;
+  border: string;
+}
+
+export interface AdminThemeTypography {
+  displayFont?: string;
+  bodyFont?: string;
+  monoFont?: string;
+}
+
+export interface AdminThemeMotion {
+  smoothScroll?: boolean;
+}
+
+export interface AdminThemeTokens {
+  colors: AdminThemeColors;
+  typography?: AdminThemeTypography;
+  motion?: AdminThemeMotion;
+}
+
+export interface AdminTheme {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  status: AdminThemeStatus;
+  isDefault: boolean;
+  isActive: boolean;
+  tokens: AdminThemeTokens;
+  version: number;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminThemeWrite {
+  slug: string;
+  name: string;
+  description?: string | null;
+  tokens: AdminThemeTokens;
+}
+
+export type AdminThemePatch = Partial<Omit<AdminThemeWrite, "slug">>;
+
+export interface AdminThemesResponse {
+  items: AdminTheme[];
+}

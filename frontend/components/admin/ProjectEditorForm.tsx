@@ -19,6 +19,7 @@ import type { ProjectLink, ProjectTechnology } from "@/types/project";
 import {
   ApiError,
   createProject,
+  listThemes,
   updateProject,
 } from "@/lib/admin/client";
 import { CheckboxField, Field, SelectInput, TextArea, TextInput } from "./editor/fields";
@@ -164,6 +165,23 @@ export function ProjectEditorForm({
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [themeOptions, setThemeOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    listThemes()
+      .then((themes) => {
+        if (active) {
+          setThemeOptions(
+            themes.filter((theme) => theme.status === "published").map((theme) => theme.slug),
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!dirty) return;
@@ -297,11 +315,20 @@ export function ProjectEditorForm({
               onChange={(e) => set("publishedAt", e.target.value)}
             />
           </Field>
-          <Field label="Theme slug (optional)">
-            <TextInput
+          <Field
+            label="Theme"
+            hint="Published themes only. Empty uses the active/default theme."
+          >
+            <SelectInput
               value={form.themeSlug}
               onChange={(e) => set("themeSlug", e.target.value)}
-              placeholder="default"
+              options={[
+                "",
+                ...themeOptions,
+                ...(form.themeSlug && !themeOptions.includes(form.themeSlug)
+                  ? [form.themeSlug]
+                  : []),
+              ]}
             />
           </Field>
           <div className="flex items-end pb-1">

@@ -1,5 +1,9 @@
 import { cacheLife } from "next/cache";
-import type { PublicProject, PublicProjectSummary } from "@/types/project";
+import type {
+  PublicProject,
+  PublicProjectSummary,
+  PublicTheme,
+} from "@/types/project";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const PUBLIC_BASE = `${API_URL}/api/public`;
@@ -69,4 +73,11 @@ export async function getProjectBySlug(
   }
   const { publishedAt, ...rest } = project;
   return { ...rest, publishedAt: publishedAt ?? "" };
+}
+
+export async function getActiveTheme(): Promise<PublicTheme | null> {
+  "use cache";
+  cacheLife("minutes");
+
+  return apiGet<PublicTheme>("/themes/active");
 }

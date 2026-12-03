@@ -54,6 +54,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
               >
                 Questions
               </Link>
+              <Link
+                href="/console/themes"
+                aria-current={pathname.startsWith("/console/themes") ? "page" : undefined}
+                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
+              >
+                Themes
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-4">

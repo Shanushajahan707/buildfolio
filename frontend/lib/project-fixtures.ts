@@ -56,6 +56,7 @@ export const temporaryProjects: PublicProject[] = [
         value: "The booking calendar — it finally made rental scheduling feel obvious.",
       },
     ],
+    theme: null,
   },
   {
     id: "belles-avenue",
@@ -83,6 +84,7 @@ export const temporaryProjects: PublicProject[] = [
     ],
     sections: [],
     answers: [],
+    theme: null,
   },
   {
     id: "expense-tracker",
@@ -110,6 +112,7 @@ export const temporaryProjects: PublicProject[] = [
     ],
     sections: [],
     answers: [],
+    theme: null,
   },
   {
     id: "live-streaming-platform",
@@ -137,6 +140,7 @@ export const temporaryProjects: PublicProject[] = [
     ],
     sections: [],
     answers: [],
+    theme: null,
   },
   {
     id: "weather-app",
@@ -163,6 +167,7 @@ export const temporaryProjects: PublicProject[] = [
     ],
     sections: [],
     answers: [],
+    theme: null,
   },
   {
     id: "e-commerce-platform",
@@ -191,5 +196,6 @@ export const temporaryProjects: PublicProject[] = [
     ],
     sections: [],
     answers: [],
+    theme: null,
   },
 ];

@@ -11,6 +11,10 @@ import type {
   AdminQuestionTemplatePatch,
   AdminQuestionTemplateWrite,
   AdminQuestionTemplatesResponse,
+  AdminTheme,
+  AdminThemePatch,
+  AdminThemeWrite,
+  AdminThemesResponse,
   ProjectVisibility,
   QuestionTemplateStatus,
 } from "@/types/admin";
@@ -264,4 +268,69 @@ export async function deleteProjectAnswer(
     `/projects/${encodeURIComponent(slug)}/answers/${encodeURIComponent(templateKey)}`,
     { method: "DELETE" },
   );
+}
+
+export async function listThemes(): Promise<AdminTheme[]> {
+  const body = await adminRequest<AdminThemesResponse>("/themes");
+  return body.items;
+}
+
+export function getTheme(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}`);
+}
+
+export async function createTheme(write: AdminThemeWrite): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>("/themes", {
+    method: "POST",
+    body: JSON.stringify(write),
+  });
+}
+
+export function updateTheme(slug: string, patch: AdminThemePatch): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteTheme(slug: string): Promise<void> {
+  await adminRequest<void>(`/themes/${encodeURIComponent(slug)}`, {
+    method: "DELETE",
+  });
+}
+
+export function publishTheme(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/publish`, {
+    method: "POST",
+  });
+}
+
+export function unpublishTheme(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/unpublish`, {
+    method: "POST",
+  });
+}
+
+export function archiveTheme(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/archive`, {
+    method: "POST",
+  });
+}
+
+export function setThemeDefault(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/default`, {
+    method: "POST",
+  });
+}
+
+export function setThemeActive(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/activate`, {
+    method: "POST",
+  });
+}
+
+export async function duplicateTheme(slug: string): Promise<AdminTheme> {
+  return adminRequest<AdminTheme>(`/themes/${encodeURIComponent(slug)}/duplicate`, {
+    method: "POST",
+  });
 }
