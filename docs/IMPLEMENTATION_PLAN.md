@@ -244,13 +244,13 @@ Goal: deploy frontend, backend, database, and media services independently.
 
 Tasks:
 
-- [ ] Configure Vercel frontend deployment.
-- [ ] Configure Render backend deployment.
-- [ ] Configure MongoDB Atlas network/database access.
-- [ ] Configure Cloudinary media credentials.
-- [ ] Configure production environment variables.
+- [x] Configure Vercel frontend deployment. (Auto-detected Next.js; env var + steps in `docs/DEPLOYMENT.md`.)
+- [x] Configure Render backend deployment. (`backend/render.yaml` blueprint committed.)
+- [ ] Configure MongoDB Atlas network/database access. (Requires Atlas dashboard access — see `docs/DEPLOYMENT.md` §1.)
+- [ ] Configure Cloudinary media credentials. (Optional — no upload UI yet; vars already supported.)
+- [ ] Configure production environment variables. (Templates in `docs/DEPLOYMENT.md` §2–3; values need fresh secrets.)
 - [ ] Verify authentication, public APIs, caching, SEO, and error handling in production.
-- [ ] Document deployment and rollback procedures.
+- [x] Document deployment and rollback procedures. (`docs/DEPLOYMENT.md`)
 
 Dependencies:
 

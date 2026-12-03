@@ -453,3 +453,31 @@ Complete.
 ### Relevant commits
 
 - `1bfebbb` — `docs+sec: complete phase 8 quality and security audit`
+
+## Phase 9 — Deployment (preparation)
+
+### Date
+
+2026-12-03
+
+### Status
+
+In progress — all repository-side artifacts complete; live deployment pending user accounts/secrets.
+
+### Actions performed
+
+- `backend/render.yaml` — Render blueprint: Node runtime, `npm ci && npm run build`, `node dist/main.js`, health check `/api/health`, `NODE_ENV=production`, all secrets as `sync: false` dashboard prompts.
+- `docs/DEPLOYMENT.md` — full runbook: pre-deploy checklist (credential rotation, secret generation), Atlas network access, Render env vars table, Vercel env vars, Cloudinary notes, production verification checklist, per-service rollback procedures, ops notes.
+- Verified readiness: `PORT` env-driven (Render-compatible), `/api/health` endpoint exists, backend `.env.example` covers all env-schema vars, frontend `NEXT_PUBLIC_API_URL` is the only required frontend var.
+
+### Pending work (requires user accounts)
+
+- Atlas: add `0.0.0.0/0` to Network Access for Render's dynamic IPs.
+- Render: create blueprint deploy, fill env vars.
+- Vercel: import repo (root `frontend`), set `NEXT_PUBLIC_API_URL`.
+- Rotate Atlas password + admin password before go-live.
+- Post-deploy verification checklist in `docs/DEPLOYMENT.md` §5.
+
+### Relevant commits
+
+- (pending)

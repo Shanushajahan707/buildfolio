@@ -1,0 +1,35 @@
+# Render blueprint — Project Universe API
+# Deploy: Render Dashboard → New → Blueprint → connect this repo, root dir `backend`.
+# Secret values are set in the Render dashboard (sync: false = prompted, never committed).
+
+services:
+  - type: web
+    name: project-universe-api
+    runtime: node
+    plan: starter # free tier spins down after inactivity; use starter for production
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false # e.g. https://project-universe.vercel.app
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false # seeds the first admin on boot; remove after first login
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
