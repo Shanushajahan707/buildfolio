@@ -1,16 +1,21 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PublicEffects } from "@/components/animations/PublicEffects";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 import { getActiveTheme } from "@/lib/public-api";
 
-export default async function PublicLayout({ children }: { children: ReactNode }) {
+async function ActiveThemeStyle() {
   const theme = await getActiveTheme();
+  return <ThemeStyle theme={theme} />;
+}
 
+export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <ThemeStyle theme={theme} />
+      <Suspense fallback={null}>
+        <ActiveThemeStyle />
+      </Suspense>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-background"

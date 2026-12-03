@@ -1,4 +1,5 @@
 import HeroBackground from "@/components/animations/HeroBackground";
+import { Reveal } from "@/components/animations/Reveal";
 
 export function Hero() {
   return (
@@ -9,7 +10,7 @@ export function Hero() {
       <HeroBackground />
 
       <div className="relative mx-auto w-full max-w-6xl">
-        <div data-reveal>
+        <Reveal>
           <p className="font-mono text-xs uppercase tracking-[0.28em] text-primary">
             Independent project archive
           </p>
@@ -20,12 +21,9 @@ export function Hero() {
             Project Universe is a dedicated space for software projects — the ideas,
             systems, experiments, failures, and real-world usage behind them.
           </p>
-        </div>
+        </Reveal>
 
-        <div
-          data-reveal
-          className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center"
-        >
+        <Reveal className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center">
           <a
             href="#projects"
             className="inline-flex w-fit items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5"
@@ -38,12 +36,9 @@ export function Hero() {
           >
             Search the archive
           </a>
-        </div>
+        </Reveal>
 
-        <div
-          data-reveal
-          className="mt-20 grid max-w-3xl gap-6 border-t border-border pt-8 text-sm text-muted sm:grid-cols-3"
-        >
+        <Reveal className="mt-20 grid max-w-3xl gap-6 border-t border-border pt-8 text-sm text-muted sm:grid-cols-3">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
               Format
@@ -62,7 +57,7 @@ export function Hero() {
             </p>
             <p className="mt-2">Charcoal, teal, and mint</p>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

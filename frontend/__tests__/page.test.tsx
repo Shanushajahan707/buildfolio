@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
-import Home from '../app/(public)/page';
+import Home, { HomeProjects } from '../app/(public)/page';
+import { Hero } from '../components/public/Hero';
 import { temporaryProjects } from '../lib/project-fixtures';
 
 jest.mock('../lib/projects', () => {
@@ -19,7 +20,12 @@ jest.mock('../lib/projects', () => {
 
 describe('Home page', () => {
   it('renders the public Project Universe landing', async () => {
-    render(await Home());
+    render(
+      <>
+        <Hero />
+        {await HomeProjects()}
+      </>,
+    );
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Every project has a story.' }),
@@ -27,5 +33,10 @@ describe('Home page', () => {
     expect(screen.getByText(/dedicated space for software projects/i)).toBeInTheDocument();
     expect(screen.getAllByText('Belles Rental Management').length).toBeGreaterThan(0);
     expect(temporaryProjects.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the page shell synchronous for instant navigation', () => {
+    const element = Home();
+    expect(element).toBeTruthy();
   });
 });

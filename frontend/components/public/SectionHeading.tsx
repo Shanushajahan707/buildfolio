@@ -1,3 +1,5 @@
+import { Reveal } from "@/components/animations/Reveal";
+
 export function SectionHeading({
   eyebrow,
   title,
@@ -8,7 +10,7 @@ export function SectionHeading({
   description: string;
 }) {
   return (
-    <div data-reveal className="max-w-3xl">
+    <Reveal className="max-w-3xl">
       <p className="font-mono text-xs uppercase tracking-[0.24em] text-primary">
         {eyebrow}
       </p>
@@ -16,6 +18,6 @@ export function SectionHeading({
         {title}
       </h2>
       <p className="mt-5 text-base leading-7 text-muted">{description}</p>
-    </div>
+    </Reveal>
   );
 }

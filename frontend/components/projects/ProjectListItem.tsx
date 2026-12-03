@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "@/components/animations/Reveal";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import type { ProjectStatus, PublicProjectSummary } from "@/types/project";
 
@@ -26,8 +27,8 @@ export function ProjectListItem({
   const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
 
   return (
-    <article
-      data-reveal
+    <Reveal
+      as="article"
       className={`group relative overflow-hidden border border-border bg-surface/80 transition-colors hover:border-accent/40 ${
         featured ? "p-6 sm:p-8" : "p-5"
       }`}
@@ -99,6 +100,6 @@ export function ProjectListItem({
           <span aria-hidden="true">→</span>
         </Link>
       </div>
-    </article>
+    </Reveal>
   );
 }

@@ -1,10 +1,34 @@
+import { Suspense } from "react";
 import { Hero } from "@/components/public/Hero";
 import { ProjectExplorer } from "@/components/public/ProjectExplorer";
 import { SectionHeading } from "@/components/public/SectionHeading";
+import { Reveal } from "@/components/animations/Reveal";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { getFeaturedProjects, getPublicProjectsPage } from "@/lib/projects";
 
-export default async function Home() {
+function HomeProjectsFallback() {
+  return (
+    <>
+      <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
+        <div className="h-4 w-32 animate-pulse rounded-full bg-surface" aria-hidden="true" />
+        <div className="mt-4 h-10 w-2/3 animate-pulse rounded-2xl bg-surface" aria-hidden="true" />
+        <div className="mt-12 grid gap-5 md:grid-cols-2">
+          <div className="h-64 animate-pulse rounded-3xl bg-surface" aria-hidden="true" />
+          <div className="h-64 animate-pulse rounded-3xl bg-surface" aria-hidden="true" />
+        </div>
+      </section>
+      <section className="border-y border-border bg-surface/40">
+        <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
+          <div className="h-4 w-32 animate-pulse rounded-full bg-surface" aria-hidden="true" />
+          <div className="mt-4 h-10 w-1/2 animate-pulse rounded-2xl bg-surface" aria-hidden="true" />
+          <div className="mt-12 h-96 animate-pulse rounded-3xl bg-surface" aria-hidden="true" />
+        </div>
+      </section>
+    </>
+  );
+}
+
+export async function HomeProjects() {
   const [featuredProjects, firstPage] = await Promise.all([
     getFeaturedProjects(4),
     getPublicProjectsPage(),
@@ -12,8 +36,6 @@ export default async function Home() {
 
   return (
     <>
-      <Hero />
-
       <section id="projects" className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
         <SectionHeading
           eyebrow="Featured projects"
@@ -55,10 +77,7 @@ export default async function Home() {
       </section>
 
       <section id="closing" className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
-        <div
-          data-reveal
-          className="rounded-3xl border border-border bg-raised p-8 sm:p-12"
-        >
+        <Reveal className="rounded-3xl border border-border bg-raised p-8 sm:p-12">
           <p className="font-mono text-xs uppercase tracking-[0.24em] text-primary">
             Still writing
           </p>
@@ -83,8 +102,19 @@ export default async function Home() {
               Keep exploring
             </a>
           </div>
-        </div>
+        </Reveal>
       </section>
+    </>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <Hero />
+      <Suspense fallback={<HomeProjectsFallback />}>
+        <HomeProjects />
+      </Suspense>
     </>
   );
 }
