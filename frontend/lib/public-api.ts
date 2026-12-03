@@ -1,4 +1,9 @@
 import { cacheLife } from "next/cache";
+
+const PUBLIC_CACHE_LIFE: { stale: number; revalidate: number; expire: number } =
+  process.env.NODE_ENV === "production"
+    ? { stale: 300, revalidate: 60, expire: 3600 }
+    : { stale: 15, revalidate: 15, expire: 60 };
 import type {
   PublicProject,
   PublicProjectSummary,
@@ -59,7 +64,7 @@ export async function getPublicProjectsPage(
   cursor?: string,
 ): Promise<PublicProjectsPage> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife(PUBLIC_CACHE_LIFE);
 
   const params = new URLSearchParams({ limit: "24" });
   if (cursor) {
@@ -78,7 +83,7 @@ export async function getFeaturedProjects(
   limit = 4,
 ): Promise<PublicProjectSummary[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife(PUBLIC_CACHE_LIFE);
 
   const data = await apiGet<PublicProjectListResponse>(
     `/projects/featured?limit=${limit}`,
@@ -90,7 +95,7 @@ export async function getProjectBySlug(
   slug: string,
 ): Promise<PublicProject | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife(PUBLIC_CACHE_LIFE);
 
   const project = await apiGet<ApiDetail>(
     `/projects/${encodeURIComponent(slug)}`,
@@ -104,7 +109,7 @@ export async function getProjectBySlug(
 
 export async function getActiveTheme(): Promise<PublicTheme | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife(PUBLIC_CACHE_LIFE);
 
   return apiGet<PublicTheme>("/themes/active");
 }
