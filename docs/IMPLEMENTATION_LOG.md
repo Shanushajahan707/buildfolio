@@ -561,3 +561,11 @@ Admin (via Vercel proxy, real session):
 - Frontend typecheck/lint/4 tests/build pass.
 - Note: `next build` prerender of `/projects/[slug]` can time out when the Render free-tier API is asleep (cold start); warm the API (`/api/health`) before building, or expect a retry.
 - Commit: `8ea26e1`.
+
+### Phase 9 addendum — admin toast notifications (2026-12-03)
+
+- Added `frontend/components/admin/toast.tsx`: lightweight `ToastProvider` + `useToast` (success/error/info, auto-dismiss, fixed bottom-right stack), mounted in `(admin)/layout.tsx` so every console page is covered.
+- Wired success/error toasts into all admin action handlers: dashboard (project publish/visibility/delete, password change), project edit page and `ProjectEditorForm` (save/publish/unpublish/preview flows), `questions-client` (create/update/delete), `themes-client` and `edit-theme-client` (publish/activate/default/unpublish/archive/delete/duplicate), `ThemeEditorForm` (create/update submit), `ProjectAnswersEditor` (save).
+- Inline error text is retained alongside toasts — toasts are additive feedback, not a replacement.
+- Frontend typecheck/lint/4 tests/production build all pass.
+- Commit: `912e3b8`.
