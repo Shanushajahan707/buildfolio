@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { AdminDiagnostics, AdminProject, ProjectVisibility } from "@/types/admin";
 import {
   ApiError,
   archiveProject,
+  changePassword,
   getDiagnostics,
   listAdminProjects,
   publishProject,
@@ -40,6 +41,12 @@ export default function ConsoleDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -76,6 +83,30 @@ export default function ConsoleDashboardPage() {
         project.category.toLowerCase().includes(q),
     );
   }, [projects, query]);
+
+  async function runPasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError(null);
+    setPasswordMessage(null);
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setPasswordMessage(
+        "Password updated. All sessions were signed out — sign in again with the new password.",
+      );
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setPasswordError(err instanceof ApiError ? err.message : "Password change failed.");
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
 
   async function runAction(slug: string, action: () => Promise<AdminProject>) {
     setBusySlug(slug);
@@ -281,6 +312,72 @@ export default function ConsoleDashboardPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="security-heading">
+        <h2 id="security-heading" className="font-display text-3xl text-foreground">
+          Security
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Change the administrator password. All existing sessions are revoked on success.
+        </p>
+        <form
+          onSubmit={(event) => void runPasswordChange(event)}
+          className="mt-6 grid max-w-md gap-4 rounded-xl border border-border bg-surface p-5"
+        >
+          <label className="flex flex-col gap-1.5 text-sm text-muted">
+            Current password
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm text-muted">
+            New password (min 12 characters)
+            <input
+              type="password"
+              required
+              minLength={12}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm text-muted">
+            Confirm new password
+            <input
+              type="password"
+              required
+              minLength={12}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          {passwordError ? (
+            <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">
+              {passwordError}
+            </p>
+          ) : null}
+          {passwordMessage ? (
+            <p role="status" className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent">
+              {passwordMessage}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={passwordBusy}
+            className="w-fit rounded-full bg-accent px-5 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {passwordBusy ? "Updating…" : "Change password"}
+          </button>
+        </form>
       </section>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
 import {
+  changePassword,
   getAdminProfile,
   login,
   logout,
@@ -10,7 +11,7 @@ import { clearAuthCookies, setAuthCookies } from '../utils/auth-cookies.js';
 import { REFRESH_COOKIE } from '../middlewares/auth.middleware.js';
 import { AppError } from '../utils/app-error.js';
 import { parseOrThrow } from '../validators/index.js';
-import { loginSchema } from '../validators/admin.validator.js';
+import { changePasswordSchema, loginSchema } from '../validators/admin.validator.js';
 
 function requireRefreshToken(req: Request): string {
   const token = req.cookies?.[REFRESH_COOKIE];
@@ -41,6 +42,16 @@ export function createAdminAuthController(deps: AuthDeps) {
         await logout(deps, token);
       }
       clearAuthCookies(res);
+      res.json({ ok: true });
+    },
+
+    async changePassword(req: Request, res: Response): Promise<void> {
+      const adminId = req.admin?.sub;
+      if (!adminId) {
+        throw new AppError(401, 'Authentication required', 'AUTH_REQUIRED');
+      }
+      const input = parseOrThrow(changePasswordSchema, req.body);
+      await changePassword(deps, adminId, input);
       res.json({ ok: true });
     },
 

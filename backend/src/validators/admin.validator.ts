@@ -72,6 +72,11 @@ export const projectVisibilitySchema = z.object({
   visibility: z.enum(PROJECT_VISIBILITIES),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(12).max(200),
+});
+
 export const adminProjectsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(100),
   q: z.string().trim().min(1).max(120).optional(),

@@ -69,6 +69,7 @@ async function createAdminDeps() {
         const user = adminUsers.find((entry) => entry.id === id);
         if (user) user.lastLoginAt = new Date();
       },
+      async updatePasswordHash() {},
     },
     sessions: {
       async create(session) {

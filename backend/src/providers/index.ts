@@ -96,6 +96,8 @@ export function createLazyAdminRepositories(): AdminRepositories {
       count: () => loadAdmins().then((repo) => repo.count()),
       create: (user) => loadAdmins().then((repo) => repo.create(user)),
       touchLastLogin: (id) => loadAdmins().then((repo) => repo.touchLastLogin(id)),
+      updatePasswordHash: (id, passwordHash) =>
+        loadAdmins().then((repo) => repo.updatePasswordHash(id, passwordHash)),
     },
     sessions: {
       create: (session) => loadSessions().then((repo) => repo.create(session)),

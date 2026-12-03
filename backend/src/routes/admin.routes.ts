@@ -54,6 +54,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
 
   router.use(requireAdmin);
 
+  router.post('/auth/change-password', auth.changePassword);
   router.get('/diagnostics', diagnostics.show);
 
   router.get('/projects', projects.list);

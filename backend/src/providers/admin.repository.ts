@@ -48,5 +48,15 @@ export function createAdminRepository(db: Db): AdminRepository {
         { $set: { lastLoginAt: new Date(), updatedAt: new Date() } },
       );
     },
+
+    async updatePasswordHash(id: string, passwordHash: string) {
+      if (!ObjectId.isValid(id)) {
+        return;
+      }
+      await admins().updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { passwordHash, updatedAt: new Date() } },
+      );
+    },
   };
 }

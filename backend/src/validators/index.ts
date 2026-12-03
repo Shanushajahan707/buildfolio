@@ -9,6 +9,7 @@ export type { PublicProjectsQuery } from './public.validator.js';
 export {
   adminProjectsQuerySchema,
   answerParamsSchema,
+  changePasswordSchema,
   loginSchema,
   projectAnswerSchema,
   projectPatchSchema,
