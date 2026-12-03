@@ -6,7 +6,7 @@ services:
   - type: web
     name: project-universe-api
     runtime: node
-    plan: starter # free tier spins down after inactivity; use starter for production
+    plan: free # spins down after ~15 min idle; upgrade to `starter` in the dashboard for production
     rootDir: backend
     buildCommand: npm ci && npm run build
     startCommand: npm start
@@ -15,10 +15,16 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
       - key: MONGODB_URI
         sync: false
       - key: FRONTEND_URL
         sync: false # e.g. https://project-universe.vercel.app
+      # The admin UI reaches this API through the frontend's /api-proxy rewrite, so the
+      # refresh cookie must be scoped to the browser-visible path, not /api/admin/auth.
+      - key: AUTH_REFRESH_COOKIE_PATH
+        value: /api-proxy/admin/auth
       - key: JWT_ACCESS_SECRET
         sync: false
       - key: JWT_REFRESH_SECRET
@@ -26,7 +32,7 @@ services:
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_INITIAL_PASSWORD
-        sync: false # seeds the first admin on boot; remove after first login
+        sync: false # seeds the first admin on boot; safe to remove after first login
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

@@ -13,6 +13,19 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
   CLOUDINARY_API_KEY: z.string().min(1).optional(),
   CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+}).superRefine((env, ctx) => {
+  if (env.NODE_ENV !== 'production') {
+    return;
+  }
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+    if (!env[key] || env[key].length < 32) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: 'Required in production (min 32 characters)',
+      });
+    }
+  }
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

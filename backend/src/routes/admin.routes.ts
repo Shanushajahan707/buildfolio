@@ -45,6 +45,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     res.set('Cache-Control', 'no-store');
     next();
   });
+  router.use(requireAllowedOrigin);
 
   router.post('/auth/login', loginLimiter, auth.login);
   router.post('/auth/refresh', auth.refresh);
@@ -52,7 +53,6 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.get('/auth/me', requireAdmin, auth.me);
 
   router.use(requireAdmin);
-  router.use(requireAllowedOrigin);
 
   router.get('/diagnostics', diagnostics.show);
 
