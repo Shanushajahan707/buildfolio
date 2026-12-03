@@ -164,10 +164,23 @@ export default function ProjectPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
-          <div className="h-8 w-40 animate-pulse rounded-full bg-surface" aria-hidden="true" />
-          <div className="mt-10 h-16 w-3/4 animate-pulse rounded-2xl bg-surface" aria-hidden="true" />
-          <div className="mt-6 h-6 w-1/2 animate-pulse rounded-full bg-surface" aria-hidden="true" />
+        <div className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8" aria-hidden="true">
+          <p className="sr-only" role="status">
+            Loading project…
+          </p>
+          <div className="h-4 w-40 animate-pulse rounded bg-raised" />
+          <div className="mt-10 h-3 w-56 animate-pulse rounded bg-raised" />
+          <div className="mt-6 h-16 w-3/4 animate-pulse rounded-2xl bg-raised" />
+          <div className="mt-6 h-6 w-1/2 animate-pulse rounded-full bg-raised" />
+          <div className="mt-16 grid gap-10 lg:grid-cols-[1.4fr_0.8fr]">
+            <div className="space-y-4">
+              <div className="h-4 w-24 animate-pulse rounded bg-raised" />
+              <div className="h-4 w-full animate-pulse rounded bg-raised" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-raised" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-raised" />
+            </div>
+            <div className="h-48 animate-pulse rounded-3xl border border-border bg-surface/70" />
+          </div>
         </div>
       }
     >

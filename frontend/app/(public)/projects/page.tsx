@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ProjectExplorer } from "@/components/public/ProjectExplorer";
+import { ProjectsGridSkeleton } from "@/components/public/ProjectListSkeleton";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { getPublicProjectsPage } from "@/lib/projects";
 
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 function ProjectsFallback() {
   return (
     <div className="mt-12">
-      <div className="h-96 animate-pulse rounded-3xl bg-surface" aria-hidden="true" />
+      <p className="sr-only" role="status">
+        Loading projects…
+      </p>
+      <ProjectsGridSkeleton />
     </div>
   );
 }
