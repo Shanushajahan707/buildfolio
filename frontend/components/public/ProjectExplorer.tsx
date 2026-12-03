@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
+import { fetchPublicProjectsPage } from "@/lib/public-api-client";
 import type { ProjectCategory, ProjectStatus, PublicProjectSummary } from "@/types/project";
 
 const categoryOptions: Array<"all" | ProjectCategory> = [
@@ -28,16 +29,45 @@ const statusOptions: Array<"all" | ProjectStatus> = [
   "discontinued",
 ];
 
-export function ProjectExplorer({ projects }: { projects: PublicProjectSummary[] }) {
+export function ProjectExplorer({
+  projects,
+  nextCursor = null,
+}: {
+  projects: PublicProjectSummary[];
+  nextCursor?: string | null;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | ProjectCategory>("all");
   const [status, setStatus] = useState<"all" | ProjectStatus>("all");
   const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [extraProjects, setExtraProjects] = useState<PublicProjectSummary[]>([]);
+  const [cursor, setCursor] = useState<string | null>(nextCursor);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+
+  const allProjects = useMemo(() => {
+    const seen = new Set(projects.map((project) => project.id));
+    return [...projects, ...extraProjects.filter((project) => !seen.has(project.id))];
+  }, [extraProjects, projects]);
+
+  async function loadMore() {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    setLoadError(false);
+    const page = await fetchPublicProjectsPage(cursor);
+    setLoadingMore(false);
+    if (!page) {
+      setLoadError(true);
+      return;
+    }
+    setExtraProjects((current) => [...current, ...page.items]);
+    setCursor(page.nextCursor);
+  }
 
   const filteredProjects = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return projects.filter((project) => {
+    return allProjects.filter((project) => {
       const matchesQuery =
         normalizedQuery.length === 0 ||
         project.title.toLowerCase().includes(normalizedQuery) ||
@@ -53,7 +83,7 @@ export function ProjectExplorer({ projects }: { projects: PublicProjectSummary[]
 
       return matchesQuery && matchesCategory && matchesStatus && matchesFeatured;
     });
-  }, [category, featuredOnly, projects, query, status]);
+  }, [allProjects, category, featuredOnly, query, status]);
 
   function resetFilters() {
     setQuery("");
@@ -129,7 +159,7 @@ export function ProjectExplorer({ projects }: { projects: PublicProjectSummary[]
       <div className="flex items-center justify-between text-sm text-muted">
         <p>
           Showing <span className="text-foreground">{filteredProjects.length}</span> of{" "}
-          {projects.length} projects
+          {allProjects.length} loaded projects
         </p>
         {filteredProjects.length === 0 ? (
           <button
@@ -161,6 +191,24 @@ export function ProjectExplorer({ projects }: { projects: PublicProjectSummary[]
           </p>
         </div>
       )}
+
+      {cursor ? (
+        <div className="flex flex-col items-center gap-2 pt-4">
+          <button
+            type="button"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+            className="rounded-full border border-border px-6 py-2.5 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            {loadingMore ? "Loading…" : "Load more projects"}
+          </button>
+          {loadError ? (
+            <p className="text-xs text-muted">
+              Could not load more right now — try again in a moment.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,12 @@ import type { PublicRepositories } from '../repositories/index.js';
 
 export function createPublicRouter(repos: PublicRepositories): Router {
   const router = Router();
+  router.use((req, res, next) => {
+    if (req.method === 'GET') {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+    }
+    next();
+  });
   const projects = createPublicProjectsController(repos);
   const themes = createPublicThemesController(repos);
   const questions = createPublicQuestionsController(repos);

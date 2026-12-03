@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ProjectExplorer } from "@/components/public/ProjectExplorer";
 import { SectionHeading } from "@/components/public/SectionHeading";
-import { getPublicProjects } from "@/lib/projects";
+import { getPublicProjectsPage } from "@/lib/projects";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage() {
-  const projects = await getPublicProjects();
+  const firstPage = await getPublicProjectsPage();
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
@@ -19,7 +19,7 @@ export default async function ProjectsPage() {
         description="Search and filter the public project archive. Entries are ordered for discovery rather than strict chronology."
       />
       <div className="mt-12">
-        <ProjectExplorer projects={projects} />
+        <ProjectExplorer projects={firstPage.items} nextCursor={firstPage.nextCursor} />
       </div>
     </section>
   );

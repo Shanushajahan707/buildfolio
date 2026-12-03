@@ -41,6 +41,11 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     },
   });
 
+  router.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
   router.post('/auth/login', loginLimiter, auth.login);
   router.post('/auth/refresh', auth.refresh);
   router.post('/auth/logout', auth.logout);

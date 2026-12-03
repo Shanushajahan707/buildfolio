@@ -7,6 +7,8 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const PUBLIC_BASE = `${API_URL}/api/public`;
+const REQUEST_TIMEOUT_MS = 8000;
+const MAX_ATTEMPTS = 2;
 
 type ApiSummary = Omit<PublicProjectSummary, "publishedAt"> & {
   publishedAt: string | null;
@@ -22,31 +24,54 @@ interface PublicProjectListResponse {
 }
 
 async function apiGet<T>(path: string): Promise<T | null> {
-  try {
-    const response = await fetch(`${PUBLIC_BASE}${path}`, {
-      next: { revalidate: 60 },
-    });
-    if (!response.ok) {
-      return null;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetch(`${PUBLIC_BASE}${path}`, {
+        next: { revalidate: 60 },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (response.ok) {
+        return (await response.json()) as T;
+      }
+      if (response.status < 500) {
+        return null;
+      }
+    } catch {
+      // Network error or timeout — retry once below.
     }
-    return (await response.json()) as T;
-  } catch {
-    return null;
+    if (attempt < MAX_ATTEMPTS - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
   }
+  return null;
 }
 
 function normalizeSummary(project: ApiSummary): PublicProjectSummary {
   return { ...project, publishedAt: project.publishedAt ?? "" };
 }
 
-export async function getPublicProjects(): Promise<PublicProjectSummary[]> {
+export interface PublicProjectsPage {
+  items: PublicProjectSummary[];
+  nextCursor: string | null;
+}
+
+export async function getPublicProjectsPage(
+  cursor?: string,
+): Promise<PublicProjectsPage> {
   "use cache";
   cacheLife("minutes");
 
-  const data = await apiGet<PublicProjectListResponse>("/projects?limit=100");
-  return (data?.items ?? [])
-    .map(normalizeSummary)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const params = new URLSearchParams({ limit: "24" });
+  if (cursor) {
+    params.set("cursor", cursor);
+  }
+  const data = await apiGet<PublicProjectListResponse>(
+    `/projects?${params.toString()}`,
+  );
+  return {
+    items: (data?.items ?? []).map(normalizeSummary),
+    nextCursor: data?.nextCursor ?? null,
+  };
 }
 
 export async function getFeaturedProjects(
@@ -55,8 +80,10 @@ export async function getFeaturedProjects(
   "use cache";
   cacheLife("minutes");
 
-  const projects = await getPublicProjects();
-  return projects.filter((project) => project.isFeatured).slice(0, limit);
+  const data = await apiGet<PublicProjectListResponse>(
+    `/projects/featured?limit=${limit}`,
+  );
+  return (data?.items ?? []).map(normalizeSummary);
 }
 
 export async function getProjectBySlug(

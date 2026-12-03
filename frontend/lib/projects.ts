@@ -1,5 +1,7 @@
 export {
+  getActiveTheme,
   getFeaturedProjects,
   getProjectBySlug,
-  getPublicProjects,
+  getPublicProjectsPage,
 } from "@/lib/public-api";
+export type { PublicProjectsPage } from "@/lib/public-api";

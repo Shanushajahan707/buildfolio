@@ -91,6 +91,7 @@ async function adminRequest<T>(
 
   const response = await fetch(`${ADMIN_BASE}${path}`, {
     credentials: "include",
+    signal: AbortSignal.timeout(15000),
     ...init,
     headers,
   });

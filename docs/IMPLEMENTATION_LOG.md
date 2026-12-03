@@ -384,3 +384,38 @@ Complete.
 
 - `2655a6e` — `feat(backend): add admin theme management API`
 - `2afb4c1` — `feat(themes): add theme studio UI and public theme application`
+
+## Phase 7 — Performance and resilience
+
+### Date
+
+2026-12-03
+
+### Status
+
+Complete.
+
+### Actions performed
+
+- Public list endpoints now paginated: `getPublicProjectsPage(cursor?)` fetches 24 items per page via `/api/public/projects`; landing featured section uses the dedicated `/projects/featured?limit=` endpoint instead of downloading the whole collection.
+- `ProjectExplorer` accepts `nextCursor` and appends pages on demand via `lib/public-api-client.ts` (`fetchPublicProjectsPage`, 8s timeout, direct browser fetch — CORS already allows the frontend origin); filters apply to all loaded items, counts show "loaded" totals, and load failures surface an inline retry hint.
+- `apiGet` gained an 8s `AbortSignal.timeout` and one retry (300ms backoff) for network errors/5xx; 4xx returns null immediately without retrying.
+- Admin client `adminRequest` gained a 15s timeout.
+- Backend cache headers: public GETs send `Cache-Control: public, max-age=30, stale-while-revalidate=120`; all `/api/admin` responses send `Cache-Control: no-store` (applied before auth guards so even errors are marked uncacheable).
+- Existing `ApiConnectionIndicator` (health-check dot + manual retry, online/offline events, no polling) confirmed sufficient — no continuous polling added.
+- Empty/error states on public pages remain the safe fallback when the API is unreachable; `"use cache"` + 1m `cacheLife` keeps last-good content across requests.
+
+### Verification
+
+- Backend `npm run typecheck`, `npm run lint`, `npm test` — 45 tests passed.
+- Live checks: `Cache-Control` headers confirmed on public (public/max-age=30/swr) and admin (no-store) responses; `/projects` renders API data; theme override still active.
+- Frontend `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; `/` and `/projects` remain static with 1m revalidate.
+
+### Pending work
+
+- Cursor pagination is exercised only when >24 published projects exist (currently 1); logic covered by contract, not yet by a large live dataset.
+- Phase 8 final audit and Phase 9 deployment remain.
+
+### Relevant commits
+
+- (pending)

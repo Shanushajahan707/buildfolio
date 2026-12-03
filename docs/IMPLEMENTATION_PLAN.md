@@ -196,13 +196,13 @@ Goal: optimize initial loading, caching, retries, and cold-start behavior.
 
 Tasks:
 
-- [ ] Load initial featured projects efficiently.
-- [ ] Implement pagination/cursor loading for remaining projects.
-- [ ] Add backend cache headers and safe public response caching.
-- [ ] Implement request timeouts, retry limits, and connection states.
-- [ ] Add subtle public connection indicator based on real request results.
-- [ ] Provide cached/fallback public content where safe.
-- [ ] Add admin diagnostics for API/database status.
+- [x] Load initial featured projects efficiently.
+- [x] Implement pagination/cursor loading for remaining projects.
+- [x] Add backend cache headers and safe public response caching.
+- [x] Implement request timeouts, retry limits, and connection states.
+- [x] Add subtle public connection indicator based on real request results.
+- [x] Provide cached/fallback public content where safe.
+- [x] Add admin diagnostics for API/database status.
 
 Dependencies:
 

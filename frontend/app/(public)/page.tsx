@@ -2,11 +2,13 @@ import { Hero } from "@/components/public/Hero";
 import { ProjectExplorer } from "@/components/public/ProjectExplorer";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
-import { getFeaturedProjects, getPublicProjects } from "@/lib/projects";
+import { getFeaturedProjects, getPublicProjectsPage } from "@/lib/projects";
 
 export default async function Home() {
-  const featuredProjects = await getFeaturedProjects(4);
-  const projects = await getPublicProjects();
+  const [featuredProjects, firstPage] = await Promise.all([
+    getFeaturedProjects(4),
+    getPublicProjectsPage(),
+  ]);
 
   return (
     <>
@@ -47,7 +49,7 @@ export default async function Home() {
             description="Filter projects by topic, technology, category, and current state."
           />
           <div className="mt-12">
-            <ProjectExplorer projects={projects} />
+            <ProjectExplorer projects={firstPage.items} nextCursor={firstPage.nextCursor} />
           </div>
         </div>
       </section>

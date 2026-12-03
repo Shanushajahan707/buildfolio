@@ -9,7 +9,7 @@ jest.mock('../lib/projects', () => {
   >('../lib/project-fixtures');
 
   return {
-    getPublicProjects: jest.fn(async () => projects),
+    getPublicProjectsPage: jest.fn(async () => ({ items: projects, nextCursor: null })),
     getFeaturedProjects: jest.fn(async (limit = 4) =>
       projects.filter((project) => project.isFeatured).slice(0, limit),
     ),
