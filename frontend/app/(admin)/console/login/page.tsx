@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminBackground } from "@/components/admin/AdminBackground";
 import { LoginForm } from "@/components/admin/LoginForm";
 
 export const metadata: Metadata = {
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen place-items-center px-5">
+    <div className="relative grid min-h-screen place-items-center px-5">
+      <AdminBackground />
       <LoginForm />
     </div>
   );

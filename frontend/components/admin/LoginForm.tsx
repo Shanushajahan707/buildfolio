@@ -10,6 +10,7 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -44,7 +45,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8">
+    <div className="w-full max-w-sm rounded-2xl border border-border bg-surface/85 p-8 backdrop-blur-md">
       <div className="mb-8 flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-full border border-accent/40 bg-background font-mono text-xs text-accent">
           PU
@@ -69,14 +70,25 @@ export function LoginForm() {
         </label>
         <label className="flex flex-col gap-1.5 text-sm text-muted">
           Password
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground outline-none transition-colors focus:border-accent"
-          />
+          <span className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 pr-16 text-foreground outline-none transition-colors focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute inset-y-0 right-0 flex items-center px-3 font-mono text-xs text-muted transition-colors hover:text-foreground"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "hide" : "show"}
+            </button>
+          </span>
         </label>
 
         {error ? (
