@@ -1,12 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProjectBySlug, getPublicProjects } from "@/lib/projects";
+import { getProjectBySlug } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
-
-export function generateStaticParams() {
-  return getPublicProjects().map((project) => ({ slug: project.slug }));
-}
+import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
 
 export async function generateMetadata({
   params,
@@ -14,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     return { title: "Project not found" };
@@ -26,13 +24,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProjectPage({
+async function ProjectDetail({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     notFound();
@@ -54,7 +52,11 @@ export default async function ProjectPage({
           <span className="h-px w-8 bg-border" aria-hidden="true" />
           <span>{projectStatusLabel(project.status)}</span>
           <span className="h-px w-8 bg-border" aria-hidden="true" />
-          <span>Published {project.publishedAt.slice(0, 10)}</span>
+          <span>
+            {project.publishedAt
+              ? `Published ${project.publishedAt.slice(0, 10)}`
+              : "Published"}
+          </span>
         </div>
 
         <div
@@ -116,11 +118,17 @@ export default async function ProjectPage({
             </div>
             <div>
               <dt className="text-muted">Published</dt>
-              <dd className="mt-1 text-foreground">{project.publishedAt.slice(0, 10)}</dd>
+              <dd className="mt-1 text-foreground">
+                {project.publishedAt ? project.publishedAt.slice(0, 10) : "—"}
+              </dd>
             </div>
           </dl>
         </aside>
       </section>
+
+      <ProjectSections sections={project.sections} />
+
+      <ProjectAnswers answers={project.answers} />
 
       {project.links.length > 0 ? (
         <section className="mt-16">
@@ -143,5 +151,25 @@ export default async function ProjectPage({
         </section>
       ) : null}
     </article>
+  );
+}
+
+export default function ProjectPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
+          <div className="h-8 w-40 animate-pulse rounded-full bg-surface" aria-hidden="true" />
+          <div className="mt-10 h-16 w-3/4 animate-pulse rounded-2xl bg-surface" aria-hidden="true" />
+          <div className="mt-6 h-6 w-1/2 animate-pulse rounded-full bg-surface" aria-hidden="true" />
+        </div>
+      }
+    >
+      <ProjectDetail params={params} />
+    </Suspense>
   );
 }

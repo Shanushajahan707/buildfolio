@@ -306,11 +306,11 @@ Complete — verified against a real MongoDB Atlas cluster on 2026-12-02 (see Ph
 
 ### Date
 
-2026-12-02
+2026-12-02 (continued 2026-12-03)
 
 ### Status
 
-In progress.
+Complete.
 
 ### Actions performed
 
@@ -321,17 +321,27 @@ In progress.
 - Added `/console/projects/new` and `/console/projects/[slug]` routes; the edit page includes publish/unpublish/archive/visibility/delete lifecycle actions with delete confirmation.
 - Dashboard gained a "New project" button and per-project "Edit" links.
 - Wrapped `AdminShell` in `<Suspense>` to satisfy the Cache Components rule for `usePathname`.
+- Backend: extended `QuestionRepository` contract + Mongo implementation with template CRUD (`listAll`, `findByKey`, `insert`, `update`, `remove`, `countAll`) and project answers (`listForProject`, `upsert`, `remove`); added admin validators (`questionKeySchema`, template write/patch/query schemas — base object split from `.refine()` because Zod v4 forbids `.omit()` on refined schemas), `admin-questions.usecase.ts`, `admin-questions.controller.ts`, and routes under `/api/admin/questions/templates` + `/api/admin/projects/:slug/answers`.
+- Added `admin-questions.test.ts` — 36 tests across 6 suites covering template CRUD, validation, status filtering, and project answers; all fakes updated for the extended repository contract.
+- Admin frontend: question-template management page (`/console/questions`) with status filter, create/edit form, and confirm-delete; `ProjectAnswersEditor` on the project edit page for published-template answers; "Questions" nav link; duplicate workflow via `/console/projects/new?from=slug` + `NewProjectLoader` prefill.
+- Added `/console/projects/[slug]/preview` — saved-state draft preview reusing the public `ProjectSections`/`ProjectAnswers` renderers, with status/visibility banner and links back to editor and public page.
+- Public frontend now consumes the real API: `lib/public-api.ts` server fetchers (`"use cache"` + `cacheLife("minutes")`, `NEXT_PUBLIC_API_URL` base, graceful null-on-failure); `lib/projects.ts` re-exports; landing, archive, and detail pages are async and render `sections`/`answers` via new `ProjectSections.tsx` (rich-text, gallery, links, quote, custom — empty types skipped; all content is React-escaped text, no HTML injection).
+- Next.js 16 Cache Components adjustments: removed `generateStaticParams` (build fails when API unreachable) and `dynamicParams`; `/` and `/projects` prerender with 1m revalidate; `/projects/[slug]` wraps `params`+fetch in `<Suspense>` (PPR) since `params` is runtime data; `publishedAt` normalized to `""` and rendered defensively.
 
-### Verification so far
+### Verification
 
-- `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; `/console/projects/new` static, `/console/projects/[slug]` partially prerendered.
+- Backend `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` — 36 question tests + all prior suites pass.
+- Live Atlas smoke test (2026-12-03): created `orbit-saas` via admin API with 3 story sections, published it, created `biggest-challenge` question template + project answer; public API returns sections and the answer with resolved label; `http://localhost:3000/projects/orbit-saas` renders title, sections, and Q&A end-to-end.
+- Frontend `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests — page test mocks `@/lib/projects` and awaits the async server component), `npm run build` — passed; `/` and `/projects` static with 1m revalidate, `/projects/[slug]` partially prerendered.
 
 ### Pending work
 
-- Custom question management (requires admin question-template endpoints — not yet built).
-- Duplicate project workflow, draft preview, and richer section-type rendering on the public detail page.
-- Theme studio (Phase 6).
+- Theme studio (Phase 6); public theme token application on project pages.
+- Seed/default question templates for fresh environments.
+- On-demand cache invalidation (`revalidateTag`) when admin publishes/edits content.
 
 ### Relevant commits
 
+- `79a7436` — `feat(backend): extend question repository with admin operations`
+- `a5e724b` — `feat(backend): expose admin question template and answer APIs`
 - `f50b41a` — `feat(admin): add storytelling project editor`

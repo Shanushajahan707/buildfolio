@@ -144,14 +144,14 @@ Goal: implement flexible project content management and live preview.
 
 Tasks:
 
-- [ ] Build organized project editor tabs/sections.
-- [ ] Implement common project fields and classification.
-- [ ] Implement optional reorderable story sections.
-- [ ] Implement supported structured section types safely.
-- [ ] Implement custom question management.
-- [ ] Implement media/gallery/link management.
-- [ ] Implement draft preview and unsaved-change warnings.
-- [ ] Implement publish/unpublish/archive/duplicate/reorder workflows.
+- [x] Build organized project editor tabs/sections.
+- [x] Implement common project fields and classification.
+- [x] Implement optional reorderable story sections.
+- [x] Implement supported structured section types safely.
+- [x] Implement custom question management.
+- [x] Implement media/gallery/link management.
+- [x] Implement draft preview and unsaved-change warnings.
+- [x] Implement publish/unpublish/archive/duplicate/reorder workflows.
 
 Dependencies:
 

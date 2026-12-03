@@ -25,6 +25,37 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://belles-rental.vercel.app/", kind: "live" },
       { label: "Source code", url: "https://github.com/Shanushajahan707/belles-rental", kind: "source" },
     ],
+    sections: [
+      {
+        id: "belles-overview",
+        type: "rich-text",
+        title: "The problem",
+        body: "Rental shops often run on spreadsheets and paper logbooks. Availability windows, deposit tracking, and customer history get lost between shifts.",
+      },
+      {
+        id: "belles-quote",
+        type: "quote",
+        body: "One place for inventory, bookings, and customer history — without the spreadsheet chaos.",
+      },
+      {
+        id: "belles-approach",
+        type: "custom",
+        title: "Approach",
+        body: "Bookings are modeled as time windows against items, so conflicts surface before they reach the customer.",
+      },
+    ],
+    answers: [
+      {
+        questionKey: "biggest-challenge",
+        label: "Biggest technical challenge",
+        value: "Modeling overlapping availability windows without making the query layer complex.",
+      },
+      {
+        questionKey: "proudest-part",
+        label: "Proudest part",
+        value: "The booking calendar — it finally made rental scheduling feel obvious.",
+      },
+    ],
   },
   {
     id: "belles-avenue",
@@ -50,6 +81,8 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://bellesavenue.vercel.app", kind: "live" },
       { label: "Source code", url: "https://github.com/Shanushajahan707/digitalbilling-frontend", kind: "source" },
     ],
+    sections: [],
+    answers: [],
   },
   {
     id: "expense-tracker",
@@ -75,6 +108,8 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://myexpenses1.vercel.app/", kind: "live" },
       { label: "Source code", url: "https://github.com/avenuesbeautyhub/expenses", kind: "source" },
     ],
+    sections: [],
+    answers: [],
   },
   {
     id: "live-streaming-platform",
@@ -100,6 +135,8 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://capture-live.vercel.app/", kind: "live" },
       { label: "Source code", url: "https://github.com/Shanushajahan707/Live-Stream-Frontend", kind: "source" },
     ],
+    sections: [],
+    answers: [],
   },
   {
     id: "weather-app",
@@ -124,6 +161,8 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://weather-touch.vercel.app/login", kind: "live" },
       { label: "Source code", url: "https://github.com/Shanushajahan707/Weather-App-Frontend", kind: "source" },
     ],
+    sections: [],
+    answers: [],
   },
   {
     id: "e-commerce-platform",
@@ -150,5 +189,7 @@ export const temporaryProjects: PublicProject[] = [
       { label: "Live application", url: "https://onlineecart.onrender.com", kind: "live" },
       { label: "Source code", url: "https://github.com/Shanushajahan707/Ecommerce-Ecart", kind: "source" },
     ],
+    sections: [],
+    answers: [],
   },
 ];

@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: "Browse the Project Universe archive by project, technology, category, and status.",
 };
 
-export default function ProjectsPage() {
-  const projects = getPublicProjects();
+export default async function ProjectsPage() {
+  const projects = await getPublicProjects();
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">

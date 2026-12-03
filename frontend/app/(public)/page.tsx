@@ -4,9 +4,9 @@ import { SectionHeading } from "@/components/public/SectionHeading";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { getFeaturedProjects, getPublicProjects } from "@/lib/projects";
 
-export default function Home() {
-  const featuredProjects = getFeaturedProjects(4);
-  const projects = getPublicProjects();
+export default async function Home() {
+  const featuredProjects = await getFeaturedProjects(4);
+  const projects = await getPublicProjects();
 
   return (
     <>
@@ -44,7 +44,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Discovery"
             title="Search the archive"
-            description="Filter projects by topic, technology, category, and current state. The public API will replace these temporary fixtures in a later phase."
+            description="Filter projects by topic, technology, category, and current state."
           />
           <div className="mt-12">
             <ProjectExplorer projects={projects} />
