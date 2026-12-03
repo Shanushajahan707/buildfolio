@@ -345,3 +345,35 @@ Complete.
 - `79a7436` — `feat(backend): extend question repository with admin operations`
 - `a5e724b` — `feat(backend): expose admin question template and answer APIs`
 - `f50b41a` — `feat(admin): add storytelling project editor`
+
+## Phase 6 — Theme studio
+
+### Date
+
+2026-12-03
+
+### Status
+
+In progress.
+
+### Actions performed
+
+- Extended `ThemeRepository` contract with admin operations (`listAll`, `findBySlug`, `insert`, `update`, `deleteBySlug`) plus `ThemeWrite`/`ThemePatch` types; Mongo implementation enforces singleton `isDefault`/`isActive` flags and bumps `version` on every update.
+- Aligned `ThemeTokens` optional props and `ThemePatch` fields with `| undefined` for `exactOptionalPropertyTypes`.
+- Added theme validators (`themeWriteSchema`, `themePatchSchema`, `themeSlugParamsSchema`) with hex-color validation (#rgb/#rrggbb/#rrggbbaa) for all eight color tokens.
+- Added `admin-themes.usecase.ts` — CRUD, publish/unpublish/archive lifecycle (archive/unpublish clear active+default flags), published-only guards for activate/default, slug-suffixed duplication (`-copy`, `-copy-2`, …) as draft.
+- Added `admin-themes.controller.ts` and `/api/admin/themes` routes (list, create, detail, patch, delete, publish, unpublish, archive, default, activate, duplicate) behind auth + origin guards.
+- Added `admin-themes.test.ts` (9 tests) covering auth, validation, CRUD, lifecycle transitions, singleton flags, unpublished guards, duplication, and deletion; updated theme fakes in all existing test files.
+
+### Verification so far
+
+- Backend `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` — 7 suites, 45 tests passed.
+
+### Pending work
+
+- Admin theme studio UI (palette editor) and public CSS-variable theme application.
+- Live preview inside the theme editor.
+
+### Relevant commits
+
+- (pending)

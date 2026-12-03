@@ -121,3 +121,45 @@ export const questionTemplatesQuerySchema = z.object({
 export const projectAnswerSchema = z.object({
   value: z.string().max(5000),
 });
+
+const hexColorSchema = z
+  .string()
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'Expected a hex color');
+
+const themeColorsSchema = z.object({
+  background: hexColorSchema,
+  surface: hexColorSchema,
+  raised: hexColorSchema,
+  primary: hexColorSchema,
+  accent: hexColorSchema,
+  foreground: hexColorSchema,
+  muted: hexColorSchema,
+  border: hexColorSchema,
+});
+
+const themeTokensSchema = z.object({
+  colors: themeColorsSchema,
+  typography: z
+    .object({
+      displayFont: z.string().trim().min(1).max(120).optional(),
+      bodyFont: z.string().trim().min(1).max(120).optional(),
+      monoFont: z.string().trim().min(1).max(120).optional(),
+    })
+    .optional(),
+  motion: z
+    .object({
+      smoothScroll: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+export const themeWriteSchema = z.object({
+  slug: projectSlugSchema,
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).nullish(),
+  tokens: themeTokensSchema,
+});
+
+export const themePatchSchema = themeWriteSchema.omit({ slug: true }).partial();
+
+export const themeSlugParamsSchema = z.object({ slug: projectSlugSchema });

@@ -3,6 +3,7 @@ import { createAdminAuthController } from '../controllers/admin-auth.controller.
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
+import { createAdminThemesController } from '../controllers/admin-themes.controller.js';
 import { createRequireAdmin } from '../middlewares/auth.middleware.js';
 import { requireAllowedOrigin } from '../middlewares/origin-check.middleware.js';
 import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
@@ -25,6 +26,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   const auth = createAdminAuthController(authDeps);
   const projects = createAdminProjectsController(deps.public);
   const questions = createAdminQuestionsController(deps.public);
+  const themes = createAdminThemesController(deps.public);
   const diagnostics = createAdminDiagnosticsController({
     public: deps.public,
     admin: deps.admin,
@@ -67,6 +69,18 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.get('/projects/:slug/answers', questions.listAnswers);
   router.put('/projects/:slug/answers/:templateKey', questions.upsertAnswer);
   router.delete('/projects/:slug/answers/:templateKey', questions.removeAnswer);
+
+  router.get('/themes', themes.list);
+  router.post('/themes', themes.create);
+  router.get('/themes/:slug', themes.detail);
+  router.patch('/themes/:slug', themes.update);
+  router.delete('/themes/:slug', themes.remove);
+  router.post('/themes/:slug/publish', themes.publish);
+  router.post('/themes/:slug/unpublish', themes.unpublish);
+  router.post('/themes/:slug/archive', themes.archive);
+  router.post('/themes/:slug/default', themes.setDefault);
+  router.post('/themes/:slug/activate', themes.setActive);
+  router.post('/themes/:slug/duplicate', themes.duplicate);
 
   return router;
 }

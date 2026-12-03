@@ -54,6 +54,11 @@ export function createLazyPublicRepositories(): PublicRepositories {
     findPublishedBySlug: (slug) =>
       loadThemes().then((repo) => repo.findPublishedBySlug(slug)),
     listPublished: () => loadThemes().then((repo) => repo.listPublished()),
+    listAll: () => loadThemes().then((repo) => repo.listAll()),
+    findBySlug: (slug) => loadThemes().then((repo) => repo.findBySlug(slug)),
+    insert: (write) => loadThemes().then((repo) => repo.insert(write)),
+    update: (slug, patch) => loadThemes().then((repo) => repo.update(slug, patch)),
+    deleteBySlug: (slug) => loadThemes().then((repo) => repo.deleteBySlug(slug)),
   };
 
   const questions: QuestionRepository = {

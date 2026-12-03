@@ -24,8 +24,8 @@ export interface ThemeMotionTokens {
 
 export interface ThemeTokens {
   colors: ThemeColorTokens;
-  typography?: ThemeTypographyTokens;
-  motion?: ThemeMotionTokens;
+  typography?: ThemeTypographyTokens | undefined;
+  motion?: ThemeMotionTokens | undefined;
 }
 
 export interface Theme {

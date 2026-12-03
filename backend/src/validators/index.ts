@@ -19,4 +19,7 @@ export {
   questionTemplatePatchSchema,
   questionTemplateWriteSchema,
   questionTemplatesQuerySchema,
+  themePatchSchema,
+  themeSlugParamsSchema,
+  themeWriteSchema,
 } from './admin.validator.js';

@@ -260,6 +260,21 @@ function createPublicRepos(project: Project | null = createProject()): PublicRep
       async listPublished() {
         return [];
       },
+      async listAll() {
+        return [];
+      },
+      async findBySlug() {
+        return null;
+      },
+      async insert() {
+        throw new Error('not implemented in test fake');
+      },
+      async update() {
+        return null;
+      },
+      async deleteBySlug() {
+        return false;
+      },
     },
     questions,
   };

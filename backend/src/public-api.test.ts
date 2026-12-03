@@ -147,6 +147,21 @@ function createFakeRepositories(): PublicRepositories & {
       async listPublished() {
         return [activeTheme];
       },
+      async listAll() {
+        return [activeTheme];
+      },
+      async findBySlug(slug: string) {
+        return slug === activeTheme.slug ? activeTheme : null;
+      },
+      async insert() {
+        throw new Error('not implemented in test fake');
+      },
+      async update() {
+        return null;
+      },
+      async deleteBySlug() {
+        return false;
+      },
     },
     questions: {
       async listPublishedTemplates() {
