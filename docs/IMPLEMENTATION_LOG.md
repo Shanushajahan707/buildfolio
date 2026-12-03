@@ -452,4 +452,4 @@ Complete.
 
 ### Relevant commits
 
-- (pending)
+- `1bfebbb` — `docs+sec: complete phase 8 quality and security audit`
