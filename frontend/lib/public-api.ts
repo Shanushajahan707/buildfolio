@@ -9,6 +9,9 @@ import type {
   PublicProjectSummary,
   PublicTheme,
 } from "@/types/project";
+import { temporaryProjects } from "@/lib/project-fixtures";
+
+const FALLBACK_PROJECTS = temporaryProjects.slice(0, 3);
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const PUBLIC_BASE = `${API_URL}/api/public`;
@@ -73,9 +76,12 @@ export async function getPublicProjectsPage(
   const data = await apiGet<PublicProjectListResponse>(
     `/projects?${params.toString()}`,
   );
+  if (!data) {
+    return { items: FALLBACK_PROJECTS, nextCursor: null };
+  }
   return {
-    items: (data?.items ?? []).map(normalizeSummary),
-    nextCursor: data?.nextCursor ?? null,
+    items: data.items.map(normalizeSummary),
+    nextCursor: data.nextCursor,
   };
 }
 
@@ -88,7 +94,10 @@ export async function getFeaturedProjects(
   const data = await apiGet<PublicProjectListResponse>(
     `/projects/featured?limit=${limit}`,
   );
-  return (data?.items ?? []).map(normalizeSummary);
+  if (!data) {
+    return FALLBACK_PROJECTS.filter((project) => project.isFeatured).slice(0, limit);
+  }
+  return data.items.map(normalizeSummary);
 }
 
 export async function getProjectBySlug(
@@ -101,7 +110,7 @@ export async function getProjectBySlug(
     `/projects/${encodeURIComponent(slug)}`,
   );
   if (!project) {
-    return null;
+    return FALLBACK_PROJECTS.find((fallback) => fallback.slug === slug) ?? null;
   }
   const { publishedAt, ...rest } = project;
   return { ...rest, publishedAt: publishedAt ?? "" };
