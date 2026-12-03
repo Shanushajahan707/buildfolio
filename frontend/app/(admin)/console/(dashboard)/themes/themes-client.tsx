@@ -15,6 +15,7 @@ import {
   setThemeDefault,
   unpublishTheme,
 } from "@/lib/admin/client";
+import { useToast } from "@/components/admin/toast";
 
 const statusClasses: Record<AdminThemeStatus, string> = {
   draft: "border-border text-muted",
@@ -24,6 +25,7 @@ const statusClasses: Record<AdminThemeStatus, string> = {
 
 export default function ThemesPage() {
   const router = useRouter();
+  const toast = useToast();
   const [themes, setThemes] = useState<AdminTheme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,11 @@ export default function ThemesPage() {
     };
   }, []);
 
-  async function runAction(slug: string, action: () => Promise<AdminTheme | void>) {
+  async function runAction(
+    slug: string,
+    action: () => Promise<AdminTheme | void>,
+    successMessage: string,
+  ) {
     setBusySlug(slug);
     setError(null);
     try {
@@ -74,9 +80,12 @@ export default function ThemesPage() {
           current.map((theme) => (theme.slug === result.slug ? result : theme)),
         );
       }
+      toast.success(successMessage);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Action failed.");
+      const message = err instanceof ApiError ? err.message : "Action failed.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusySlug(null);
     }
@@ -186,7 +195,9 @@ export default function ThemesPage() {
                     <button
                       type="button"
                       disabled={busySlug === theme.slug}
-                      onClick={() => void runAction(theme.slug, () => publishTheme(theme.slug))}
+                      onClick={() =>
+                        void runAction(theme.slug, () => publishTheme(theme.slug), "Theme published")
+                      }
                       className="rounded-full border border-accent/50 px-3 py-1.5 text-xs text-accent transition-colors hover:bg-accent hover:text-background disabled:opacity-50"
                     >
                       Publish
@@ -198,7 +209,9 @@ export default function ThemesPage() {
                         <button
                           type="button"
                           disabled={busySlug === theme.slug}
-                          onClick={() => void runAction(theme.slug, () => setThemeActive(theme.slug))}
+                          onClick={() =>
+                            void runAction(theme.slug, () => setThemeActive(theme.slug), "Theme activated")
+                          }
                           className="rounded-full border border-primary/50 px-3 py-1.5 text-xs text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                         >
                           Activate
@@ -208,7 +221,9 @@ export default function ThemesPage() {
                         <button
                           type="button"
                           disabled={busySlug === theme.slug}
-                          onClick={() => void runAction(theme.slug, () => setThemeDefault(theme.slug))}
+                          onClick={() =>
+                            void runAction(theme.slug, () => setThemeDefault(theme.slug), "Theme set as default")
+                          }
                           className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
                         >
                           Set default
@@ -217,7 +232,9 @@ export default function ThemesPage() {
                       <button
                         type="button"
                         disabled={busySlug === theme.slug}
-                        onClick={() => void runAction(theme.slug, () => unpublishTheme(theme.slug))}
+                        onClick={() =>
+                          void runAction(theme.slug, () => unpublishTheme(theme.slug), "Theme unpublished")
+                        }
                         className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
                       >
                         Unpublish
@@ -225,7 +242,9 @@ export default function ThemesPage() {
                       <button
                         type="button"
                         disabled={busySlug === theme.slug}
-                        onClick={() => void runAction(theme.slug, () => archiveTheme(theme.slug))}
+                        onClick={() =>
+                          void runAction(theme.slug, () => archiveTheme(theme.slug), "Theme archived")
+                        }
                         className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-50"
                       >
                         Archive
@@ -241,7 +260,9 @@ export default function ThemesPage() {
                         const copy = await duplicateTheme(theme.slug);
                         router.push(`/console/themes/${copy.slug}`);
                       } catch (err) {
-                        setError(err instanceof ApiError ? err.message : "Duplicate failed.");
+                        const message = err instanceof ApiError ? err.message : "Duplicate failed.";
+                        setError(message);
+                        toast.error(message);
                         setBusySlug(null);
                       }
                     }}
@@ -254,10 +275,14 @@ export default function ThemesPage() {
                       type="button"
                       disabled={busySlug === theme.slug}
                       onClick={() =>
-                        void runAction(theme.slug, async () => {
-                          await deleteTheme(theme.slug);
-                          setConfirmDelete(null);
-                        })
+                        void runAction(
+                          theme.slug,
+                          async () => {
+                            await deleteTheme(theme.slug);
+                            setConfirmDelete(null);
+                          },
+                          "Theme deleted",
+                        )
                       }
                       className="rounded-full border border-red-400/50 px-3 py-1.5 text-xs text-red-200 transition-colors hover:bg-red-400/10 disabled:opacity-50"
                     >

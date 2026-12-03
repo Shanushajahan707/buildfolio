@@ -13,8 +13,10 @@ import {
   upsertProjectAnswer,
 } from "@/lib/admin/client";
 import { Field, SelectInput, TextArea, TextInput } from "./editor/fields";
+import { useToast } from "./toast";
 
 export function ProjectAnswersEditor({ slug }: { slug: string }) {
+  const toast = useToast();
   const [templates, setTemplates] = useState<AdminQuestionTemplate[]>([]);
   const [answers, setAnswers] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -73,8 +75,11 @@ export function ProjectAnswersEditor({ slug }: { slug: string }) {
         new Map(existing.map((answer) => [answer.templateKey, answer.value])),
       );
       setSaved(true);
+      toast.success("Answers saved");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save answers.");
+      const message = err instanceof ApiError ? err.message : "Failed to save answers.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }

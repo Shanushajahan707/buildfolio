@@ -18,8 +18,10 @@ import {
 } from "@/lib/admin/client";
 import { ProjectAnswersEditor } from "@/components/admin/ProjectAnswersEditor";
 import { ProjectEditorForm } from "@/components/admin/ProjectEditorForm";
+import { useToast } from "@/components/admin/toast";
 
 export default function EditProjectPage() {
+  const toast = useToast();
   const params = useParams<{ slug: string }>();
   const slug = typeof params.slug === "string" ? params.slug : "";
   const router = useRouter();
@@ -54,7 +56,11 @@ export default function EditProjectPage() {
     };
   }, [slug]);
 
-  async function runAction(action: () => Promise<AdminProject | void>, redirect = false) {
+  async function runAction(
+    action: () => Promise<AdminProject | void>,
+    successMessage: string,
+    redirect = false,
+  ) {
     setBusy(true);
     setActionError(null);
     try {
@@ -65,11 +71,14 @@ export default function EditProjectPage() {
         const refreshed = await getAdminProject(slug);
         setProject(refreshed);
       }
+      toast.success(successMessage);
       if (redirect) {
         router.push("/console");
       }
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Action failed.");
+      const message = err instanceof ApiError ? err.message : "Action failed.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -109,7 +118,7 @@ export default function EditProjectPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runAction(() => publishProject(project.slug))}
+              onClick={() => void runAction(() => publishProject(project.slug), "Project published")}
               className="rounded-full border border-accent/50 px-4 py-1.5 text-xs text-accent transition-colors hover:bg-accent hover:text-background disabled:opacity-50"
             >
               Publish
@@ -120,7 +129,7 @@ export default function EditProjectPage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void runAction(() => unpublishProject(project.slug))}
+                onClick={() => void runAction(() => unpublishProject(project.slug), "Project unpublished")}
                 className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
               >
                 Unpublish
@@ -128,7 +137,7 @@ export default function EditProjectPage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void runAction(() => archiveProject(project.slug))}
+                onClick={() => void runAction(() => archiveProject(project.slug), "Project archived")}
                 className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-50"
               >
                 Archive
@@ -152,8 +161,9 @@ export default function EditProjectPage() {
             value={project.visibility}
             disabled={busy}
             onChange={(event) =>
-              void runAction(() =>
-                setProjectVisibility(project.slug, event.target.value as ProjectVisibility),
+              void runAction(
+                () => setProjectVisibility(project.slug, event.target.value as ProjectVisibility),
+                "Visibility updated",
               )
             }
             className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted outline-none focus:border-accent"
@@ -169,7 +179,7 @@ export default function EditProjectPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runAction(() => deleteProject(project.slug), true)}
+              onClick={() => void runAction(() => deleteProject(project.slug), "Project deleted", true)}
               className="rounded-full border border-red-400/50 px-4 py-1.5 text-xs text-red-200 transition-colors hover:bg-red-400/10 disabled:opacity-50"
             >
               Confirm delete

@@ -26,6 +26,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/admin/editor/fields";
+import { useToast } from "@/components/admin/toast";
 
 interface TemplateFormState {
   key: string;
@@ -73,6 +74,7 @@ const statusTone: Record<QuestionTemplateStatus, "accent" | "muted" | "warn"> = 
 };
 
 export default function QuestionsPage() {
+  const toast = useToast();
   const [templates, setTemplates] = useState<AdminQuestionTemplate[]>([]);
   const [statusFilter, setStatusFilter] = useState<QuestionTemplateStatus | "all">("all");
   const [form, setForm] = useState<TemplateFormState>(emptyForm);
@@ -161,10 +163,13 @@ export default function QuestionsPage() {
         };
         await createQuestionTemplate(write);
       }
+      toast.success(editingKey ? "Question updated" : "Question created");
       startCreate();
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save the question.");
+      const message = err instanceof ApiError ? err.message : "Failed to save the question.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }
@@ -176,9 +181,12 @@ export default function QuestionsPage() {
     try {
       await deleteQuestionTemplate(key);
       setConfirmDeleteKey(null);
+      toast.success("Question deleted");
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to delete the question.");
+      const message = err instanceof ApiError ? err.message : "Failed to delete the question.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }
