@@ -2,6 +2,8 @@ import type {
   ProjectCategory,
   ProjectLink,
   ProjectLinkKind,
+  ProjectSection,
+  ProjectSectionType,
   ProjectStatus,
   ProjectTechnology,
   TechnologyCategory,
@@ -75,16 +77,8 @@ export interface AdminProfile {
 export type ProjectVisibility = "private" | "unlisted" | "public";
 export type ProjectPublicationState = "draft" | "published" | "archived";
 
-export type AdminProjectSectionType = "rich-text" | "gallery" | "links" | "quote" | "custom";
-
-export interface AdminProjectSection {
-  id: string;
-  type: AdminProjectSectionType;
-  title?: string;
-  body?: string;
-  links?: ProjectLink[];
-  images?: { url: string; alt: string; caption?: string }[];
-}
+export type AdminProjectSectionType = ProjectSectionType;
+export type AdminProjectSection = ProjectSection;
 
 export interface AdminProject {
   id: string;
@@ -136,6 +130,67 @@ export interface AdminProjectWrite {
 }
 
 export type AdminProjectPatch = Partial<Omit<AdminProjectWrite, "slug">>;
+
+export type QuestionInputType = "short-text" | "long-text" | "url" | "select";
+export type QuestionTemplateStatus = "draft" | "published" | "archived";
+
+export const ADMIN_QUESTION_INPUT_TYPES: readonly QuestionInputType[] = [
+  "short-text",
+  "long-text",
+  "url",
+  "select",
+];
+
+export const ADMIN_QUESTION_STATUSES: readonly QuestionTemplateStatus[] = [
+  "draft",
+  "published",
+  "archived",
+];
+
+export interface AdminQuestionTemplate {
+  id: string;
+  key: string;
+  label: string;
+  prompt: string;
+  inputType: QuestionInputType;
+  options: string[];
+  required: boolean;
+  status: QuestionTemplateStatus;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminQuestionTemplateWrite {
+  key: string;
+  label: string;
+  prompt: string;
+  inputType: QuestionInputType;
+  options: string[];
+  required: boolean;
+  status: QuestionTemplateStatus;
+}
+
+export type AdminQuestionTemplatePatch = Partial<
+  Omit<AdminQuestionTemplateWrite, "key">
+>;
+
+export interface AdminQuestionTemplatesResponse {
+  items: AdminQuestionTemplate[];
+}
+
+export interface AdminProjectAnswer {
+  id: string;
+  projectSlug: string;
+  templateKey: string;
+  value: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminProjectAnswersResponse {
+  items: AdminProjectAnswer[];
+}
 
 export interface AdminDiagnostics {
   status: "ok" | "degraded";

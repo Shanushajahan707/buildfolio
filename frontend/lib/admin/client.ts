@@ -2,10 +2,17 @@ import type {
   AdminDiagnostics,
   AdminProfile,
   AdminProject,
+  AdminProjectAnswer,
+  AdminProjectAnswersResponse,
   AdminProjectListResponse,
   AdminProjectPatch,
   AdminProjectWrite,
+  AdminQuestionTemplate,
+  AdminQuestionTemplatePatch,
+  AdminQuestionTemplateWrite,
+  AdminQuestionTemplatesResponse,
   ProjectVisibility,
+  QuestionTemplateStatus,
 } from "@/types/admin";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -192,4 +199,69 @@ export function updateProject(slug: string, patch: AdminProjectPatch): Promise<A
 
 export async function deleteProject(slug: string): Promise<void> {
   await adminRequest<void>(`/projects/${encodeURIComponent(slug)}`, { method: "DELETE" });
+}
+
+export async function listQuestionTemplates(
+  status?: QuestionTemplateStatus,
+): Promise<AdminQuestionTemplate[]> {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  const query = params.toString();
+  const body = await adminRequest<AdminQuestionTemplatesResponse>(
+    `/questions/templates${query ? `?${query}` : ""}`,
+  );
+  return body.items;
+}
+
+export async function createQuestionTemplate(
+  write: AdminQuestionTemplateWrite,
+): Promise<AdminQuestionTemplate> {
+  return adminRequest<AdminQuestionTemplate>("/questions/templates", {
+    method: "POST",
+    body: JSON.stringify(write),
+  });
+}
+
+export function updateQuestionTemplate(
+  key: string,
+  patch: AdminQuestionTemplatePatch,
+): Promise<AdminQuestionTemplate> {
+  return adminRequest<AdminQuestionTemplate>(
+    `/questions/templates/${encodeURIComponent(key)}`,
+    { method: "PATCH", body: JSON.stringify(patch) },
+  );
+}
+
+export async function deleteQuestionTemplate(key: string): Promise<void> {
+  await adminRequest<void>(`/questions/templates/${encodeURIComponent(key)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function listProjectAnswers(slug: string): Promise<AdminProjectAnswer[]> {
+  const body = await adminRequest<AdminProjectAnswersResponse>(
+    `/projects/${encodeURIComponent(slug)}/answers`,
+  );
+  return body.items;
+}
+
+export function upsertProjectAnswer(
+  slug: string,
+  templateKey: string,
+  value: string,
+): Promise<AdminProjectAnswer> {
+  return adminRequest<AdminProjectAnswer>(
+    `/projects/${encodeURIComponent(slug)}/answers/${encodeURIComponent(templateKey)}`,
+    { method: "PUT", body: JSON.stringify({ value }) },
+  );
+}
+
+export async function deleteProjectAnswer(
+  slug: string,
+  templateKey: string,
+): Promise<void> {
+  await adminRequest<void>(
+    `/projects/${encodeURIComponent(slug)}/answers/${encodeURIComponent(templateKey)}`,
+    { method: "DELETE" },
+  );
 }

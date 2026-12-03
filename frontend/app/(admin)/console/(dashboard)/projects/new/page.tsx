@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ProjectEditorForm } from "@/components/admin/ProjectEditorForm";
+import { Suspense } from "react";
+import { NewProjectLoader } from "@/components/admin/NewProjectLoader";
 
 export const metadata: Metadata = {
   title: "New project",
@@ -19,7 +20,9 @@ export default function NewProjectPage() {
           Fill in the details, then publish when the story is ready.
         </p>
       </div>
-      <ProjectEditorForm mode="create" />
+      <Suspense fallback={<p className="font-mono text-sm text-muted">Loading…</p>}>
+        <NewProjectLoader />
+      </Suspense>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   setProjectVisibility,
   unpublishProject,
 } from "@/lib/admin/client";
+import { ProjectAnswersEditor } from "@/components/admin/ProjectAnswersEditor";
 import { ProjectEditorForm } from "@/components/admin/ProjectEditorForm";
 
 export default function EditProjectPage() {
@@ -134,6 +135,19 @@ export default function EditProjectPage() {
               </button>
             </>
           ) : null}
+          <Link
+            href={`/console/projects/${project.slug}/preview`}
+            className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            Preview
+          </Link>
+          <button
+            type="button"
+            onClick={() => router.push(`/console/projects/new?from=${project.slug}`)}
+            className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            Duplicate
+          </button>
           <select
             value={project.visibility}
             disabled={busy}
@@ -180,6 +194,16 @@ export default function EditProjectPage() {
       ) : null}
 
       <ProjectEditorForm key={project.updatedAt} mode="edit" project={project} />
+
+      <section className="rounded-2xl border border-border bg-surface p-6">
+        <h2 className="font-display text-xl text-foreground">Questions &amp; answers</h2>
+        <p className="mt-1 text-sm text-muted">
+          Answers to published question templates. Shown on the public project page.
+        </p>
+        <div className="mt-5">
+          <ProjectAnswersEditor slug={project.slug} />
+        </div>
+      </section>
     </div>
   );
 }

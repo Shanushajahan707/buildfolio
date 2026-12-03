@@ -37,6 +37,29 @@ export interface ProjectLink {
   kind: ProjectLinkKind;
 }
 
+export type ProjectSectionType = "rich-text" | "gallery" | "links" | "quote" | "custom";
+
+export interface ProjectGalleryItem {
+  url: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface ProjectSection {
+  id: string;
+  type: ProjectSectionType;
+  title?: string;
+  body?: string;
+  links?: ProjectLink[];
+  images?: ProjectGalleryItem[];
+}
+
+export interface PublicProjectAnswer {
+  questionKey: string;
+  label: string;
+  value: string;
+}
+
 export interface PublicProjectSummary {
   id: string;
   slug: string;
@@ -55,4 +78,6 @@ export interface PublicProjectSummary {
 export interface PublicProject extends PublicProjectSummary {
   fullDescription: string;
   links: ProjectLink[];
+  sections: ProjectSection[];
+  answers: PublicProjectAnswer[];
 }
