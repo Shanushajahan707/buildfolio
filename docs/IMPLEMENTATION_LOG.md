@@ -418,4 +418,4 @@ Complete.
 
 ### Relevant commits
 
-- (pending)
+- `4e98b2c` — `feat: add pagination, caching, and resilience for public APIs`
