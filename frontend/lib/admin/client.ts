@@ -19,8 +19,7 @@ import type {
   QuestionTemplateStatus,
 } from "@/types/admin";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-const ADMIN_BASE = `${API_URL}/api/admin`;
+const ADMIN_BASE = "/api-proxy/admin";
 
 export class ApiError extends Error {
   readonly status: number;

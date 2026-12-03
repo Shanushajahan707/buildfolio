@@ -1,6 +1,6 @@
 import type { PublicProjectSummary } from "@/types/project";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API_PROXY = "/api-proxy";
 const PAGE_SIZE = 24;
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -34,7 +34,7 @@ export async function fetchPublicProjectsPage(
 ): Promise<ClientProjectsPage | null> {
   try {
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), cursor });
-    const response = await fetch(`${API_URL}/api/public/projects?${params}`, {
+    const response = await fetch(`${API_PROXY}/public/projects?${params}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
