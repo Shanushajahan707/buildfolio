@@ -222,11 +222,11 @@ Goal: verify security, accessibility, responsiveness, performance, and documenta
 
 Tasks:
 
-- [ ] Run security review against authentication, authorization, cookies, CSRF, CORS, rate limits, injection, XSS, uploads, URL validation, and secret exposure.
-- [ ] Run frontend accessibility and responsive review.
-- [ ] Run performance review for initial load, lazy loading, animation, and caching.
-- [ ] Complete/verify test coverage and fix failures.
-- [ ] Update `AUDIT.md`, `SECURITY.md`, and operations documentation.
+- [x] Run security review against authentication, authorization, cookies, CSRF, CORS, rate limits, injection, XSS, uploads, URL validation, and secret exposure.
+- [x] Run frontend accessibility and responsive review.
+- [x] Run performance review for initial load, lazy loading, animation, and caching.
+- [x] Complete/verify test coverage and fix failures.
+- [x] Update `AUDIT.md`, `SECURITY.md`, and operations documentation.
 
 Dependencies:
 

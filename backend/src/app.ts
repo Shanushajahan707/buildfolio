@@ -10,6 +10,7 @@ import {
   createLazyPublicRepositories,
 } from './providers/index.js';
 import { notFoundHandler } from './middlewares/not-found.middleware.js';
+import { securityHeaders } from './middlewares/security-headers.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 
 export function createApp(
@@ -21,6 +22,7 @@ export function createApp(
   const app = express();
 
   app.disable('x-powered-by');
+  app.use(securityHeaders);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   app.use(

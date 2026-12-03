@@ -419,3 +419,37 @@ Complete.
 ### Relevant commits
 
 - `4e98b2c` — `feat: add pagination, caching, and resilience for public APIs`
+
+## Phase 8 — Final quality and security audit
+
+### Date
+
+2026-12-03
+
+### Status
+
+Complete.
+
+### Actions performed
+
+- Full security review across auth, cookies, CSRF/origin checks, CORS, rate limits, injection, XSS, URL validation, and secret exposure — documented in `docs/SECURITY.md`.
+- `npm audit`: production dependencies clean (0 vulnerabilities) on both apps; 18 moderate dev-only advisories in the Jest/glob/minimatch chain accepted and documented (no non-breaking fix).
+- Added baseline security headers middleware to the API (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`); verified `x-powered-by` already disabled.
+- Accessibility/responsive review: skip link, landmarks, labels, alt-text plumbing confirmed; gallery alt noted as editor-supplied.
+- Performance review confirmed: static prerender + 1m revalidate on listing pages, PPR detail, lazy hero, cursor pagination, timeouts/retry, no polling.
+- All tests executed and passing: backend 45 tests / 7 suites; frontend lint/typecheck/3 tests/build.
+- Audit findings and deferred items recorded in `docs/AUDIT.md`.
+
+### Verification
+
+- Backend `npm run typecheck`, `npm run lint`, `npm test` — 45 tests passed after header middleware.
+- Live header verification on running dev server.
+
+### Pending work
+
+- Phase 9 deployment: Vercel frontend, Render backend, Atlas network config, Cloudinary, production env vars, deploy/rollback docs.
+- Rotate Atlas DB password and admin password before production.
+
+### Relevant commits
+
+- (pending)
