@@ -325,7 +325,7 @@ Complete.
 - Added `admin-questions.test.ts` — 36 tests across 6 suites covering template CRUD, validation, status filtering, and project answers; all fakes updated for the extended repository contract.
 - Admin frontend: question-template management page (`/console/questions`) with status filter, create/edit form, and confirm-delete; `ProjectAnswersEditor` on the project edit page for published-template answers; "Questions" nav link; duplicate workflow via `/console/projects/new?from=slug` + `NewProjectLoader` prefill.
 - Added `/console/projects/[slug]/preview` — saved-state draft preview reusing the public `ProjectSections`/`ProjectAnswers` renderers, with status/visibility banner and links back to editor and public page.
-- Public frontend now consumes the real API: `lib/public-api.ts` server fetchers (`"use cache"` + `cacheLife("minutes")`, `NEXT_PUBLIC_API_URL` base, graceful null-on-failure); `lib/projects.ts` re-exports; landing, archive, and detail pages are async and render `sections`/`answers` via new `ProjectSections.tsx` (rich-text, gallery, links, quote, custom — empty types skipped; all content is React-escaped text, no HTML injection).
+- Public frontend now consumes the real API: `lib/public-api.ts` server fetchers (`"use cache"` + `cacheLife("minutes")`, `BACKEND_URL` base, graceful null-on-failure); `lib/projects.ts` re-exports; landing, archive, and detail pages are async and render `sections`/`answers` via new `ProjectSections.tsx` (rich-text, gallery, links, quote, custom — empty types skipped; all content is React-escaped text, no HTML injection).
 - Next.js 16 Cache Components adjustments: removed `generateStaticParams` (build fails when API unreachable) and `dynamicParams`; `/` and `/projects` prerender with 1m revalidate; `/projects/[slug]` wraps `params`+fetch in `<Suspense>` (PPR) since `params` is runtime data; `publishedAt` normalized to `""` and rendered defensively.
 
 ### Verification
@@ -468,13 +468,13 @@ In progress — all repository-side artifacts complete; live deployment pending 
 
 - `backend/render.yaml` — Render blueprint: Node runtime, `npm ci && npm run build`, `node dist/main.js`, health check `/api/health`, `NODE_ENV=production`, all secrets as `sync: false` dashboard prompts.
 - `docs/DEPLOYMENT.md` — full runbook: pre-deploy checklist (credential rotation, secret generation), Atlas network access, Render env vars table, Vercel env vars, Cloudinary notes, production verification checklist, per-service rollback procedures, ops notes.
-- Verified readiness: `PORT` env-driven (Render-compatible), `/api/health` endpoint exists, backend `.env.example` covers all env-schema vars, frontend `NEXT_PUBLIC_API_URL` is the only required frontend var.
+- Verified readiness: `PORT` env-driven (Render-compatible), `/api/health` endpoint exists, backend `.env.example` covers all env-schema vars, frontend `BACKEND_URL` is the only required frontend var.
 
 ### Pending work (requires user accounts)
 
 - Atlas: add `0.0.0.0/0` to Network Access for Render's dynamic IPs.
 - Render: create blueprint deploy, fill env vars.
-- Vercel: import repo (root `frontend`), set `NEXT_PUBLIC_API_URL`.
+- Vercel: import repo (root `frontend`), set `BACKEND_URL`.
 - Rotate Atlas password + admin password before go-live.
 - Post-deploy verification checklist in `docs/DEPLOYMENT.md` §5.
 

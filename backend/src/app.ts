@@ -20,6 +20,10 @@ export function createApp(
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
   const app = express();
+  const frontendOrigin = (process.env.FRONTEND_URL ?? 'http://localhost:3000').replace(
+    /\/+$/,
+    '',
+  );
 
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -28,7 +32,7 @@ export function createApp(
   app.use(
     '/api',
     cors({
-      origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+      origin: frontendOrigin,
       credentials: true,
     }),
   );

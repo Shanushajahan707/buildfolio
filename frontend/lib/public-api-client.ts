@@ -1,6 +1,6 @@
 import type { PublicProjectSummary } from "@/types/project";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API_URL = process.env.BACKEND_URL ?? "http://localhost:4000";
 const PAGE_SIZE = 24;
 const REQUEST_TIMEOUT_MS = 8000;
 

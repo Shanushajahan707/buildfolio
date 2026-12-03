@@ -3,7 +3,7 @@
 Target architecture: **Vercel** (Next.js frontend) + **Render** (Express API) + **MongoDB Atlas** (database) + optional **Cloudinary** (media).
 
 ```
-Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API ──► Atlas
+Browser ──► Vercel (frontend, BACKEND_URL) ──► Render API ──► Atlas
                 │                                          │
                 └── /console admin (cookie auth, credentials: include)
 ```
@@ -50,7 +50,7 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
 
    | Variable | Value |
    | --- | --- |
-   | `NEXT_PUBLIC_API_URL` | `https://<api>.onrender.com` (no trailing slash) |
+   | `BACKEND_URL` | `https://<api>.onrender.com` (no trailing slash) |
 
 3. Deploy. Verify:
    - `/` and `/projects` render real project data
