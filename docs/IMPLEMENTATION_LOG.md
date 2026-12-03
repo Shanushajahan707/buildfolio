@@ -354,7 +354,7 @@ Complete.
 
 ### Status
 
-In progress.
+Complete.
 
 ### Actions performed
 
@@ -364,16 +364,23 @@ In progress.
 - Added `admin-themes.usecase.ts` — CRUD, publish/unpublish/archive lifecycle (archive/unpublish clear active+default flags), published-only guards for activate/default, slug-suffixed duplication (`-copy`, `-copy-2`, …) as draft.
 - Added `admin-themes.controller.ts` and `/api/admin/themes` routes (list, create, detail, patch, delete, publish, unpublish, archive, default, activate, duplicate) behind auth + origin guards.
 - Added `admin-themes.test.ts` (9 tests) covering auth, validation, CRUD, lifecycle transitions, singleton flags, unpublished guards, duplication, and deletion; updated theme fakes in all existing test files.
+- Admin frontend: `/console/themes` list (status/active/default badges, palette swatches, lifecycle actions), `/console/themes/new`, `/console/themes/[slug]` editor — `ThemeEditorForm` with per-token color picker + hex input, optional typography fields, smooth-scroll toggle, and a live swatch preview that updates as tokens change.
+- Project editor `themeSlug` field replaced with a published-themes dropdown (empty = active/default theme).
+- Public theme delivery: `getActiveTheme()` cached fetcher; `ThemeStyle` component emits sanitized `:root` CSS-variable overrides (colors → existing Tailwind vars, derived `--glow`, typography via `.font-display`/`body`/`--font-geist-mono` rules, `scroll-behavior` for smoothScroll). Applied site-wide in `(public)/layout.tsx` and per-project in the detail route (project's resolved theme wins by DOM order).
+- Added a discreet `console` link in the public footer pointing at `/console/login` (low-contrast, `tabIndex={-1}`).
 
-### Verification so far
+### Verification
 
 - Backend `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` — 7 suites, 45 tests passed.
+- Live Atlas verification (2026-12-03): created `midnight` theme via admin API → publish → activate; `/api/public/themes/active` returns it; `localhost:3000/` HTML contains `data-theme="midnight"` with overridden `--background`/`--primary` after the 1-minute cache window.
+- Frontend `npx next typegen`, `npm run typecheck`, `npm run lint`, `npm test` (3 tests), `npm run build` — passed; theme routes added (`/console/themes` static, `[slug]` PPR).
 
 ### Pending work
 
-- Admin theme studio UI (palette editor) and public CSS-variable theme application.
-- Live preview inside the theme editor.
+- Theme drafts do not leak to public output (enforced by published-only public queries); on-demand `revalidateTag` invalidation when themes change.
+- Phase 7 performance/resilience and Phase 8 audit remain.
 
 ### Relevant commits
 
-- (pending)
+- `2655a6e` — `feat(backend): add admin theme management API`
+- `2afb4c1` — `feat(themes): add theme studio UI and public theme application`

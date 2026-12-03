@@ -171,12 +171,12 @@ Goal: implement dynamic theme management and project-specific appearance.
 
 Tasks:
 
-- [ ] Implement theme schema, validation, and repositories.
-- [ ] Implement theme CRUD, duplication, draft/publish state, and default selection.
-- [ ] Build visual palette editor with color and hex controls.
-- [ ] Apply themes through CSS variables.
-- [ ] Support project-specific theme assignment and reset-to-default.
-- [ ] Implement live preview and cache-safe theme delivery.
+- [x] Implement theme schema, validation, and repositories.
+- [x] Implement theme CRUD, duplication, draft/publish state, and default selection.
+- [x] Build visual palette editor with color and hex controls.
+- [x] Apply themes through CSS variables.
+- [x] Support project-specific theme assignment and reset-to-default.
+- [x] Implement live preview and cache-safe theme delivery.
 
 Dependencies:
 
