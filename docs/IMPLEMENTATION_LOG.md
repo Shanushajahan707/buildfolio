@@ -552,3 +552,12 @@ Admin (via Vercel proxy, real session):
 
 - `a217406` — `fix(deploy): correct refresh-cookie path for proxied admin API`
 - `1e62fd2` — `feat(seo): add sitemap and robots routes for production`
+
+### Phase 9 addendum — admin change-password (2026-12-03)
+
+- Added `POST /api/admin/auth/change-password` (auth + origin-checked): verifies current password, bcrypt re-hash (cost 12), updates `admin_users.passwordHash`, revokes all sessions. Validator requires new password ≥12 chars.
+- Admin repository gained `updatePasswordHash`; lazy provider + all test fakes updated; 3 new auth tests (success+revocation, wrong current password, unauthenticated) — 49 backend tests pass.
+- Console dashboard gained a **Security** section (current/new/confirm password form); on success all sessions are revoked so the admin signs in again.
+- Frontend typecheck/lint/4 tests/build pass.
+- Note: `next build` prerender of `/projects/[slug]` can time out when the Render free-tier API is asleep (cold start); warm the API (`/api/health`) before building, or expect a retry.
+- Commit: `8ea26e1`.
