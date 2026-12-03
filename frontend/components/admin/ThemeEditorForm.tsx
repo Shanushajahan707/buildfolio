@@ -223,10 +223,13 @@ export function ThemeEditorForm({
     } catch (err) {
       if (err instanceof ApiError) {
         const details = err.details as
-          | { issues?: { path: (string | number)[]; message: string }[] }
+          | { issues?: { path: string | (string | number)[]; message: string }[] }
           | undefined;
         const issueText = details?.issues
-          ?.map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+          ?.map(
+            (issue) =>
+              `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
+          )
           .join("; ");
         setError(issueText ? `${err.message} — ${issueText}` : err.message);
       } else {

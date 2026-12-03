@@ -214,10 +214,15 @@ export function ProjectEditorForm({
       setSavedAt(new Date().toLocaleTimeString());
     } catch (err) {
       if (err instanceof ApiError) {
-        const details = err.details as { issues?: { path: (string | number)[]; message: string }[] } | undefined;
+        const details = err.details as
+          | { issues?: { path: string | (string | number)[]; message: string }[] }
+          | undefined;
         const issueText = details?.issues
           ?.slice(0, 3)
-          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+          .map(
+            (issue) =>
+              `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
+          )
           .join("; ");
         setError(issueText ? `${err.message} (${issueText})` : err.message);
       } else {
