@@ -49,7 +49,7 @@ Date: 2026-12-04 (updated for Phase 10 production hardening) · Scope: backend A
 - **Atlas DB password + JWT secrets + initial admin password** were used during development and shared in dev chat — rotate before/with production hardening (see `docs/DEPLOYMENT.md` §0).
 - **No CAPTCHA/WebAuthn** on admin login — rate limiting + strong password is the current posture; adequate for a single-admin portfolio.
 - Gallery images accept any `https?` URL — no upload pipeline yet (Cloudinary deferred; implementation plan in `docs/CLOUDINARY.md`); consider server-side image proxying if untrusted URLs become a concern.
-- `SameSite=Lax` hardening (Phase 10) is committed but requires a backend redeploy; production still serves `SameSite=None` until then — acceptable because `requireAllowedOrigin` + CORS already block cross-origin mutations.
+- ~~`SameSite=Lax` hardening requires a backend redeploy~~ — resolved 2026-12-04: Render auto-deployed the merge and production now serves `SameSite=Lax` on both auth cookies (verified via login probe).
 
 ## Verification evidence
 

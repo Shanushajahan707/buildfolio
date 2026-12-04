@@ -46,6 +46,12 @@ Content changes (publish/unpublish/theme activate) propagate publicly within ~1 
 
 After rotating JWT secrets, verify: login → dashboard loads → publish/unpublish a project.
 
+## Performance baseline (measured 2026-12-04, production)
+
+Warm API timings: `/api/public/projects?limit=24` ~0.96s · `/featured` ~0.36s · project detail ~1.6s · facets ~1.2s. Frontend `/` ~0.46–0.95s (prerendered). Cursor pagination verified at 28 projects / 3 pages — no dupes or gaps.
+
+Lighthouse (lab, throttled, headless Chrome): Performance 52 · Accessibility 96 · Best Practices 100 · SEO 100. FCP 1.3s · LCP 4.2s · TBT 4,270ms · CLS 0. Dominant cost is JS main-thread work (Three.js hero + GSAP, ~5.9s bootup, ~134KiB unused JS). If real-user CWV regress, candidates in order: defer/slim the Three.js hero chunk, split GSAP from critical path, fix the single color-contrast finding. Do not optimize without fresh measurements.
+
 ## Rollback
 
 - **Frontend:** Vercel → Deployments → previous deployment → **Promote to Production**.
