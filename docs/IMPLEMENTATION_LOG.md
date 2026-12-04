@@ -585,3 +585,12 @@ Admin (via Vercel proxy, real session):
 - Login failures now also fire an error toast (`LoginForm.tsx`); successful login still redirects immediately.
 - Public pages intentionally have no toasts — they are read-only (search/filter is client-side, load-more and the API indicator already show inline status).
 - Frontend typecheck/lint/production build pass; `/console/security` route verified in build output.
+
+### Phase 9 addendum — theme library expansion + version semantics (2026-12-04)
+
+- Added five published themes to MongoDB: `noir`, `porcelain`, `blueprint`, `terminal`, and `graphite`. They are available through admin/public theme APIs but are not active or default; Foundry remains the active/default theme.
+- Verified `/api/public/themes/{slug}` returns `200` for all five new themes and `/api/public/themes/active` still resolves to Foundry.
+- Theme `version` now increments only when editable content changes (`name`, `description`, or `tokens`). Publish/unpublish/archive/activate/set-default update lifecycle flags without changing `v`.
+- Added backend coverage asserting content edits bump the version while lifecycle actions keep it stable.
+- Updated `docs/ARCHITECTURE.md` with the theme version semantics.
+- Backend typecheck/lint/49 tests pass; frontend typecheck/lint/6 tests/production build pass.

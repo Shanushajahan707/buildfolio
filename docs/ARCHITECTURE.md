@@ -156,7 +156,7 @@ Themes are stored as data and applied through CSS variables. Public theme resolu
 2. Active global public theme.
 3. Safe default theme.
 
-Theme payloads include palette, typography, surface/background/border preferences, accent colors, and animation preferences. The frontend converts validated theme data into CSS custom properties. Public caches must account for theme version or activation state.
+Theme payloads include palette, typography, surface/background/border preferences, accent colors, and animation preferences. The frontend converts validated theme data into CSS custom properties. Public caches must account for theme version or activation state. Editable theme content bumps `version`; lifecycle changes such as publish, activate, and set-default do not.
 
 ## Publishing flow
 

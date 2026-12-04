@@ -435,6 +435,7 @@ describe('admin themes', () => {
     const dawn = list.body.items.find((t: Theme) => t.slug === 'dawn');
     expect(midnight.isActive).toBe(false);
     expect(midnight.isDefault).toBe(false);
+    expect(midnight.version).toBe(1);
     expect(dawn.isActive).toBe(true);
     expect(dawn.isDefault).toBe(true);
   });
