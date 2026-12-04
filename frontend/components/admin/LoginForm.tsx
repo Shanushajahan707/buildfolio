@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/admin/client";
 import { useAdminSession } from "@/components/admin/AdminSessionProvider";
+import { useToast } from "@/components/admin/toast";
 
 export function LoginForm() {
   const { status, login } = useAdminSession();
+  const toast = useToast();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,11 +36,12 @@ export function LoginForm() {
       await login(email.trim(), password);
       router.replace("/console");
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError && err.status === 401
           ? "Invalid email or password."
-          : "Sign in failed. Check that the API is running and try again.",
-      );
+          : "Sign in failed. Check that the API is running and try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }
