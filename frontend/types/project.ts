@@ -43,6 +43,7 @@ export interface ProjectGalleryItem {
   url: string;
   alt: string;
   caption?: string;
+  publicId?: string;
 }
 
 export interface ProjectSection {

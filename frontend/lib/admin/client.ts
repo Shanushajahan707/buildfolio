@@ -211,6 +211,42 @@ export function updateProject(slug: string, patch: AdminProjectPatch): Promise<A
   });
 }
 
+export interface AdminUploadSignature {
+  apiKey: string;
+  cloudName: string;
+  signature: string;
+  timestamp: number;
+  folder: string;
+  publicId: string;
+  allowedFormats: string;
+}
+
+export async function getUploadSignature(
+  projectSlug?: string,
+): Promise<AdminUploadSignature> {
+  const body = await adminRequest<{ upload: AdminUploadSignature }>(
+    "/uploads/signature",
+    {
+      method: "POST",
+      body: JSON.stringify(projectSlug ? { projectSlug } : {}),
+    },
+  );
+  return body.upload;
+}
+
+export async function deleteMediaAsset(
+  publicId: string,
+  projectSlug?: string,
+): Promise<void> {
+  await adminRequest<{ deleted: boolean }>("/uploads", {
+    method: "DELETE",
+    body: JSON.stringify({
+      publicId,
+      ...(projectSlug ? { projectSlug } : {}),
+    }),
+  });
+}
+
 export async function deleteProject(slug: string): Promise<void> {
   await adminRequest<void>(`/projects/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }

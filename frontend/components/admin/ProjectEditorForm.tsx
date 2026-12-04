@@ -53,6 +53,7 @@ function cleanSections(sections: AdminProjectSection[]): AdminProjectSection[] {
           url: image.url.trim(),
           alt: image.alt.trim(),
           ...(image.caption?.trim() ? { caption: image.caption.trim() } : {}),
+          ...(image.publicId ? { publicId: image.publicId } : {}),
         }));
       if (images.length) cleaned.images = images;
     }
@@ -168,6 +169,7 @@ export function ProjectEditorForm({
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [themeOptions, setThemeOptions] = useState<string[]>([]);
+  const [mediaBusy, setMediaBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -401,6 +403,8 @@ export function ProjectEditorForm({
           <SectionsEditor
             value={form.sections}
             onChange={(sections) => set("sections", sections)}
+            projectSlug={form.slug.trim() || undefined}
+            onMediaBusyChange={setMediaBusy}
           />
         </div>
       </section>
@@ -426,10 +430,16 @@ export function ProjectEditorForm({
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || mediaBusy}
           className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-background transition-opacity disabled:opacity-50"
         >
-          {pending ? "Saving…" : mode === "create" ? "Create project" : "Save changes"}
+          {pending
+            ? "Saving…"
+            : mediaBusy
+              ? "Uploading media…"
+              : mode === "create"
+                ? "Create project"
+                : "Save changes"}
         </button>
         {savedAt ? <span className="text-sm text-accent">Saved at {savedAt}</span> : null}
         <Link
