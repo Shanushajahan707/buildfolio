@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { ProjectGalleryItem } from "@/types/project";
 import {
@@ -18,10 +18,20 @@ import {
 import { IconButton, TextInput } from "./fields";
 import { useToast } from "../toast";
 
-interface UploadState {
-  fileName: string;
-  progress: number;
+interface StagedImage {
+  id: string;
+  file: File;
   previewUrl: string;
+}
+
+function createPreviewUrl(file: File): string {
+  return typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : "";
+}
+
+function revokePreviewUrl(url: string): void {
+  if (url && typeof URL.revokeObjectURL === "function") {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function MediaGalleryEditor({
@@ -37,12 +47,19 @@ export function MediaGalleryEditor({
 }) {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [upload, setUpload] = useState<UploadState | null>(null);
+  const [staged, setStaged] = useState<StagedImage[]>([]);
+  const [progress, setProgress] = useState<Record<string, number>>({});
   const [dragOver, setDragOver] = useState(false);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const abortRef = useRef(new Map<string, AbortController>());
 
-  const setBusy = (busy: boolean) => onBusyChange?.(busy);
+  const uploading = Object.keys(progress).length > 0;
+  const busy = staged.length > 0 || uploading;
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
 
   const update = (index: number, patch: Partial<ProjectGalleryItem>) => {
     onChange(value.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -56,30 +73,58 @@ export function MediaGalleryEditor({
     onChange(next);
   };
 
-  async function handleFiles(files: FileList | File[]) {
-    const file = Array.from(files)[0];
-    if (!file || upload) return;
+  function handleFiles(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (list.length === 0) return;
 
-    const validationError = validateMediaFile(file);
-    if (validationError) {
-      toast.error(validationError);
-      return;
+    const accepted: StagedImage[] = [];
+    for (const file of list) {
+      const validationError = validateMediaFile(file);
+      if (validationError) {
+        toast.error(`${file.name}: ${validationError}`);
+        continue;
+      }
+      accepted.push({
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: createPreviewUrl(file),
+      });
     }
+    if (accepted.length > 0) {
+      setStaged((current) => [...current, ...accepted]);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
-    const previewUrl = URL.createObjectURL(file);
+  function removeStaged(item: StagedImage) {
+    abortRef.current.get(item.id)?.abort();
+    abortRef.current.delete(item.id);
+    revokePreviewUrl(item.previewUrl);
+    setStaged((current) => current.filter((entry) => entry.id !== item.id));
+    setProgress((current) => {
+      if (!(item.id in current)) return current;
+      const next = { ...current };
+      delete next[item.id];
+      return next;
+    });
+  }
+
+  async function uploadStaged(item: StagedImage) {
+    if (item.id in progress) return;
+
     const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy(true);
-    setUpload({ fileName: file.name, progress: 0, previewUrl });
+    abortRef.current.set(item.id, controller);
+    setProgress((current) => ({ ...current, [item.id]: 0 }));
+
     try {
       const signature = await getUploadSignature(projectSlug);
       const result = await uploadImageToCloudinary(
-        file,
+        item.file,
         signature,
         (percent) => {
-          setUpload((current) =>
-            current ? { ...current, progress: percent } : current,
-          );
+          setProgress((current) => ({ ...current, [item.id]: percent }));
         },
         controller.signal,
       );
@@ -92,34 +137,41 @@ export function MediaGalleryEditor({
           caption: "",
         },
       ]);
-      toast.success("Image uploaded");
+      toast.success(`${item.file.name} uploaded`);
+      removeStaged(item);
     } catch (error) {
+      setProgress((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
       if (error instanceof UploadCancelledError) {
+        removeStaged(item);
         toast.info("Upload cancelled");
       } else {
         toast.error(
-          error instanceof Error ? error.message : "Image upload failed.",
+          error instanceof Error
+            ? `${item.file.name}: ${error.message}`
+            : "Image upload failed.",
         );
       }
     } finally {
-      URL.revokeObjectURL(previewUrl);
-      abortRef.current = null;
-      setUpload(null);
-      setBusy(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      abortRef.current.delete(item.id);
     }
   }
 
-  function cancelUpload() {
-    abortRef.current?.abort();
+  async function uploadAllStaged() {
+    // Sequential uploads keep the signature rate limit predictable; failed
+    // items stay staged so the user can retry or discard them individually.
+    for (const item of [...staged]) {
+      await uploadStaged(item);
+    }
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragOver(false);
-    void handleFiles(event.dataTransfer.files);
+    handleFiles(event.dataTransfer.files);
   }
 
   async function removeImage(index: number) {
@@ -155,12 +207,14 @@ export function MediaGalleryEditor({
     }
   }
 
+  const pendingCount = staged.filter((item) => !(item.id in progress)).length;
+
   return (
     <div className="flex flex-col gap-3">
       <div
         role="button"
         tabIndex={0}
-        aria-label="Upload images"
+        aria-label="Choose images to upload"
         onClick={() => fileInputRef.current?.click()}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -178,38 +232,51 @@ export function MediaGalleryEditor({
           dragOver
             ? "border-accent bg-accent/5"
             : "border-border bg-background/60 hover:border-accent/60"
-        } ${upload ? "pointer-events-none opacity-70" : ""}`}
+        }`}
       >
         <input
           ref={fileInputRef}
           type="file"
           accept={MEDIA_ACCEPT}
+          multiple
           className="hidden"
           aria-hidden="true"
           tabIndex={-1}
           onChange={(event) => {
             if (event.target.files) {
-              void handleFiles(event.target.files);
+              handleFiles(event.target.files);
             }
           }}
         />
-        {upload ? (
-          <p className="text-sm text-muted">
-            Upload in progress — preview shown below
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-muted">
-              Drop an image here or click to browse
-            </p>
-            <p className="text-xs text-muted/70">
-              JPEG, PNG, WebP, GIF or AVIF — up to 5 MB
-            </p>
-          </>
-        )}
+        <p className="text-sm text-muted">
+          Drop images here or click to browse
+        </p>
+        <p className="text-xs text-muted/70">
+          JPEG, PNG, WebP, GIF or AVIF — up to 5 MB each. Files are previewed
+          first and only uploaded when you confirm.
+        </p>
       </div>
 
-      {value.length === 0 && !upload ? (
+      {staged.length > 0 ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted">
+            {staged.length} image{staged.length === 1 ? "" : "s"} ready to
+            upload — nothing is sent to Cloudinary until you confirm.
+          </p>
+          {pendingCount > 1 ? (
+            <button
+              type="button"
+              onClick={() => void uploadAllStaged()}
+              disabled={uploading}
+              className="rounded-full border border-accent/50 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Upload all ({pendingCount})
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {value.length === 0 && staged.length === 0 ? (
         <p className="text-xs text-muted/70">
           No images yet. Uploaded files are stored in Cloudinary; external
           HTTPS URLs can be added below.
@@ -217,37 +284,78 @@ export function MediaGalleryEditor({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {upload ? (
-          <div className="rounded-xl border border-accent/40 bg-background/60 p-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={upload.previewUrl}
-              alt={`Uploading ${upload.fileName}`}
-              className="mb-3 h-28 w-full rounded-lg border border-border object-cover"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-xs text-muted">{upload.fileName}</p>
-                <div
-                  className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border"
-                  role="progressbar"
-                  aria-valuenow={upload.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Upload progress"
-                >
-                  <div
-                    className="h-full bg-accent transition-[width]"
-                    style={{ width: `${upload.progress}%` }}
-                  />
+        {staged.map((item) => {
+          const percent = progress[item.id];
+          const isUploading = percent !== undefined;
+          return (
+            <div
+              key={item.id}
+              className="rounded-xl border border-accent/40 bg-background/60 p-3"
+            >
+              {item.previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.previewUrl}
+                  alt={`Preview of ${item.file.name}`}
+                  className="mb-3 h-28 w-full rounded-lg border border-border object-cover"
+                />
+              ) : (
+                <div className="mb-3 grid h-28 w-full place-items-center rounded-lg border border-dashed border-border text-xs text-muted/70">
+                  No preview
                 </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <p className="truncate text-xs text-muted">{item.file.name}</p>
+                {isUploading ? (
+                  <>
+                    <div
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-border"
+                      role="progressbar"
+                      aria-valuenow={percent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Upload progress for ${item.file.name}`}
+                    >
+                      <div
+                        className="h-full bg-accent transition-[width]"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-muted/70">
+                        Uploading… {percent}%
+                      </span>
+                      <IconButton
+                        label="Cancel upload"
+                        onClick={() => removeStaged(item)}
+                        danger
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </IconButton>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => void uploadStaged(item)}
+                      className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+                    >
+                      Upload to Cloudinary
+                    </button>
+                    <IconButton
+                      label="Discard image"
+                      onClick={() => removeStaged(item)}
+                      danger
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </IconButton>
+                  </div>
+                )}
               </div>
-              <IconButton label="Cancel upload" onClick={cancelUpload} danger>
-                <Trash2 className="h-3.5 w-3.5" />
-              </IconButton>
             </div>
-          </div>
-        ) : null}
+          );
+        })}
         {value.map((image, index) => (
           <div
             key={`${image.publicId ?? "external"}-${index}`}

@@ -8,7 +8,8 @@ import {
 } from '../lib/media';
 import { MediaGalleryEditor } from '../components/admin/editor/media-gallery-editor';
 import { ToastProvider } from '../components/admin/toast';
-import { deleteMediaAsset } from '../lib/admin/client';
+import { deleteMediaAsset, getUploadSignature } from '../lib/admin/client';
+import { uploadImageToCloudinary } from '../lib/media';
 
 jest.mock('../lib/admin/client', () => {
   const actual = jest.requireActual('../lib/admin/client');
@@ -19,8 +20,22 @@ jest.mock('../lib/admin/client', () => {
   };
 });
 
+jest.mock('../lib/media', () => {
+  const actual = jest.requireActual('../lib/media');
+  return {
+    ...actual,
+    uploadImageToCloudinary: jest.fn(),
+  };
+});
+
 const deleteMediaAssetMock = deleteMediaAsset as jest.MockedFunction<
   typeof deleteMediaAsset
+>;
+const getUploadSignatureMock = getUploadSignature as jest.MockedFunction<
+  typeof getUploadSignature
+>;
+const uploadMock = uploadImageToCloudinary as jest.MockedFunction<
+  typeof uploadImageToCloudinary
 >;
 
 function fileOf(name: string, type: string, size: number): File {
@@ -92,13 +107,17 @@ describe('MediaGalleryEditor', () => {
   beforeEach(() => {
     deleteMediaAssetMock.mockReset();
     deleteMediaAssetMock.mockResolvedValue(undefined);
+    getUploadSignatureMock.mockReset();
+    uploadMock.mockReset();
     window.confirm = jest.fn(() => true);
+    URL.createObjectURL = jest.fn(() => 'blob:preview');
+    URL.revokeObjectURL = jest.fn();
   });
 
   it('renders an empty state and an upload dropzone', () => {
     renderEditor([]);
     expect(screen.getByText(/No images yet/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Upload images')).toBeInTheDocument();
+    expect(screen.getByLabelText('Choose images to upload')).toBeInTheDocument();
   });
 
   it('reorders images with the move buttons', () => {
@@ -164,5 +183,79 @@ describe('MediaGalleryEditor', () => {
     ]);
     expect(screen.getByText('pu/demo/abc')).toBeInTheDocument();
     expect(screen.queryByLabelText('Image 1 url')).not.toBeInTheDocument();
+  });
+
+  it('stages picked files locally without calling the upload API', () => {
+    const { container } = render(
+      <ToastProvider>
+        <MediaGalleryEditor value={[]} onChange={jest.fn()} />
+      </ToastProvider>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: { files: [fileOf('photo.png', 'image/png', 1024)] },
+    });
+
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
+    expect(screen.getByText(/nothing is sent to Cloudinary/)).toBeInTheDocument();
+    expect(getUploadSignatureMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+
+  it('uploads a staged file only after clicking the upload button', async () => {
+    getUploadSignatureMock.mockResolvedValue({
+      apiKey: 'key',
+      cloudName: 'cloud',
+      signature: 'sig',
+      timestamp: 1,
+      folder: 'pu',
+      publicId: 'pu/id',
+      allowedFormats: 'png',
+    });
+    uploadMock.mockResolvedValue({
+      secureUrl: 'https://res.cloudinary.com/cloud/image/upload/pu/id.png',
+      publicId: 'pu/id',
+    });
+    const onChange = jest.fn();
+    const { container } = render(
+      <ToastProvider>
+        <MediaGalleryEditor value={[]} onChange={onChange} projectSlug="demo" />
+      </ToastProvider>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: { files: [fileOf('photo.png', 'image/png', 1024)] },
+    });
+    fireEvent.click(screen.getByText('Upload to Cloudinary'));
+
+    await waitFor(() => {
+      expect(uploadMock).toHaveBeenCalled();
+    });
+    expect(getUploadSignatureMock).toHaveBeenCalledWith('demo');
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith([
+        expect.objectContaining({ publicId: 'pu/id' }),
+      ]);
+    });
+  });
+
+  it('discards a staged file without uploading', () => {
+    const { container } = render(
+      <ToastProvider>
+        <MediaGalleryEditor value={[]} onChange={jest.fn()} />
+      </ToastProvider>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: { files: [fileOf('photo.png', 'image/png', 1024)] },
+    });
+    fireEvent.click(screen.getByLabelText('Discard image'));
+
+    expect(screen.queryByText('photo.png')).not.toBeInTheDocument();
+    expect(getUploadSignatureMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
   });
 });
