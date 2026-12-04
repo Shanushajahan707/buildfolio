@@ -768,3 +768,9 @@ Frontend addition same session: upload preview card (object-URL thumbnail + prog
 - Frontend: `frontend/.env` `NEXT_PUBLIC_API_URL` switched to `http://localhost:4000` (local default); `.env.example` documents the Render toggle. Restart `next dev` after changing it.
 - Render: to let a local frontend use the deployed API, set `ALLOWED_ORIGINS=http://localhost:3000` in the Render dashboard (triggers redeploy) — manual step, not performed.
 - Tests: new case covers `ALLOWED_ORIGINS` acceptance; backend typecheck/lint/8 suites/67 tests green. Test suites relocated to `src/__tests__/` (import paths updated).
+
+### Phase 11 addendum — staged uploads + live verification (2026-12-04)
+
+- UX change: file pick/drop now only **stages** local previews (multi-file, object URLs); Cloudinary upload happens only on explicit "Upload to Cloudinary" per image or "Upload all". Discard never calls the API; failures stay staged for retry; form submit locked while staged/in-flight. Commit `e50e29e`.
+- Live verification against real Cloudinary account (`vgembalk`) via local backend: signature → direct upload → `pu/demo-project/` asset visible in Media Library → authenticated delete → idempotent `404`; tampered signature rejected by Cloudinary. Test asset left in library for manual inspection, then deletable via admin/API.
+- Builds: backend `tsc` ✓, frontend `next build` ✓ (18 routes).

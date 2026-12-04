@@ -46,7 +46,7 @@ Direct-to-Cloudinary upload keeps binary data off Render (512 MB RAM free tier, 
 ## Frontend
 
 - `lib/media.ts` — file validation, optimized delivery URL builder (`f_auto,q_auto,w_1600` injected after `/upload/`), and the XHR uploader (progress events, abort/error handling).
-- `components/admin/editor/media-gallery-editor.tsx` — reusable gallery editor: drag-and-drop + file picker, preview thumbnails, per-file progress bar, alt/caption inputs, reorder (up/down = array order is the ordering metadata), delete with confirmation, and "Add external image URL" for non-Cloudinary images.
+- `components/admin/editor/media-gallery-editor.tsx` — reusable gallery editor with a **stage-then-upload** flow: picking/dropping files only creates local previews (object URLs, multi-file); each staged image has an explicit "Upload to Cloudinary" button (or "Upload all" for several), a discard button that never touches the network, per-file progress + cancel while uploading, and failed uploads stay staged for retry. Uploaded items show thumbnail, `publicId`, alt/caption inputs, reorder (up/down = array order is the ordering metadata), and delete with confirmation (calls the admin delete API for `publicId` items). "Add external image URL" covers non-Cloudinary images. The form submit is locked while anything is staged or in flight.
 - `lib/admin/client.ts` — `getUploadSignature()` / `deleteMediaAsset()` through the existing `/api-proxy` admin client (cookie auth, 401 → refresh retry).
 - `ProjectEditorForm` disables submit while an upload is in flight; `cleanSections` preserves `publicId`.
 
