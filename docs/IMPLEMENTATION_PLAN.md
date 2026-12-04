@@ -297,6 +297,30 @@ Acceptance criteria:
 - No secrets committed; env validation enforced — **verified**.
 - Remaining work is explicitly documented as manual/deferred, not assumed.
 
+## Phase 11 — Cloudinary media studio
+
+Goal: replace external-URL-only galleries with secure Cloudinary uploads managed from the admin console, without exposing secrets or proxying binaries through Render.
+
+Reference: `docs/CLOUDINARY.md` (implementation details), branch `feature/phase-11-cloudinary-media`.
+
+Tasks:
+
+- [x] Backend: `POST /api/admin/uploads/signature` (admin auth, origin check, 30/hr rate limit, server timestamp/public ID/`pu/` folder, SDK SHA-1 signature, secret never returned).
+- [x] Backend: `DELETE /api/admin/uploads` (body-validated public ID, `pu/` namespace + traversal rejection, published/other-project reference check → 409, authenticated destroy, 404/502 mapping).
+- [x] Backend: gallery `publicId` field through entity → Zod → mapper → repository; `listMediaReferences` query; `cloudinary` SDK provider with `MEDIA_NOT_CONFIGURED` 503.
+- [x] Frontend: `lib/media.ts` (validation, `f_auto,q_auto,w_1600` delivery URLs, XHR upload with progress) + `MediaGalleryEditor` (drag/drop, preview, progress, alt/caption, reorder, confirmed delete, external-URL support) wired into gallery sections; submit blocked during upload.
+- [x] Tests: backend signature/delete/route coverage; frontend validation + editor coverage.
+- [x] Documentation reconciliation: CLOUDINARY, ARCHITECTURE, SECURITY, DEPLOYMENT, README, env examples.
+- [ ] Live Cloudinary verification — requires real `CLOUDINARY_*` credentials and one manual upload (cannot be claimed until executed).
+- [ ] Production env vars set on Render + Cloudinary account setup — manual, see `docs/DEPLOYMENT.md` §4.
+
+Acceptance criteria:
+
+- Signed uploads only; no unsigned preset; no secret in browser or `NEXT_PUBLIC_*`.
+- Formats JPEG/PNG/WebP/GIF/AVIF, ≤5 MB enforced client + Cloudinary-side.
+- Existing external-URL gallery items keep working; `publicId` preserved through save.
+- Deletion blocked for assets referenced by published/other projects.
+
 ## Architectural risks and mitigations
 
 | Risk | Impact | Mitigation |

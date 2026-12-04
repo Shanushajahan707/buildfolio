@@ -46,7 +46,7 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    | `JWT_REFRESH_SECRET` | fresh random ≥32 chars (different value) |
    | `ADMIN_EMAIL` | admin login email |
    | `ADMIN_INITIAL_PASSWORD` | strong password ≥12 chars — seeds admin on first boot only; remove after first login |
-   | `CLOUDINARY_*` | optional, see step 4 |
+   | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | required for media uploads — see step 4 |
    | `NODE_VERSION` | `22` (set by `render.yaml`) |
 
 3. Deploy. Verify: `https://<api>.onrender.com/api/health` → `{"status":"ok",...}` and `/api/public/projects` returns JSON.
@@ -71,13 +71,23 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
 
 > If login fails with cookie errors, confirm `FRONTEND_URL` on Render exactly matches the Vercel origin (scheme + host, no trailing slash).
 
-## 4. Cloudinary (optional — media uploads)
+## 4. Cloudinary (media uploads — Phase 11)
 
-Media upload UI is **not yet implemented**; gallery sections accept external URLs today. The full technical plan (signed direct uploads, backend authorization, transformations, deletion, validation) is in `docs/CLOUDINARY.md`. When uploads ship:
+The admin project editor uploads gallery images directly from the browser to Cloudinary using signed parameters issued by `POST /api/admin/uploads/signature`. The API secret never leaves the backend; binaries never pass through Render. Full details: `docs/CLOUDINARY.md`.
 
-1. cloudinary.com → create product environment → copy `CLOUD_NAME`, `API_KEY`, `API_SECRET`.
-2. Set the three `CLOUDINARY_*` vars on Render (schema already supports them; make them required in production at that point).
-3. Follow `docs/CLOUDINARY.md` — do **not** use an unsigned upload preset.
+Setup (one-time, manual):
+
+1. cloudinary.com → sign up → create a product environment (free tier is sufficient).
+2. Dashboard → **Settings → API Keys** (or the environment's "Access keys" card): copy `CLOUD_NAME`, `API_KEY`, `API_SECRET`.
+3. On Render → service `project-universe-api` → **Environment**: set
+   - `CLOUDINARY_CLOUD_NAME`
+   - `CLOUDINARY_API_KEY`
+   - `CLOUDINARY_API_SECRET`
+   (`render.yaml` already declares all three as `sync: false`.) Redeploy/restart to pick them up.
+4. Optional hardening in the Cloudinary dashboard: Settings → Upload → restrict allowed formats to `jpg jpeg png webp gif avif` (defense-in-depth; the signed `allowed_formats` param already enforces this per-upload).
+5. Verify: admin → project editor → gallery section → upload an image → confirm it appears in the Cloudinary Media Library under `pu/` and renders on the public page after save+publish.
+
+Until the vars are set, upload endpoints return `503 MEDIA_NOT_CONFIGURED`; external-URL galleries continue to work. Do **not** create or use an unsigned upload preset — uploads are signature-only by design.
 
 ## 5. Production verification
 

@@ -713,3 +713,33 @@ Top diagnostics: main-thread work 12.6s / JS bootup 5.9s (Three.js + GSAP bundle
 - Cloudinary uploads deferred (`docs/CLOUDINARY.md`).
 - Performance findings above (LCP/TBT/color-contrast) — candidates for a future optimization pass.
 - Frontend deploy commit SHA not independently verifiable without Vercel access; auto-deploy from `main` inferred from route checks.
+
+### Phase 11 — Cloudinary media studio (2026-12-04)
+
+Git: `main` fast-forwarded to `9c6ddd6` (PR #5 merge — Phase 10 complete); branch `feature/phase-11-cloudinary-media` created from `main`. Working tree clean at start.
+
+#### What was built
+
+- **Backend** (`cloudinary@2.11.0` added):
+  - `providers/cloudinary.provider.ts` — `MediaProvider` abstraction over the official SDK: `api_sign_request` for signatures, `uploader.destroy` (`resource_type: 'image'`, `invalidate`) for deletion; credentials read lazily from env; `MEDIA_NOT_CONFIGURED` when `CLOUDINARY_*` absent.
+  - `POST /api/admin/uploads/signature` — admin auth + router-wide origin check + 30/hr per-admin rate limit; optional `projectSlug` → folder `pu/<slug>` (or `pu`); server timestamp + UUID public ID; signs `timestamp, folder, public_id, allowed_formats`; returns apiKey/cloudName/signature only.
+  - `DELETE /api/admin/uploads` — public ID in validated JSON body (slashes make route params awkward); regex `^pu/[A-Za-z0-9/_-]{1,190}$` + `..` rejection; `listMediaReferences` Mongo query blocks deletion on `409 MEDIA_IN_USE` when a published project or any project other than `projectSlug` references the asset; missing assets → 404; provider failures → 502.
+  - Gallery items gained optional `publicId` through entity → Zod → Mongo mapper → repository; external `https?` URLs still valid.
+- **Frontend**:
+  - `lib/media.ts` — MIME/ext whitelist (JPEG/PNG/WebP/GIF/AVIF), 5 MB cap, `f_auto,q_auto,w_1600` delivery-URL builder, XHR uploader with progress/abort.
+  - `components/admin/editor/media-gallery-editor.tsx` — drag-and-drop + picker, previews, progress bar, alt/caption, reorder, confirmed delete (calls admin API for `publicId` items), external-URL add; empty states and toasts match existing admin design.
+  - `ProjectEditorForm` — submit disabled during upload; `cleanSections` preserves `publicId`.
+- **Docs**: CLOUDINARY.md rewritten as implementation reference; ARCHITECTURE/SECURITY/PLAN/DEPLOYMENT/README updated; `backend/.env.example` already documented the `CLOUDINARY_*` placeholders.
+
+#### Verification (local)
+
+- Backend: `typecheck` ✓, `lint` ✓, `npm test` — 8 suites / **66 tests** ✓ (17 new: signature shape + secret exclusion, slug/folder rules, unconfigured 503, namespace + traversal rejection, published/other-project 409, editing-project allowance, 404/502 mapping, route-level 401/403/429).
+- Frontend: `typecheck` ✓, `lint` ✓, `npm test` — 4 suites / **17 tests** ✓ (11 new: file validation, URL transform, reorder, delete flows), `npm run build` ✓.
+- Prettier `--check` flags all backend files repo-wide (pre-existing style drift; not enforced — left unchanged to keep the diff clean).
+
+#### Not verified / outstanding
+
+- **No live Cloudinary upload performed** — real credentials not configured locally. Signature generation is exercised through the real SDK (local SHA-1 only); the upload POST, delivery URL, and destroy paths are untested against Cloudinary until env vars are set and one manual upload is done.
+- Render env vars `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET` must be set manually (checklist in `docs/DEPLOYMENT.md` §4) — deployment not performed per phase restrictions.
+- 5 MB cap is client-side only; Cloudinary has no per-upload byte parameter — plan-level limits are the server-side backstop (documented in CLOUDINARY.md).
+- Deleting an uploaded asset that is still referenced by the *saved* version of the project being edited is allowed by design (the `projectSlug` exemption); the admin must save the project afterwards or the public page shows a broken image until then.
