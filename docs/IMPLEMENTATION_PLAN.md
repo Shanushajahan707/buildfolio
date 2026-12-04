@@ -280,11 +280,11 @@ Tasks:
 - [x] Security hardening: `SameSite=Lax` in production (was `None` — unnecessary since all admin traffic is same-origin via `/api-proxy`), `trust proxy` for correct client IPs, 500 error logging, faster Mongo server-selection timeout.
 - [x] Test-suite fix: rate-limit test timeout raised for bcrypt cost.
 - [x] Documentation reconciliation: log, audit, security, deployment, operations, README, Cloudinary plan.
-- [ ] Backend redeploy to activate `SameSite=Lax` (requires user approval).
-- [ ] Cursor pagination verification at >24 published projects (needs content or staging data).
+- [x] Backend redeploy to activate `SameSite=Lax` — Render auto-deployed the PR #4 merge; verified live 2026-12-04 (`SameSite=Lax` on `pu_at`/`pu_rt`, admin CRUD functional).
+- [x] Cursor pagination verification at >24 published projects — 26 temporary published fixtures, 28 total across 3 pages, no dupes/missing, filters verified, all fixtures deleted (2026-12-04).
 - [ ] Atlas hardening + secret rotation (manual, requires user action — checklists in `docs/DEPLOYMENT.md`).
 - [ ] Cloudinary upload implementation (planned in `docs/CLOUDINARY.md`, not started).
-- [ ] Lighthouse/Core-Web-Vitals pass on production.
+- [x] Lighthouse pass on production — run 2026-12-04: Perf 52 / A11y 96 / BP 100 / SEO 100; LCP 4.2s, TBT 4.27s flagged for a future optimization pass (see `IMPLEMENTATION_LOG.md`).
 
 Dependencies:
 

@@ -660,3 +660,56 @@ Render free-tier + Atlas M0 latency; frontend `"use cache"` + `cacheLife` and pu
 - Cloudinary uploads deferred; implementation plan in `docs/CLOUDINARY.md`.
 - Lighthouse/Core-Web-Vitals pass on production not run (manual).
 - Backend redeploy required for the `SameSite=Lax` hardening in this branch.
+
+### Phase 10 continuation (2026-12-04, second session)
+
+Git: `main` fast-forwarded to `27c08d7` (PR #4 merge); branch `feature/phase-10-production-hardening` recreated from `main` for remaining work. Working tree clean; `.env` files untracked.
+
+#### Backend redeploy — verified live, no manual action needed
+
+Render auto-deployed the PR #4 merge. Login probe against `https://shanubuildfolio.vercel.app/api-proxy/admin/auth/login` returned `SameSite=Lax` on both `pu_at` and `pu_rt`, `pu_rt` `Path=/api-proxy/admin/auth`, `HttpOnly; Secure`. Admin CRUD exercised successfully post-deploy, so sessions work under the new cookie policy. The "pending redeploy" item is closed.
+
+#### Cursor pagination — verified at scale (live)
+
+26 temporary published projects (`p10test-01`…`p10test-26`, `displayOrder` 90001–90026, `isFeatured: false`) were created via the admin API, the public list was paged with `limit=12` until `nextCursor` was null, then all fixtures were deleted.
+
+| Check | Result |
+| --- | --- |
+| Total published+public during test | 28 (2 real + 26 fixtures) across 3 pages |
+| Duplicate slugs across pages | none |
+| Missing slugs | none |
+| Ordering | fixtures sorted last, ascending `displayOrder` |
+| `category=experimental` filter | 27 items (1 pre-existing + 26 fixtures) |
+| `technology=PaginationProbe` filter | exactly 26 |
+| `q="Phase10 Pagination Test"` search | exactly 26 |
+| `featured?limit=4` | 1 item, no fixture leakage (featured query is `isFeatured`-scoped, not full-collection) |
+| Cleanup | 26/26 deleted; public total back to 2; zero leftovers |
+
+#### Local verification (this branch, `main` @ `27c08d7`)
+
+- Backend: `typecheck` ✓, `lint` ✓, `npm test` — 7 suites / 49 tests ✓
+- Frontend: `typecheck` ✓, `lint` ✓, `npm test` — 3 suites / 6 tests ✓, `npm run build` ✓ (all routes prerender/PPR as designed)
+
+#### Live frontend spot-checks
+
+`/`, `/projects`, `/projects/orbit-saas`, `/console`, `/console/security`, `/console/login`, `/robots.txt`, `/sitemap.xml` — all HTTP 200 (0.4–1.6s incl. TLS).
+
+#### Lighthouse (production, lab run, headless Chrome)
+
+| Category | Score |
+| --- | --- |
+| Performance | 52 |
+| Accessibility | 96 |
+| Best practices | 100 |
+| SEO | 100 |
+
+Field metrics (lab, throttled): FCP 1.3s · **LCP 4.2s** · **TBT 4,270ms** · CLS 0 · SI 5.2s.
+
+Top diagnostics: main-thread work 12.6s / JS bootup 5.9s (Three.js + GSAP bundles), max potential FID 1,760ms, unused JS ~134KiB, one color-contrast a11y finding, missing source maps. CLS is perfect; the cost is JS execution on the hero/explorer. Recorded as a performance finding — optimization deferred (measure-first done; hero lazy-loading and bundle splitting are the candidate fixes, not blind tweaks).
+
+#### Still outstanding (manual / deferred)
+
+- Atlas least-privilege user + network-access review; secrets rotation — checklists in `docs/DEPLOYMENT.md` §0/§1 (requires user action).
+- Cloudinary uploads deferred (`docs/CLOUDINARY.md`).
+- Performance findings above (LCP/TBT/color-contrast) — candidates for a future optimization pass.
+- Frontend deploy commit SHA not independently verifiable without Vercel access; auto-deploy from `main` inferred from route checks.

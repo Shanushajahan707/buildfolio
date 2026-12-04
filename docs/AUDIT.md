@@ -1,6 +1,6 @@
 # Audit — Project Universe
 
-Date: 2026-12-04 (Phase 10 update) · Branch: `feature/phase-10-production-hardening` · Base: `main` @ `2cef150`
+Date: 2026-12-04 (Phase 10 update) · Branch: `feature/phase-10-production-hardening` · Base: `main` @ `27c08d7` (Phase 10 merged via PR #4)
 
 ## Phase 10 verification (2026-12-04, live)
 
@@ -25,10 +25,16 @@ Date: 2026-12-04 (Phase 10 update) · Branch: `feature/phase-10-production-harde
 
 ### Still outstanding
 
-- Cursor pagination untested at scale (>24 published projects needed).
 - Atlas least-privilege user + network-access review; secrets rotation — manual checklist in `docs/DEPLOYMENT.md` §0/§1.
 - Cloudinary uploads deferred (`docs/CLOUDINARY.md`).
-- Lighthouse pass on production not run.
+- Performance findings from the Lighthouse pass (LCP 4.2s / TBT 4.27s / one color-contrast issue) — optimization deferred to a dedicated pass.
+
+### Phase 10 continuation (2026-12-04, second session)
+
+- Backend redeploy confirmed live: Render auto-deployed the merge; `SameSite=Lax` now served on auth cookies; admin CRUD re-verified post-deploy.
+- Cursor pagination verified at scale: 26 temporary published fixtures → 28 projects paged with `limit=12`, zero duplicates/missing, ordering + category/technology/search filters correct, featured endpoint clean; all fixtures deleted afterwards.
+- Local gates re-run on `main` @ `27c08d7`: backend typecheck/lint/49 tests, frontend typecheck/lint/6 tests/production build — all pass.
+- Lighthouse on production: Performance 52, Accessibility 96, Best Practices 100, SEO 100 (lab, throttled).
 
 ## Scope
 

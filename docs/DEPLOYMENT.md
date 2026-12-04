@@ -23,7 +23,7 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
   ```
 - [x] Merge deployment branch (`main`) — Vercel/Render auto-deploy from it.
 - [x] Redeploy backend to pick up the Phase 9 cookie-path fix — **verified live 2026-12-04**: `pu_rt` is issued with `Path=/api-proxy/admin/auth`, sessions survive the 15-min access-token expiry via proxied refresh, and refresh-token reuse is rejected.
-- [ ] Redeploy backend again after merging `feature/phase-10-production-hardening` to activate `SameSite=Lax` cookies + `trust proxy` + 500 error logging (Phase 10 hardening).
+- [x] Redeploy backend to pick up the Phase 10 hardening (`SameSite=Lax` cookies + `trust proxy` + 500 error logging) — Render auto-deployed the PR #4 merge; **verified live 2026-12-04**: both auth cookies now `SameSite=Lax` and admin CRUD works post-deploy.
 
 ## 1. MongoDB Atlas
 
@@ -67,7 +67,7 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    - `/` and `/projects` render real project data
    - `/projects/<slug>` detail pages render sections + Q&A
    - `/sitemap.xml` and `/robots.txt` return valid output
-   - `/console/login` signs in (cookies are first-party via `/api-proxy`; `SameSite=None; Secure` also set in prod — requires HTTPS on both ends, which Vercel/Render provide)
+   - `/console/login` signs in (cookies are first-party via `/api-proxy`; `SameSite=Lax; Secure` set in prod — admin traffic is same-origin through the proxy, so `Lax` suffices and adds CSRF defense-in-depth)
 
 > If login fails with cookie errors, confirm `FRONTEND_URL` on Render exactly matches the Vercel origin (scheme + host, no trailing slash).
 
@@ -94,8 +94,9 @@ Executed 2026-12-03 against the live deployment — see `docs/IMPLEMENTATION_LOG
 - [x] `robots.txt`/`sitemap.xml` generated; admin pages send `noindex`
 - [x] Post-redeploy check: admin session survives past 15 min — **verified 2026-12-04** (expired access token → proxied refresh → session restored)
 - [x] Refresh-token rotation + reuse rejection, logout revocation, login rate limit (429), and foreign-origin rejection (403) — all verified live 2026-12-04
-- [ ] Re-verify login/session after the Phase 10 backend redeploy (`SameSite=Lax` change)
-- [ ] Lighthouse sanity pass on production (manual)
+- [x] Re-verify login/session after the Phase 10 backend redeploy — **verified 2026-12-04**: `SameSite=Lax` confirmed on `pu_at`/`pu_rt`; admin login + project CRUD exercised successfully post-deploy.
+- [x] Cursor pagination at scale — **verified 2026-12-04** with 26 temporary published fixtures (28 total, 3 pages, no dupes/missing; fixtures deleted after).
+- [x] Lighthouse sanity pass on production — run 2026-12-04 (lab): Performance 52 / A11y 96 / BP 100 / SEO 100; LCP 4.2s and TBT 4.27s recorded as optimization candidates in `IMPLEMENTATION_LOG.md`.
 
 ## 6. Rollback procedures
 
