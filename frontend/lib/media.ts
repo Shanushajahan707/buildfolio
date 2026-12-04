@@ -49,13 +49,26 @@ export interface CloudinaryUploadResult {
   publicId: string;
 }
 
+export class UploadCancelledError extends Error {
+  constructor() {
+    super("Upload cancelled.");
+    this.name = "UploadCancelledError";
+  }
+}
+
 export function uploadImageToCloudinary(
   file: File,
   signature: AdminUploadSignature,
   onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<CloudinaryUploadResult> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    if (signal?.aborted) {
+      reject(new UploadCancelledError());
+      return;
+    }
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.open(
       "POST",
       `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/image/upload`,
@@ -95,7 +108,7 @@ export function uploadImageToCloudinary(
     });
 
     xhr.addEventListener("abort", () => {
-      reject(new Error("Upload cancelled."));
+      reject(new UploadCancelledError());
     });
 
     const form = new FormData();

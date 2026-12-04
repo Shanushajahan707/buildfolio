@@ -737,10 +737,21 @@ Git: `main` fast-forwarded to `9c6ddd6` (PR #5 merge — Phase 10 complete); bra
 - Frontend: `typecheck` ✓, `lint` ✓, `npm test` — 4 suites / **17 tests** ✓ (11 new: file validation, URL transform, reorder, delete flows), `npm run build` ✓.
 - Prettier `--check` flags all backend files repo-wide (pre-existing style drift; not enforced — left unchanged to keep the diff clean).
 
-#### Not verified / outstanding
+#### Live Cloudinary verification (local, 2026-12-04)
 
-- **No live Cloudinary upload performed** — real credentials not configured locally. Signature generation is exercised through the real SDK (local SHA-1 only); the upload POST, delivery URL, and destroy paths are untested against Cloudinary until env vars are set and one manual upload is done.
-- Render env vars `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET` must be set manually (checklist in `docs/DEPLOYMENT.md` §4) — deployment not performed per phase restrictions.
+Real credentials configured in `backend/.env` (`CLOUDINARY_CLOUD_NAME=vgembalk`). Verified against the running local API + live Cloudinary account:
+
+- Admin login → `POST /uploads/signature` returned a real SDK signature for folder `pu/demo-project`.
+- Direct signed upload of a test PNG to `api.cloudinary.com` succeeded → `secure_url` + `public_id` `pu/demo-project/<uuid>`.
+- `DELETE /api/admin/uploads` destroyed the asset (`{"deleted":true}`); repeat call → `404 MEDIA_NOT_FOUND` (idempotent).
+- Tampered signature rejected by Cloudinary (`Invalid Signature`) — signing is enforced, not just accepted.
+- Test asset fully removed from Cloudinary; nothing left behind.
+
+Frontend addition same session: upload preview card (object-URL thumbnail + progress bar + cancel via `AbortController`/`UploadCancelledError`) in `MediaGalleryEditor`; lint/typecheck/tests green (17 frontend tests).
+
+#### Still outstanding
+
+- Render env vars `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET` must be set manually for production (checklist in `docs/DEPLOYMENT.md` §4) — deployment not performed per phase restrictions; production upload path unverified until then.
 - 5 MB cap is client-side only; Cloudinary has no per-upload byte parameter — plan-level limits are the server-side backstop (documented in CLOUDINARY.md).
 - Deleting an uploaded asset that is still referenced by the *saved* version of the project being edited is allowed by design (the `projectSlug` exemption); the admin must save the project afterwards or the public page shows a broken image until then.
 

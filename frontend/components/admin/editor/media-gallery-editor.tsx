@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin/client";
 import {
   MEDIA_ACCEPT,
+  UploadCancelledError,
   buildOptimizedMediaUrl,
   uploadImageToCloudinary,
   validateMediaFile,
@@ -20,6 +21,7 @@ import { useToast } from "../toast";
 interface UploadState {
   fileName: string;
   progress: number;
+  previewUrl: string;
 }
 
 export function MediaGalleryEditor({
@@ -38,6 +40,7 @@ export function MediaGalleryEditor({
   const [upload, setUpload] = useState<UploadState | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const setBusy = (busy: boolean) => onBusyChange?.(busy);
 
@@ -63,15 +66,23 @@ export function MediaGalleryEditor({
       return;
     }
 
+    const previewUrl = URL.createObjectURL(file);
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
-    setUpload({ fileName: file.name, progress: 0 });
+    setUpload({ fileName: file.name, progress: 0, previewUrl });
     try {
       const signature = await getUploadSignature(projectSlug);
-      const result = await uploadImageToCloudinary(file, signature, (percent) => {
-        setUpload((current) =>
-          current ? { ...current, progress: percent } : current,
-        );
-      });
+      const result = await uploadImageToCloudinary(
+        file,
+        signature,
+        (percent) => {
+          setUpload((current) =>
+            current ? { ...current, progress: percent } : current,
+          );
+        },
+        controller.signal,
+      );
       onChange([
         ...value,
         {
@@ -83,16 +94,26 @@ export function MediaGalleryEditor({
       ]);
       toast.success("Image uploaded");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Image upload failed.",
-      );
+      if (error instanceof UploadCancelledError) {
+        toast.info("Upload cancelled");
+      } else {
+        toast.error(
+          error instanceof Error ? error.message : "Image upload failed.",
+        );
+      }
     } finally {
+      URL.revokeObjectURL(previewUrl);
+      abortRef.current = null;
       setUpload(null);
       setBusy(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     }
+  }
+
+  function cancelUpload() {
+    abortRef.current?.abort();
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
@@ -173,24 +194,9 @@ export function MediaGalleryEditor({
           }}
         />
         {upload ? (
-          <>
-            <p className="text-sm text-muted">
-              Uploading {upload.fileName}… {upload.progress}%
-            </p>
-            <div
-              className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-border"
-              role="progressbar"
-              aria-valuenow={upload.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Upload progress"
-            >
-              <div
-                className="h-full bg-accent transition-[width]"
-                style={{ width: `${upload.progress}%` }}
-              />
-            </div>
-          </>
+          <p className="text-sm text-muted">
+            Upload in progress — preview shown below
+          </p>
         ) : (
           <>
             <p className="text-sm text-muted">
@@ -211,6 +217,37 @@ export function MediaGalleryEditor({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
+        {upload ? (
+          <div className="rounded-xl border border-accent/40 bg-background/60 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={upload.previewUrl}
+              alt={`Uploading ${upload.fileName}`}
+              className="mb-3 h-28 w-full rounded-lg border border-border object-cover"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs text-muted">{upload.fileName}</p>
+                <div
+                  className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border"
+                  role="progressbar"
+                  aria-valuenow={upload.progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Upload progress"
+                >
+                  <div
+                    className="h-full bg-accent transition-[width]"
+                    style={{ width: `${upload.progress}%` }}
+                  />
+                </div>
+              </div>
+              <IconButton label="Cancel upload" onClick={cancelUpload} danger>
+                <Trash2 className="h-3.5 w-3.5" />
+              </IconButton>
+            </div>
+          </div>
+        ) : null}
         {value.map((image, index) => (
           <div
             key={`${image.publicId ?? "external"}-${index}`}
