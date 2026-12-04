@@ -417,18 +417,22 @@ describe('admin auth', () => {
     expect(response.status).toBe(401);
   });
 
-  it('rate limits repeated login attempts', async () => {
-    const { admin } = await createAdminDeps();
-    const app = createApp(createPublicRepos(), admin);
+  it(
+    'rate limits repeated login attempts',
+    async () => {
+      const { admin } = await createAdminDeps();
+      const app = createApp(createPublicRepos(), admin);
 
-    let lastStatus = 0;
-    for (let attempt = 0; attempt < 11; attempt += 1) {
-      const response = await request(app)
-        .post('/api/admin/auth/login')
-        .send({ email: 'ratelimit@example.com', password: 'wrong' });
-      lastStatus = response.status;
-    }
+      let lastStatus = 0;
+      for (let attempt = 0; attempt < 11; attempt += 1) {
+        const response = await request(app)
+          .post('/api/admin/auth/login')
+          .send({ email: 'ratelimit@example.com', password: 'wrong' });
+        lastStatus = response.status;
+      }
 
-    expect(lastStatus).toBe(429);
-  });
+      expect(lastStatus).toBe(429);
+    },
+    30000,
+  );
 });

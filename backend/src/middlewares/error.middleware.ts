@@ -18,6 +18,7 @@ export function errorHandler(
     return;
   }
 
+  console.error('Unhandled request error:', error);
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',
