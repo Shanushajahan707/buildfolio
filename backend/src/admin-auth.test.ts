@@ -142,6 +142,9 @@ function createPublicRepos(): PublicRepositories {
       async listAll() {
         return emptyProject;
       },
+      async listMediaReferences() {
+        return [];
+      },
       async countAll() {
         return 5;
       },

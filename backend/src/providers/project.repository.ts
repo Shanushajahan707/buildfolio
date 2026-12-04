@@ -191,6 +191,14 @@ export function createProjectRepository(db: Db): ProjectRepository {
       return docs.map(toProject);
     },
 
+    async listMediaReferences(publicId: string) {
+      const docs = await projects()
+        .find({ 'sections.images.publicId': publicId })
+        .project({ slug: 1, publication: 1, visibility: 1 })
+        .toArray();
+      return docs.map(toProject);
+    },
+
     async countAll() {
       return projects().countDocuments({});
     },

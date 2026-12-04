@@ -238,6 +238,12 @@ function createPublicRepos(): PublicRepositories {
       async listAll() {
         return [project];
       },
+      async listMediaReferences(publicId: string) {
+        const referenced = project.sections.some((section) =>
+          section.images?.some((image) => image.publicId === publicId),
+        );
+        return referenced ? [project] : [];
+      },
       async countAll() {
         return 1;
       },

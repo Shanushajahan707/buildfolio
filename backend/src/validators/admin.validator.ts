@@ -34,6 +34,11 @@ const galleryItemSchema = z.object({
   url: z.string().url().max(2000),
   alt: z.string().max(300),
   caption: z.string().max(500).optional(),
+  publicId: z
+    .string()
+    .regex(/^pu\/[A-Za-z0-9/_-]{1,190}$/, 'Expected a Project Universe media public ID')
+    .max(200)
+    .optional(),
 });
 
 const sectionSchema = z.object({
@@ -70,6 +75,18 @@ export const projectPatchSchema = projectWriteSchema.omit({ slug: true }).partia
 
 export const projectVisibilitySchema = z.object({
   visibility: z.enum(PROJECT_VISIBILITIES),
+});
+
+export const uploadSignatureSchema = z.object({
+  projectSlug: projectSlugSchema.optional(),
+});
+
+export const mediaDeleteSchema = z.object({
+  publicId: z
+    .string()
+    .regex(/^pu\/[A-Za-z0-9/_-]{1,190}$/, 'Expected a Project Universe media public ID')
+    .max(200),
+  projectSlug: projectSlugSchema.optional(),
 });
 
 export const changePasswordSchema = z.object({

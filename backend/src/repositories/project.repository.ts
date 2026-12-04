@@ -57,6 +57,7 @@ export interface ProjectRepository {
   listPublishedCategories(): Promise<ProjectCategoryCount[]>;
   listPublishedTechnologies(): Promise<ProjectTechnologyCount[]>;
   listAll(options?: AdminProjectListOptions): Promise<Project[]>;
+  listMediaReferences(publicId: string): Promise<Project[]>;
   countAll(): Promise<number>;
   save(project: ProjectWrite): Promise<Project>;
   setPublication(

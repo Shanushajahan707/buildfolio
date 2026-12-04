@@ -63,6 +63,7 @@ export interface ProjectGalleryItem {
   url: string;
   alt: string;
   caption?: string | undefined;
+  publicId?: string | undefined;
 }
 
 export interface ProjectSection {

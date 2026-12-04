@@ -39,6 +39,8 @@ export function createLazyPublicRepositories(): PublicRepositories {
     listPublishedTechnologies: () =>
       loadProjects().then((repo) => repo.listPublishedTechnologies()),
     listAll: (options) => loadProjects().then((repo) => repo.listAll(options)),
+    listMediaReferences: (publicId) =>
+      loadProjects().then((repo) => repo.listMediaReferences(publicId)),
     countAll: () => loadProjects().then((repo) => repo.countAll()),
     save: (project) => loadProjects().then((repo) => repo.save(project)),
     setPublication: (slug, publication) =>

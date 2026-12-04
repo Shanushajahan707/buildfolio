@@ -73,6 +73,13 @@ function createRepos(projects: Project[]): PublicRepositories {
     async listAll() {
       return [...store.values()];
     },
+    async listMediaReferences(publicId: string) {
+      return [...store.values()].filter((project) =>
+        project.sections.some((section) =>
+          section.images?.some((image) => image.publicId === publicId),
+        ),
+      );
+    },
     async countAll() {
       return store.size;
     },

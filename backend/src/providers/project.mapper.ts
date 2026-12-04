@@ -78,10 +78,12 @@ function toGalleryItem(item: unknown): ProjectGalleryItem | null {
     return null;
   }
   const caption = asString(record.caption);
+  const publicId = asString(record.publicId);
   return {
     url,
     alt: asString(record.alt),
     ...(caption ? { caption } : {}),
+    ...(publicId ? { publicId } : {}),
   };
 }
 

@@ -130,6 +130,12 @@ function createFakeRepositories(): PublicRepositories & {
       async listAll() {
         return [publishedProject];
       },
+      async listMediaReferences(publicId: string) {
+        const referenced = publishedProject.sections.some((section) =>
+          section.images?.some((image) => image.publicId === publicId),
+        );
+        return referenced ? [publishedProject] : [];
+      },
       async countAll() {
         return 1;
       },
