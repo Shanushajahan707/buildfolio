@@ -92,6 +92,7 @@ Planned admin groups:
 /api/admin/projects
 /api/admin/themes
 /api/admin/questions
+/api/admin/uploads      # signed Cloudinary upload signatures + media deletion
 /api/admin/diagnostics
 ```
 
@@ -180,7 +181,7 @@ Publication state is separate from development status. A project can be live in 
 - Remaining projects load through pagination/cursor endpoints.
 - Backend public responses use explicit cache headers and safe cache keys.
 - Frontend uses Next.js caching/revalidation where appropriate.
-- Media uses Cloudinary transformations/optimization.
+- Media uses Cloudinary: the admin console requests a signed-upload signature from `/api/admin/uploads/signature`, uploads the binary directly from the browser to Cloudinary, and stores `secure_url` + `public_id` on gallery items. Deletion goes through `DELETE /api/admin/uploads`, which enforces the `pu/` namespace and reference checks. Delivery URLs use `f_auto,q_auto,w_1600` transformations.
 - Three.js scenes are lazy-loaded and disabled or simplified for reduced-motion/mobile conditions.
 - API calls have timeouts, limited retries, and visible-but-subtle connection state only when needed.
 - Private/admin responses are never publicly cached.

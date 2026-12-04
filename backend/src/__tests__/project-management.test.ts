@@ -1,17 +1,17 @@
-import type { PublicRepositories } from './repositories/index.js';
+import type { PublicRepositories } from '../repositories/index.js';
 import type {
   ProjectListQuery,
   ProjectRepository,
   ProjectWrite,
-} from './repositories/project.repository.js';
-import type { Project } from './entities/project.entity.js';
+} from '../repositories/project.repository.js';
+import type { Project } from '../entities/project.entity.js';
 import {
   archiveProject,
   deleteProject,
   publishProject,
   setProjectVisibility,
   unpublishProject,
-} from './usecases/project-management.usecase.js';
+} from '../usecases/project-management.usecase.js';
 
 const now = new Date('2026-12-02T00:00:00.000Z');
 
@@ -72,6 +72,13 @@ function createRepos(projects: Project[]): PublicRepositories {
     },
     async listAll() {
       return [...store.values()];
+    },
+    async listMediaReferences(publicId: string) {
+      return [...store.values()].filter((project) =>
+        project.sections.some((section) =>
+          section.images?.some((image) => image.publicId === publicId),
+        ),
+      );
     },
     async countAll() {
       return store.size;

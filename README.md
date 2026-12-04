@@ -4,7 +4,7 @@ Project Universe is an independent platform for presenting, documenting, managin
 
 ## Current status
 
-Phases 1–9 complete. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the Phase 9 verification record.
+Phases 1–10 complete; Phase 11 (Cloudinary media uploads) implemented on `feature/phase-11-cloudinary-media`. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
 
 ## Product goals
 
@@ -19,7 +19,7 @@ Phases 1–9 complete. The platform is **deployed and verified in production**: 
 
 - Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Three.js/React Three Fiber, GSAP, Lenis, Jest, React Testing Library.
 - Backend: Node.js, Express 5, TypeScript, MongoDB (native driver), Zod validation, JWT + bcrypt auth, Jest, Supertest.
-- Media: gallery sections accept external URLs; Cloudinary upload pipeline is planned.
+- Media: Cloudinary signed direct uploads from the admin console (`pu/` namespace, JPEG/PNG/WebP/GIF/AVIF ≤5 MB); external HTTPS URLs still supported for gallery items.
 - Deployment: Vercel (frontend) + Render (backend) + MongoDB Atlas (data) — live.
 
 ## Repository boundary
@@ -165,7 +165,7 @@ Rules:
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Operations](docs/OPERATIONS.md)
-- [Cloudinary uploads plan](docs/CLOUDINARY.md)
+- [Cloudinary uploads](docs/CLOUDINARY.md)
 
 ## Security
 

@@ -1,11 +1,11 @@
 import bcrypt from 'bcrypt';
 import request from 'supertest';
-import { createApp } from './app.js';
-import type { AdminRepositories, PublicRepositories } from './repositories/index.js';
-import type { AdminUser, AuthSession } from './entities/admin.entity.js';
-import type { AdminRepository } from './repositories/admin.repository.js';
-import type { AuthSessionRepository } from './repositories/auth-session.repository.js';
-import type { Project } from './entities/project.entity.js';
+import { createApp } from '../app.js';
+import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
+import type { AdminUser, AuthSession } from '../entities/admin.entity.js';
+import type { AdminRepository } from '../repositories/admin.repository.js';
+import type { AuthSessionRepository } from '../repositories/auth-session.repository.js';
+import type { Project } from '../entities/project.entity.js';
 
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-0123456789abcdef';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-0123456789abcdef';
@@ -141,6 +141,9 @@ function createPublicRepos(): PublicRepositories {
       },
       async listAll() {
         return emptyProject;
+      },
+      async listMediaReferences() {
+        return [];
       },
       async countAll() {
         return 5;
@@ -362,6 +365,23 @@ describe('admin auth', () => {
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('FORBIDDEN_ORIGIN');
+  });
+
+  it('allows mutations from origins listed in ALLOWED_ORIGINS', async () => {
+    process.env.ALLOWED_ORIGINS = 'https://staging.example.com';
+    try {
+      const { admin } = await createAdminDeps();
+      const app = createApp(createPublicRepos(), admin);
+
+      const response = await request(app)
+        .post('/api/admin/auth/login')
+        .set('Origin', 'https://staging.example.com')
+        .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+
+      expect(response.status).toBe(200);
+    } finally {
+      delete process.env.ALLOWED_ORIGINS;
+    }
   });
 
   it('changes the password, revokes sessions, and rejects the old password', async () => {

@@ -9,6 +9,7 @@ import {
   createLazyAdminRepositories,
   createLazyPublicRepositories,
 } from './providers/index.js';
+import { getAllowedOrigins } from './config/allowed-origins.js';
 import { notFoundHandler } from './middlewares/not-found.middleware.js';
 import { securityHeaders } from './middlewares/security-headers.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
@@ -20,10 +21,6 @@ export function createApp(
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
   const app = express();
-  const frontendOrigin = (process.env.FRONTEND_URL ?? 'http://localhost:3000').replace(
-    /\/+$/,
-    '',
-  );
 
   app.disable('x-powered-by');
   // Render sits behind a single proxy hop; trust it so req.ip reflects the client
@@ -35,7 +32,7 @@ export function createApp(
   app.use(
     '/api',
     cors({
-      origin: frontendOrigin,
+      origin: getAllowedOrigins(),
       credentials: true,
     }),
   );

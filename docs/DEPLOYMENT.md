@@ -42,11 +42,12 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    | `MONGODB_URI` | Atlas connection string (step 1) |
    | `FRONTEND_URL` | `https://<your-app>.vercel.app` (exact origin — drives CORS + cookie `SameSite`) |
    | `AUTH_REFRESH_COOKIE_PATH` | `/api-proxy/admin/auth` (set automatically by `render.yaml`; required because the frontend proxies the API) |
+   | `ALLOWED_ORIGINS` | optional, comma-separated extra origins (e.g. `http://localhost:3000`) merged with `FRONTEND_URL` for CORS + admin origin checks — needed only if a locally-run frontend should talk to this deployed API |
    | `JWT_ACCESS_SECRET` | fresh random ≥32 chars (required in production — env validation enforces) |
    | `JWT_REFRESH_SECRET` | fresh random ≥32 chars (different value) |
    | `ADMIN_EMAIL` | admin login email |
    | `ADMIN_INITIAL_PASSWORD` | strong password ≥12 chars — seeds admin on first boot only; remove after first login |
-   | `CLOUDINARY_*` | optional, see step 4 |
+   | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | required for media uploads — see step 4 |
    | `NODE_VERSION` | `22` (set by `render.yaml`) |
 
 3. Deploy. Verify: `https://<api>.onrender.com/api/health` → `{"status":"ok",...}` and `/api/public/projects` returns JSON.
@@ -71,13 +72,28 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
 
 > If login fails with cookie errors, confirm `FRONTEND_URL` on Render exactly matches the Vercel origin (scheme + host, no trailing slash).
 
-## 4. Cloudinary (optional — media uploads)
+### Running the frontend locally
 
-Media upload UI is **not yet implemented**; gallery sections accept external URLs today. The full technical plan (signed direct uploads, backend authorization, transformations, deletion, validation) is in `docs/CLOUDINARY.md`. When uploads ship:
+- Default: `frontend/.env` → `NEXT_PUBLIC_API_URL=http://localhost:4000` and run the backend locally (`backend/`, needs `MONGODB_URI` etc.). Restart `next dev` after changing the value — rewrites and fetchers read it at startup.
+- Against the deployed API: set `NEXT_PUBLIC_API_URL=https://shanubuildfolio.onrender.com` **and** add `ALLOWED_ORIGINS=http://localhost:3000` on Render (env change triggers a redeploy), otherwise the browser gets CORS/403 `FORBIDDEN_ORIGIN` errors because the proxy forwards the `localhost` Origin header.
 
-1. cloudinary.com → create product environment → copy `CLOUD_NAME`, `API_KEY`, `API_SECRET`.
-2. Set the three `CLOUDINARY_*` vars on Render (schema already supports them; make them required in production at that point).
-3. Follow `docs/CLOUDINARY.md` — do **not** use an unsigned upload preset.
+## 4. Cloudinary (media uploads — Phase 11)
+
+The admin project editor uploads gallery images directly from the browser to Cloudinary using signed parameters issued by `POST /api/admin/uploads/signature`. The API secret never leaves the backend; binaries never pass through Render. Full details: `docs/CLOUDINARY.md`.
+
+Setup (one-time, manual):
+
+1. cloudinary.com → sign up → create a product environment (free tier is sufficient).
+2. Dashboard → **Settings → API Keys** (or the environment's "Access keys" card): copy `CLOUD_NAME`, `API_KEY`, `API_SECRET`.
+3. On Render → service `project-universe-api` → **Environment**: set
+   - `CLOUDINARY_CLOUD_NAME`
+   - `CLOUDINARY_API_KEY`
+   - `CLOUDINARY_API_SECRET`
+   (`render.yaml` already declares all three as `sync: false`.) Redeploy/restart to pick them up.
+4. Optional hardening in the Cloudinary dashboard: Settings → Upload → restrict allowed formats to `jpg jpeg png webp gif avif` (defense-in-depth; the signed `allowed_formats` param already enforces this per-upload).
+5. Verify: admin → project editor → gallery section → upload an image → confirm it appears in the Cloudinary Media Library under `pu/` and renders on the public page after save+publish.
+
+Until the vars are set, upload endpoints return `503 MEDIA_NOT_CONFIGURED`; external-URL galleries continue to work. Do **not** create or use an unsigned upload preset — uploads are signature-only by design.
 
 ## 5. Production verification
 

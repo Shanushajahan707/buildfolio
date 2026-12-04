@@ -63,11 +63,13 @@ export function IconButton({
   onClick,
   children,
   danger,
+  disabled,
 }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -75,7 +77,8 @@ export function IconButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`grid h-8 w-8 place-items-center rounded-full border text-xs transition-colors ${
+      disabled={disabled}
+      className={`grid h-8 w-8 place-items-center rounded-full border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         danger
           ? "border-border text-muted hover:border-red-300/60 hover:text-red-200"
           : "border-border text-muted hover:border-accent hover:text-accent"

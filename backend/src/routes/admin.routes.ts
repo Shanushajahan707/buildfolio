@@ -4,16 +4,22 @@ import { createAdminDiagnosticsController } from '../controllers/admin-diagnosti
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
 import { createAdminThemesController } from '../controllers/admin-themes.controller.js';
+import { createAdminUploadsController } from '../controllers/admin-uploads.controller.js';
 import { createRequireAdmin } from '../middlewares/auth.middleware.js';
 import { requireAllowedOrigin } from '../middlewares/origin-check.middleware.js';
 import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
+import {
+  createMediaProvider,
+  type MediaProvider,
+} from '../providers/cloudinary.provider.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
 
 export interface AdminRouteDeps {
   public: PublicRepositories;
   admin: AdminRepositories;
+  media?: MediaProvider;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -31,6 +37,8 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     public: deps.public,
     admin: deps.admin,
   });
+  const media = deps.media ?? createMediaProvider();
+  const uploads = createAdminUploadsController(deps.public, media);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -56,6 +64,14 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
 
   router.post('/auth/change-password', auth.changePassword);
   router.get('/diagnostics', diagnostics.show);
+
+  const uploadLimiter = createRateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 30,
+    keyFn: (req) => req.admin?.sub ?? req.ip ?? 'unknown',
+  });
+  router.post('/uploads/signature', uploadLimiter, uploads.signature);
+  router.delete('/uploads', uploadLimiter, uploads.remove);
 
   router.get('/projects', projects.list);
   router.post('/projects', projects.create);

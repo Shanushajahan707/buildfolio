@@ -713,3 +713,64 @@ Top diagnostics: main-thread work 12.6s / JS bootup 5.9s (Three.js + GSAP bundle
 - Cloudinary uploads deferred (`docs/CLOUDINARY.md`).
 - Performance findings above (LCP/TBT/color-contrast) — candidates for a future optimization pass.
 - Frontend deploy commit SHA not independently verifiable without Vercel access; auto-deploy from `main` inferred from route checks.
+
+### Phase 11 — Cloudinary media studio (2026-12-04)
+
+Git: `main` fast-forwarded to `9c6ddd6` (PR #5 merge — Phase 10 complete); branch `feature/phase-11-cloudinary-media` created from `main`. Working tree clean at start.
+
+#### What was built
+
+- **Backend** (`cloudinary@2.11.0` added):
+  - `providers/cloudinary.provider.ts` — `MediaProvider` abstraction over the official SDK: `api_sign_request` for signatures, `uploader.destroy` (`resource_type: 'image'`, `invalidate`) for deletion; credentials read lazily from env; `MEDIA_NOT_CONFIGURED` when `CLOUDINARY_*` absent.
+  - `POST /api/admin/uploads/signature` — admin auth + router-wide origin check + 30/hr per-admin rate limit; optional `projectSlug` → folder `pu/<slug>` (or `pu`); server timestamp + UUID public ID; signs `timestamp, folder, public_id, allowed_formats`; returns apiKey/cloudName/signature only.
+  - `DELETE /api/admin/uploads` — public ID in validated JSON body (slashes make route params awkward); regex `^pu/[A-Za-z0-9/_-]{1,190}$` + `..` rejection; `listMediaReferences` Mongo query blocks deletion on `409 MEDIA_IN_USE` when a published project or any project other than `projectSlug` references the asset; missing assets → 404; provider failures → 502.
+  - Gallery items gained optional `publicId` through entity → Zod → Mongo mapper → repository; external `https?` URLs still valid.
+- **Frontend**:
+  - `lib/media.ts` — MIME/ext whitelist (JPEG/PNG/WebP/GIF/AVIF), 5 MB cap, `f_auto,q_auto,w_1600` delivery-URL builder, XHR uploader with progress/abort.
+  - `components/admin/editor/media-gallery-editor.tsx` — drag-and-drop + picker, previews, progress bar, alt/caption, reorder, confirmed delete (calls admin API for `publicId` items), external-URL add; empty states and toasts match existing admin design.
+  - `ProjectEditorForm` — submit disabled during upload; `cleanSections` preserves `publicId`.
+- **Docs**: CLOUDINARY.md rewritten as implementation reference; ARCHITECTURE/SECURITY/PLAN/DEPLOYMENT/README updated; `backend/.env.example` already documented the `CLOUDINARY_*` placeholders.
+
+#### Verification (local)
+
+- Backend: `typecheck` ✓, `lint` ✓, `npm test` — 8 suites / **66 tests** ✓ (17 new: signature shape + secret exclusion, slug/folder rules, unconfigured 503, namespace + traversal rejection, published/other-project 409, editing-project allowance, 404/502 mapping, route-level 401/403/429).
+- Frontend: `typecheck` ✓, `lint` ✓, `npm test` — 4 suites / **17 tests** ✓ (11 new: file validation, URL transform, reorder, delete flows), `npm run build` ✓.
+- Prettier `--check` flags all backend files repo-wide (pre-existing style drift; not enforced — left unchanged to keep the diff clean).
+
+#### Live Cloudinary verification (local, 2026-12-04)
+
+Real credentials configured in `backend/.env` (`CLOUDINARY_CLOUD_NAME=vgembalk`). Verified against the running local API + live Cloudinary account:
+
+- Admin login → `POST /uploads/signature` returned a real SDK signature for folder `pu/demo-project`.
+- Direct signed upload of a test PNG to `api.cloudinary.com` succeeded → `secure_url` + `public_id` `pu/demo-project/<uuid>`.
+- `DELETE /api/admin/uploads` destroyed the asset (`{"deleted":true}`); repeat call → `404 MEDIA_NOT_FOUND` (idempotent).
+- Tampered signature rejected by Cloudinary (`Invalid Signature`) — signing is enforced, not just accepted.
+- Test asset fully removed from Cloudinary; nothing left behind.
+
+Frontend addition same session: upload preview card (object-URL thumbnail + progress bar + cancel via `AbortController`/`UploadCancelledError`) in `MediaGalleryEditor`; lint/typecheck/tests green (17 frontend tests).
+
+#### Still outstanding
+
+- Render env vars `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET` must be set manually for production (checklist in `docs/DEPLOYMENT.md` §4) — deployment not performed per phase restrictions; production upload path unverified until then.
+- 5 MB cap is client-side only; Cloudinary has no per-upload byte parameter — plan-level limits are the server-side backstop (documented in CLOUDINARY.md).
+- Deleting an uploaded asset that is still referenced by the *saved* version of the project being edited is allowed by design (the `projectSlug` exemption); the admin must save the project afterwards or the public page shows a broken image until then.
+
+### Phase 11 addendum — change-password visibility toggle (2026-12-04)
+
+- `security-client.tsx`: extracted a `PasswordField` component with a per-field show/hide toggle (`lucide-react` `Eye`/`EyeOff`, `aria-label`/`aria-pressed`, `type` switches `password`↔`text`). Applied to current/new/confirm password inputs on `/console/security`.
+- Verification: frontend `typecheck` ✓, `lint` ✓.
+- Commit: `be59e45` — `feat(admin): add show/hide toggle to change-password fields`.
+
+### Phase 11 addendum — ALLOWED_ORIGINS for local frontend → deployed API (2026-12-04)
+
+- Problem: browser → `localhost:3000/api-proxy/*` → Next rewrite forwards the `Origin: http://localhost:3000` header to the API; the backend only allowed `FRONTEND_URL`, so local frontend → Render backend failed CORS / `403 FORBIDDEN_ORIGIN`.
+- Backend: new `ALLOWED_ORIGINS` env (comma-separated) merged with `FRONTEND_URL` via `config/allowed-origins.ts`; used by both `cors()` and `requireAllowedOrigin` (host comparison preserved). Default unchanged — no security regression.
+- Frontend: `frontend/.env` `NEXT_PUBLIC_API_URL` switched to `http://localhost:4000` (local default); `.env.example` documents the Render toggle. Restart `next dev` after changing it.
+- Render: to let a local frontend use the deployed API, set `ALLOWED_ORIGINS=http://localhost:3000` in the Render dashboard (triggers redeploy) — manual step, not performed.
+- Tests: new case covers `ALLOWED_ORIGINS` acceptance; backend typecheck/lint/8 suites/67 tests green. Test suites relocated to `src/__tests__/` (import paths updated).
+
+### Phase 11 addendum — staged uploads + live verification (2026-12-04)
+
+- UX change: file pick/drop now only **stages** local previews (multi-file, object URLs); Cloudinary upload happens only on explicit "Upload to Cloudinary" per image or "Upload all". Discard never calls the API; failures stay staged for retry; form submit locked while staged/in-flight. Commit `e50e29e`.
+- Live verification against real Cloudinary account (`vgembalk`) via local backend: signature → direct upload → `pu/demo-project/` asset visible in Media Library → authenticated delete → idempotent `404`; tampered signature rejected by Cloudinary. Test asset left in library for manual inspection, then deletable via admin/API.
+- Builds: backend `tsc` ✓, frontend `next build` ✓ (18 routes).
