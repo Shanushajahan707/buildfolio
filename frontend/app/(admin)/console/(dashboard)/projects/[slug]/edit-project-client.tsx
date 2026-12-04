@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/client";
 import { ProjectAnswersEditor } from "@/components/admin/ProjectAnswersEditor";
 import { ProjectEditorForm } from "@/components/admin/ProjectEditorForm";
+import { ProjectStoryEditor } from "@/components/admin/ProjectStoryEditor";
 import { useToast } from "@/components/admin/toast";
 
 export default function EditProjectPage() {
@@ -204,6 +205,8 @@ export default function EditProjectPage() {
       ) : null}
 
       <ProjectEditorForm key={project.updatedAt} mode="edit" project={project} />
+
+      <ProjectStoryEditor key={`story-${project.updatedAt}`} project={project} />
 
       <section className="rounded-2xl border border-border bg-surface p-6">
         <h2 className="font-display text-xl text-foreground">Questions &amp; answers</h2>

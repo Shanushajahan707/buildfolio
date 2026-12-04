@@ -28,6 +28,7 @@ function buildProject(overrides: Partial<Project> = {}): Project {
     themeSlug: 'midnight-teal',
     links: [{ label: 'Live', url: 'https://example.com', kind: 'live' }],
     sections: [{ id: 's1', type: 'rich-text', body: 'Story body' }],
+    story: null,
     internalNotes: 'internal only',
     createdAt: now,
     updatedAt: now,

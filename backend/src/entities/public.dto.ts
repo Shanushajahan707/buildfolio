@@ -1,4 +1,5 @@
 import type { ProjectLink, ProjectSection, ProjectTechnology } from './project.entity.js';
+import type { ProjectStory } from './story.entity.js';
 import type { ProjectStatus, ProjectCategory } from './project.entity.js';
 import type { ThemeTokens } from './theme.entity.js';
 import type { QuestionInputType } from './question.entity.js';
@@ -28,6 +29,7 @@ export interface PublicProjectDetailDto extends PublicProjectSummaryDto {
   fullDescription: string;
   links: ProjectLink[];
   sections: ProjectSection[];
+  story: ProjectStory | null;
   answers: PublicProjectAnswerDto[];
   theme: PublicThemeDto | null;
 }

@@ -1,3 +1,5 @@
+import type { ProjectStory } from './story.entity.js';
+
 export const PROJECT_CATEGORIES = [
   'personal',
   'client',
@@ -94,6 +96,7 @@ export interface Project {
   themeSlug: string | null;
   links: ProjectLink[];
   sections: ProjectSection[];
+  story: ProjectStory | null;
   internalNotes: string | null;
   createdAt: Date;
   updatedAt: Date;

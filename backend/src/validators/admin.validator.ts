@@ -9,6 +9,12 @@ import {
   TECHNOLOGY_CATEGORIES,
 } from '../entities/project.entity.js';
 import {
+  CALLOUT_TONES,
+  MILESTONE_CATEGORIES,
+  MILESTONE_STATUSES,
+  STORY_SECTION_KEYS,
+} from '../entities/story.entity.js';
+import {
   QUESTION_INPUT_TYPES,
   QUESTION_TEMPLATE_STATUSES,
 } from '../entities/question.entity.js';
@@ -50,6 +56,182 @@ const sectionSchema = z.object({
   images: z.array(galleryItemSchema).max(50).optional(),
 });
 
+const storyDateSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/,
+    'Expected an ISO date or datetime',
+  )
+  .max(40)
+  .nullish();
+
+const storyIdSchema = z.string().trim().min(1).max(80);
+
+const milestoneSchema = z.object({
+  id: storyIdSchema,
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(10000).optional(),
+  date: storyDateSchema,
+  category: z.enum(MILESTONE_CATEGORIES),
+  status: z.enum(MILESTONE_STATUSES),
+  technologies: z.array(technologySchema).max(50).optional(),
+  images: z.array(galleryItemSchema).max(20).optional(),
+  links: z.array(linkSchema).max(20).optional(),
+});
+
+const architectureSchema = z.object({
+  overview: z.string().max(20000).optional(),
+  frontend: z.string().max(20000).optional(),
+  backend: z.string().max(20000).optional(),
+  database: z.string().max(20000).optional(),
+  authentication: z.string().max(20000).optional(),
+  apiCommunication: z.string().max(20000).optional(),
+  integrations: z.string().max(20000).optional(),
+  deployment: z.string().max(20000).optional(),
+  diagrams: z.array(galleryItemSchema).max(20).optional(),
+});
+
+const journeySchema = z.object({
+  inspiration: z.string().max(20000).optional(),
+  problem: z.string().max(20000).optional(),
+  technologyChoice: z.string().max(20000).optional(),
+  approach: z.string().max(20000).optional(),
+  challenges: z.string().max(20000).optional(),
+  solutions: z.string().max(20000).optional(),
+  learnings: z.string().max(20000).optional(),
+  improvements: z.string().max(20000).optional(),
+});
+
+const metricSchema = z.object({
+  id: storyIdSchema,
+  label: z.string().trim().min(1).max(120),
+  value: z.string().trim().min(1).max(120),
+  description: z.string().max(1000).optional(),
+});
+
+const versionSchema = z.object({
+  id: storyIdSchema,
+  version: z.string().trim().min(1).max(60),
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(20000).optional(),
+  releaseDate: storyDateSchema,
+  features: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
+  improvements: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
+  bugFixes: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
+  media: z.array(galleryItemSchema).max(20).optional(),
+});
+
+const blockBase = {
+  id: storyIdSchema,
+  title: z.string().max(200).optional(),
+};
+
+const timelineItemSchema = z.object({
+  id: storyIdSchema.optional(),
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).optional(),
+  date: storyDateSchema,
+});
+
+const architectureItemSchema = z.object({
+  id: storyIdSchema.optional(),
+  label: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).optional(),
+});
+
+const storyBlockSchema = z.discriminatedUnion('type', [
+  z.object({ ...blockBase, type: z.literal('text'), text: z.string().min(1).max(50000) }),
+  z.object({
+    ...blockBase,
+    type: z.literal('heading'),
+    text: z.string().min(1).max(300),
+    level: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  }),
+  z.object({ ...blockBase, type: z.literal('image'), image: galleryItemSchema }),
+  z.object({
+    ...blockBase,
+    type: z.literal('gallery'),
+    images: z.array(galleryItemSchema).min(1).max(30),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('video'),
+    url: z.string().url().max(2000),
+    caption: z.string().max(500).optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('code'),
+    code: z.string().min(1).max(50000),
+    language: z.string().max(60).optional(),
+    caption: z.string().max(500).optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('quote'),
+    text: z.string().min(1).max(10000),
+    author: z.string().max(200).optional(),
+    source: z.string().max(300).optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('callout'),
+    text: z.string().min(1).max(10000),
+    tone: z.enum(CALLOUT_TONES).optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('timeline'),
+    items: z.array(timelineItemSchema).min(1).max(100),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('architecture'),
+    overview: z.string().max(20000).optional(),
+    items: z.array(architectureItemSchema).max(100).optional(),
+    diagrams: z.array(galleryItemSchema).max(20).optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('feature'),
+    heading: z.string().trim().min(1).max(200),
+    description: z.string().max(10000).optional(),
+    media: galleryItemSchema.optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('comparison'),
+    columns: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1).max(120),
+          items: z.array(z.string().trim().min(1).max(500)).min(1).max(50),
+        }),
+      )
+      .min(2)
+      .max(4),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal('link'),
+    label: z.string().trim().min(1).max(200),
+    url: z.string().url().max(2000),
+    description: z.string().max(2000).optional(),
+  }),
+]);
+
+export const storySchema = z.object({
+  sectionOrder: z.array(z.enum(STORY_SECTION_KEYS)).max(6).optional(),
+  hiddenSections: z.array(z.enum(STORY_SECTION_KEYS)).max(6).optional(),
+  timeline: z.array(milestoneSchema).max(200).optional(),
+  architecture: architectureSchema.optional(),
+  journey: journeySchema.optional(),
+  metrics: z.array(metricSchema).max(100).optional(),
+  versions: z.array(versionSchema).max(200).optional(),
+  blocks: z.array(storyBlockSchema).max(200).optional(),
+});
+
 export const projectWriteSchema = z.object({
   slug: projectSlugSchema,
   title: z.string().trim().min(1).max(200),
@@ -68,6 +250,7 @@ export const projectWriteSchema = z.object({
   themeSlug: z.string().max(120).nullish(),
   links: z.array(linkSchema).max(50),
   sections: z.array(sectionSchema).max(100),
+  story: storySchema.nullish(),
   internalNotes: z.string().max(5000).nullish(),
 });
 

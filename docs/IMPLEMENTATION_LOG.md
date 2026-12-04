@@ -774,3 +774,30 @@ Frontend addition same session: upload preview card (object-URL thumbnail + prog
 - UX change: file pick/drop now only **stages** local previews (multi-file, object URLs); Cloudinary upload happens only on explicit "Upload to Cloudinary" per image or "Upload all". Discard never calls the API; failures stay staged for retry; form submit locked while staged/in-flight. Commit `e50e29e`.
 - Live verification against real Cloudinary account (`vgembalk`) via local backend: signature → direct upload → `pu/demo-project/` asset visible in Media Library → authenticated delete → idempotent `404`; tampered signature rejected by Cloudinary. Test asset left in library for manual inspection, then deletable via admin/API.
 - Builds: backend `tsc` ✓, frontend `next build` ✓ (18 routes).
+
+### Phase 12 — Advanced project storytelling engine (2026-12-04)
+
+Git: `main` fast-forwarded to `2692072` (Phase 11 merge); branch `feature/phase-12-storytelling` created from `main`. Working tree clean at start.
+
+#### What was built
+
+- **Schema (hybrid)**: new optional `story` field on project documents.
+  - Fixed: `timeline[]` milestones (title/description/date/category/status/technologies/images/links), `architecture` (8 optional areas + diagrams), `journey` (8 optional Q&A fields), `metrics[]` (free-form label/value), `versions[]` (version/title/date/changelog lists/media).
+  - Dynamic: `blocks[]` — 13 typed content blocks (text, heading, image, gallery, video, code, quote, callout, timeline, architecture, feature, comparison, link) as a discriminated union.
+  - Config: `sectionOrder[]` + `hiddenSections[]` over 6 renderable sections.
+- **Backend**: `entities/story.entity.ts`; `story` plumbed through entity → Zod (`storySchema`, per-type block validation, ISO date regex) → controller → usecase → Mongo mapper (lenient, drops empty collections) → public DTO. No new endpoints — rides existing project write/detail.
+- **Media safety**: repository `save()` now flattens every `publicId` in the document into `mediaRefs[]`; `listMediaReferences` checks it plus the legacy `sections.images.publicId` path, so Cloudinary deletes stay guarded for story media.
+- **Frontend public**: `components/projects/story/` — `ProjectStoryView` (ordered sections, hidden-section filtering, empty-section suppression, anchor nav) + `story-blocks.tsx` (all 13 block renderers: YouTube/Vimeo embeds, code blocks, callouts, mini-timelines, comparison tables). Wired into `/projects/[slug]` and the admin preview.
+- **Frontend admin**: `components/admin/ProjectStoryEditor.tsx` — section order/visibility, journey fields, milestone cards (reuses Technologies/Links/MediaGallery editors), architecture fields + diagram uploads, 13-type block editor with reorder, metrics, versions; own "Save story" PATCH with client-side cleaning and zod issue surfacing.
+
+#### Verification (local)
+
+- Backend: `tsc --noEmit` ✓, `eslint` ✓, `npm test` — 9 suites / **81 tests** ✓ (14 new in `project-story.test.ts`: schema accept/reject, mapper round-trip + legacy null, use-case save/clear, public exposure incl. draft/unlisted rejection).
+- Frontend: `tsc --noEmit` ✓, `eslint` ✓, `jest` — 4 suites / 20 tests ✓, `next build` ✓ (18 routes).
+- Backward compatibility: `story` optional everywhere; old documents map to `story: null`; main project form PATCH preserves story (merge in `updateProject`).
+
+#### Still outstanding
+
+- Story editor lives on the project edit page only (create flow redirects there after save).
+- Video blocks accept external URLs only (Cloudinary signature covers images); direct-file `<video>` and YouTube/Vimeo embeds supported.
+- `mediaRefs[]` populates on next project save; pre-existing docs rely on the legacy query path until then.

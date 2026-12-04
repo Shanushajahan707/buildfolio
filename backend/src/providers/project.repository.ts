@@ -20,6 +20,24 @@ import { toProject } from './project.mapper.js';
 
 const PUBLIC_PROJECT_FILTER = { publication: 'published', visibility: 'public' } as const;
 
+function collectPublicIds(value: unknown, into: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      collectPublicIds(entry, into);
+    }
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === 'publicId' && typeof entry === 'string' && entry.length > 0) {
+        into.add(entry);
+      } else {
+        collectPublicIds(entry, into);
+      }
+    }
+  }
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -193,7 +211,12 @@ export function createProjectRepository(db: Db): ProjectRepository {
 
     async listMediaReferences(publicId: string) {
       const docs = await projects()
-        .find({ 'sections.images.publicId': publicId })
+        .find({
+          $or: [
+            { 'sections.images.publicId': publicId },
+            { mediaRefs: publicId },
+          ],
+        })
         .project({ slug: 1, publication: 1, visibility: 1 })
         .toArray();
       return docs.map(toProject);
@@ -217,9 +240,12 @@ export function createProjectRepository(db: Db): ProjectRepository {
           ? new ObjectId(project.id)
           : new ObjectId());
       const { id: _ignoredId, ...fields } = project;
+      const mediaRefs = new Set<string>();
+      collectPublicIds(fields, mediaRefs);
       const doc = {
         _id: id,
         ...fields,
+        mediaRefs: [...mediaRefs].sort(),
         createdAt: (existing?.createdAt as Date | undefined) ?? now,
         updatedAt: now,
       };

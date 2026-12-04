@@ -61,6 +61,159 @@ export interface PublicProjectAnswer {
   value: string;
 }
 
+export type MilestoneCategory =
+  | "idea"
+  | "research"
+  | "design"
+  | "backend"
+  | "frontend"
+  | "testing"
+  | "deployment"
+  | "update"
+  | "other";
+
+export type MilestoneStatus = "completed" | "in-progress" | "planned";
+
+export type StorySectionKey =
+  | "journey"
+  | "timeline"
+  | "architecture"
+  | "blocks"
+  | "metrics"
+  | "versions";
+
+export type CalloutTone = "info" | "success" | "warning" | "danger";
+
+export type StoryBlockType =
+  | "text"
+  | "heading"
+  | "image"
+  | "gallery"
+  | "video"
+  | "code"
+  | "quote"
+  | "callout"
+  | "timeline"
+  | "architecture"
+  | "feature"
+  | "comparison"
+  | "link";
+
+export interface ProjectMilestone {
+  id: string;
+  title: string;
+  description?: string;
+  date?: string | null;
+  category: MilestoneCategory;
+  status: MilestoneStatus;
+  technologies?: ProjectTechnology[];
+  images?: ProjectGalleryItem[];
+  links?: ProjectLink[];
+}
+
+export interface ProjectArchitecture {
+  overview?: string;
+  frontend?: string;
+  backend?: string;
+  database?: string;
+  authentication?: string;
+  apiCommunication?: string;
+  integrations?: string;
+  deployment?: string;
+  diagrams?: ProjectGalleryItem[];
+}
+
+export interface ProjectJourney {
+  inspiration?: string;
+  problem?: string;
+  technologyChoice?: string;
+  approach?: string;
+  challenges?: string;
+  solutions?: string;
+  learnings?: string;
+  improvements?: string;
+}
+
+export interface ProjectMetric {
+  id: string;
+  label: string;
+  value: string;
+  description?: string;
+}
+
+export interface ProjectVersion {
+  id: string;
+  version: string;
+  title: string;
+  description?: string;
+  releaseDate?: string | null;
+  features?: string[];
+  improvements?: string[];
+  bugFixes?: string[];
+  media?: ProjectGalleryItem[];
+}
+
+export interface StoryTimelineItem {
+  id?: string;
+  title: string;
+  description?: string;
+  date?: string | null;
+}
+
+export interface StoryArchitectureItem {
+  id?: string;
+  label: string;
+  description?: string;
+}
+
+export interface StoryComparisonColumn {
+  title: string;
+  items: string[];
+}
+
+interface StoryBlockBase {
+  id: string;
+  title?: string;
+}
+
+export type StoryBlock = StoryBlockBase &
+  (
+    | { type: "text"; text: string }
+    | { type: "heading"; text: string; level?: 2 | 3 | 4 }
+    | { type: "image"; image: ProjectGalleryItem }
+    | { type: "gallery"; images: ProjectGalleryItem[] }
+    | { type: "video"; url: string; caption?: string }
+    | { type: "code"; code: string; language?: string; caption?: string }
+    | { type: "quote"; text: string; author?: string; source?: string }
+    | { type: "callout"; text: string; tone?: CalloutTone }
+    | { type: "timeline"; items: StoryTimelineItem[] }
+    | {
+        type: "architecture";
+        overview?: string;
+        items?: StoryArchitectureItem[];
+        diagrams?: ProjectGalleryItem[];
+      }
+    | {
+        type: "feature";
+        heading: string;
+        description?: string;
+        media?: ProjectGalleryItem;
+      }
+    | { type: "comparison"; columns: StoryComparisonColumn[] }
+    | { type: "link"; label: string; url: string; description?: string }
+  );
+
+export interface ProjectStory {
+  sectionOrder?: StorySectionKey[];
+  hiddenSections?: StorySectionKey[];
+  timeline?: ProjectMilestone[];
+  architecture?: ProjectArchitecture;
+  journey?: ProjectJourney;
+  metrics?: ProjectMetric[];
+  versions?: ProjectVersion[];
+  blocks?: StoryBlock[];
+}
+
 export interface PublicThemeColors {
   background: string;
   surface: string;
@@ -116,6 +269,7 @@ export interface PublicProject extends PublicProjectSummary {
   fullDescription: string;
   links: ProjectLink[];
   sections: ProjectSection[];
+  story?: ProjectStory | null;
   answers: PublicProjectAnswer[];
   theme: PublicTheme | null;
 }
