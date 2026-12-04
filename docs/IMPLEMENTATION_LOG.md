@@ -760,3 +760,11 @@ Frontend addition same session: upload preview card (object-URL thumbnail + prog
 - `security-client.tsx`: extracted a `PasswordField` component with a per-field show/hide toggle (`lucide-react` `Eye`/`EyeOff`, `aria-label`/`aria-pressed`, `type` switches `password`↔`text`). Applied to current/new/confirm password inputs on `/console/security`.
 - Verification: frontend `typecheck` ✓, `lint` ✓.
 - Commit: `be59e45` — `feat(admin): add show/hide toggle to change-password fields`.
+
+### Phase 11 addendum — ALLOWED_ORIGINS for local frontend → deployed API (2026-12-04)
+
+- Problem: browser → `localhost:3000/api-proxy/*` → Next rewrite forwards the `Origin: http://localhost:3000` header to the API; the backend only allowed `FRONTEND_URL`, so local frontend → Render backend failed CORS / `403 FORBIDDEN_ORIGIN`.
+- Backend: new `ALLOWED_ORIGINS` env (comma-separated) merged with `FRONTEND_URL` via `config/allowed-origins.ts`; used by both `cors()` and `requireAllowedOrigin` (host comparison preserved). Default unchanged — no security regression.
+- Frontend: `frontend/.env` `NEXT_PUBLIC_API_URL` switched to `http://localhost:4000` (local default); `.env.example` documents the Render toggle. Restart `next dev` after changing it.
+- Render: to let a local frontend use the deployed API, set `ALLOWED_ORIGINS=http://localhost:3000` in the Render dashboard (triggers redeploy) — manual step, not performed.
+- Tests: new case covers `ALLOWED_ORIGINS` acceptance; backend typecheck/lint/8 suites/67 tests green. Test suites relocated to `src/__tests__/` (import paths updated).

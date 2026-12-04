@@ -42,6 +42,7 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    | `MONGODB_URI` | Atlas connection string (step 1) |
    | `FRONTEND_URL` | `https://<your-app>.vercel.app` (exact origin — drives CORS + cookie `SameSite`) |
    | `AUTH_REFRESH_COOKIE_PATH` | `/api-proxy/admin/auth` (set automatically by `render.yaml`; required because the frontend proxies the API) |
+   | `ALLOWED_ORIGINS` | optional, comma-separated extra origins (e.g. `http://localhost:3000`) merged with `FRONTEND_URL` for CORS + admin origin checks — needed only if a locally-run frontend should talk to this deployed API |
    | `JWT_ACCESS_SECRET` | fresh random ≥32 chars (required in production — env validation enforces) |
    | `JWT_REFRESH_SECRET` | fresh random ≥32 chars (different value) |
    | `ADMIN_EMAIL` | admin login email |
@@ -70,6 +71,11 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
    - `/console/login` signs in (cookies are first-party via `/api-proxy`; `SameSite=Lax; Secure` set in prod — admin traffic is same-origin through the proxy, so `Lax` suffices and adds CSRF defense-in-depth)
 
 > If login fails with cookie errors, confirm `FRONTEND_URL` on Render exactly matches the Vercel origin (scheme + host, no trailing slash).
+
+### Running the frontend locally
+
+- Default: `frontend/.env` → `NEXT_PUBLIC_API_URL=http://localhost:4000` and run the backend locally (`backend/`, needs `MONGODB_URI` etc.). Restart `next dev` after changing the value — rewrites and fetchers read it at startup.
+- Against the deployed API: set `NEXT_PUBLIC_API_URL=https://shanubuildfolio.onrender.com` **and** add `ALLOWED_ORIGINS=http://localhost:3000` on Render (env change triggers a redeploy), otherwise the browser gets CORS/403 `FORBIDDEN_ORIGIN` errors because the proxy forwards the `localhost` Origin header.
 
 ## 4. Cloudinary (media uploads — Phase 11)
 
