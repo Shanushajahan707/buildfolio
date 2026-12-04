@@ -104,6 +104,26 @@ export async function logout(deps: AuthDeps, refreshToken: string): Promise<void
   }
 }
 
+export async function changePassword(
+  deps: AuthDeps,
+  adminId: string,
+  input: { currentPassword: string; newPassword: string },
+): Promise<void> {
+  const admin = await deps.admins.findById(adminId);
+  if (!admin) {
+    throw new AppError(401, 'Authentication required', 'AUTH_REQUIRED');
+  }
+
+  const matches = await bcrypt.compare(input.currentPassword, admin.passwordHash);
+  if (!matches) {
+    throw new AppError(401, 'Current password is incorrect', 'INVALID_CREDENTIALS');
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS);
+  await deps.admins.updatePasswordHash(admin.id, passwordHash);
+  await deps.sessions.revokeAllForAdmin(admin.id);
+}
+
 export async function getAdminProfile(
   deps: AuthDeps,
   adminId: string,

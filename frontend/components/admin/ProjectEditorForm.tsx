@@ -23,6 +23,7 @@ import {
   updateProject,
 } from "@/lib/admin/client";
 import { CheckboxField, Field, SelectInput, TextArea, TextInput } from "./editor/fields";
+import { useToast } from "./toast";
 import {
   LinksEditor,
   SectionsEditor,
@@ -160,6 +161,7 @@ export function ProjectEditorForm({
   project?: AdminProject;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [form, setForm] = useState<FormState>(() => initialState(project));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -205,29 +207,34 @@ export function ProjectEditorForm({
     try {
       if (mode === "create") {
         const created = await createProject(toPayload(form, true) as AdminProjectWrite);
+        toast.success("Project created");
         router.push(`/console/projects/${created.slug}`);
         return;
       }
       if (!project) return;
       await updateProject(project.slug, toPayload(form, false));
+      toast.success("Changes saved");
       setDirty(false);
       setSavedAt(new Date().toLocaleTimeString());
     } catch (err) {
-      if (err instanceof ApiError) {
-        const details = err.details as
-          | { issues?: { path: string | (string | number)[]; message: string }[] }
-          | undefined;
-        const issueText = details?.issues
-          ?.slice(0, 3)
-          .map(
-            (issue) =>
-              `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
-          )
-          .join("; ");
-        setError(issueText ? `${err.message} (${issueText})` : err.message);
-      } else {
-        setError("Failed to save the project.");
-      }
+      const message =
+        err instanceof ApiError
+          ? (() => {
+              const details = err.details as
+                | { issues?: { path: string | (string | number)[]; message: string }[] }
+                | undefined;
+              const issueText = details?.issues
+                ?.slice(0, 3)
+                .map(
+                  (issue) =>
+                    `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
+                )
+                .join("; ");
+              return issueText ? `${err.message} (${issueText})` : err.message;
+            })()
+          : "Failed to save the project.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }

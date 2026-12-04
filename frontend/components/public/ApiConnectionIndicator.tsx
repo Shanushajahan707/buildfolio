@@ -1,21 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type ConnectionState = "connecting" | "connected" | "unavailable" | "retrying";
+type ConnectionState = "connecting" | "connected" | "retrying" | "unavailable";
+
+const API_UNAVAILABLE_DELAY_MS = 2 * 60 * 1000;
+const HEALTH_RETRY_INTERVAL_MS = 10 * 1000;
 
 const labels: Record<ConnectionState, string> = {
   connecting: "Checking API",
   connected: "API connected",
+  retrying: "Reconnecting API",
   unavailable: "API unavailable",
-  retrying: "Retrying API",
 };
 
 const dotClasses: Record<ConnectionState, string> = {
   connecting: "bg-amber-300",
   connected: "bg-accent",
-  unavailable: "bg-rose-300",
   retrying: "bg-amber-300",
+  unavailable: "bg-rose-300",
 };
 
 async function fetchHealth(): Promise<boolean> {
@@ -37,53 +40,121 @@ async function fetchHealth(): Promise<boolean> {
 
 export function ApiConnectionIndicator() {
   const [state, setState] = useState<ConnectionState>("connecting");
+  const disconnectedSinceRef = useRef<number | null>(null);
+  const unavailableTimerRef = useRef<number | null>(null);
+  const checkingRef = useRef(false);
+  const mountedRef = useRef(false);
 
-  const check = useCallback(async (showRetrying = false) => {
-    if (showRetrying) {
-      setState("retrying");
+  const markDisconnected = useCallback(() => {
+    const now = Date.now();
+    if (disconnectedSinceRef.current === null) {
+      disconnectedSinceRef.current = now;
     }
 
-    const healthy = await fetchHealth();
-    setState(healthy ? "connected" : "unavailable");
+    const elapsed = now - disconnectedSinceRef.current;
+    if (elapsed >= API_UNAVAILABLE_DELAY_MS) {
+      if (unavailableTimerRef.current !== null) {
+        window.clearTimeout(unavailableTimerRef.current);
+        unavailableTimerRef.current = null;
+      }
+      setState("unavailable");
+      return;
+    }
+
+    setState("retrying");
+
+    if (unavailableTimerRef.current === null) {
+      unavailableTimerRef.current = window.setTimeout(() => {
+        unavailableTimerRef.current = null;
+        if (
+          mountedRef.current &&
+          disconnectedSinceRef.current !== null &&
+          Date.now() - disconnectedSinceRef.current >= API_UNAVAILABLE_DELAY_MS
+        ) {
+          setState("unavailable");
+        }
+      }, API_UNAVAILABLE_DELAY_MS - elapsed);
+    }
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  const check = useCallback(async () => {
+    if (checkingRef.current) {
+      return;
+    }
 
-    const run = async () => {
+    checkingRef.current = true;
+
+    try {
       const healthy = await fetchHealth();
-      if (active) {
-        setState(healthy ? "connected" : "unavailable");
+      if (!mountedRef.current) {
+        return;
       }
-    };
 
-    void run();
+      if (healthy) {
+        disconnectedSinceRef.current = null;
+        if (unavailableTimerRef.current !== null) {
+          window.clearTimeout(unavailableTimerRef.current);
+          unavailableTimerRef.current = null;
+        }
+        setState("connected");
+        return;
+      }
 
-    const handleOnline = () => void run();
-    const handleOffline = () => setState("unavailable");
+      markDisconnected();
+    } finally {
+      checkingRef.current = false;
+    }
+  }, [markDisconnected]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    void check();
+
+    const handleOnline = () => void check();
+    const handleOffline = () => markDisconnected();
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
-      active = false;
+      mountedRef.current = false;
+      if (unavailableTimerRef.current !== null) {
+        window.clearTimeout(unavailableTimerRef.current);
+        unavailableTimerRef.current = null;
+      }
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, []);
+  }, [check, markDisconnected]);
+
+  useEffect(() => {
+    if (state !== "retrying" && state !== "unavailable") {
+      return;
+    }
+
+    const interval = window.setInterval(() => void check(), HEALTH_RETRY_INTERVAL_MS);
+    return () => window.clearInterval(interval);
+  }, [check, state]);
 
   return (
     <div className="flex items-center gap-3" role="status" aria-live="polite">
       <span className={`h-2 w-2 rounded-full ${dotClasses[state]}`} />
       <span>{labels[state]}</span>
       {state === "unavailable" ? (
-        <button
-          type="button"
-          className="rounded-full border border-border px-3 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
-          onClick={() => void check(true)}
-        >
-          Retry
-        </button>
+        <>
+          <span className="text-rose-300">Still unable to reach the API.</span>
+          <button
+            type="button"
+            className="rounded-full border border-border px-3 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+            onClick={() => {
+              setState("retrying");
+              void check();
+            }}
+          >
+            Retry
+          </button>
+        </>
       ) : null}
     </div>
   );

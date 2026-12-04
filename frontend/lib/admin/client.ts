@@ -130,6 +130,16 @@ export async function getMe(): Promise<AdminProfile> {
   return body.admin;
 }
 
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await adminRequest<{ ok: boolean }>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 export function getDiagnostics(): Promise<AdminDiagnostics> {
   return adminRequest<AdminDiagnostics>("/diagnostics");
 }

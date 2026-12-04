@@ -96,7 +96,7 @@ Tasks:
 - [x] Implement featured/latest/category/technology endpoints.
 - [x] Implement active theme and public theme endpoints.
 - [x] Implement custom question templates and project answers.
-- [~] Add unit, integration, validation, and security tests. (unit/validation done; real-MongoDB integration pending Atlas credentials)
+- [x] Add unit, integration, validation, and security tests. (unit/validation suites pass; live Atlas integration verified manually during Phase 4/6 smoke tests — see `IMPLEMENTATION_LOG.md`)
 
 Dependencies:
 
@@ -116,14 +116,14 @@ Goal: create the private admin control room and secure authentication.
 
 Tasks:
 
-- [ ] Implement secure initial administrator setup/seed flow.
-- [ ] Implement Argon2id or bcrypt password hashing.
-- [ ] Implement login, logout, session validation, and session invalidation.
-- [ ] Use secure HTTP-only cookies with appropriate SameSite and production Secure settings.
-- [ ] Implement login rate limiting and CSRF protections where applicable.
-- [ ] Implement admin authorization middleware for all protected routes.
-- [ ] Build private admin dashboard shell at a non-obvious route.
-- [ ] Implement dashboard metrics and diagnostics.
+- [x] Implement secure initial administrator setup/seed flow.
+- [x] Implement Argon2id or bcrypt password hashing. (bcrypt, cost 12)
+- [x] Implement login, logout, session validation, and session invalidation.
+- [x] Use secure HTTP-only cookies with appropriate SameSite and production Secure settings.
+- [x] Implement login rate limiting and CSRF protections where applicable.
+- [x] Implement admin authorization middleware for all protected routes.
+- [x] Build private admin dashboard shell at a non-obvious route. (`/console`)
+- [x] Implement dashboard metrics and diagnostics.
 
 Dependencies:
 
@@ -238,19 +238,20 @@ Acceptance criteria:
 - Public and admin flows have executed tests, not just written tests.
 - Documentation matches the implemented system.
 
-## Phase 9 — Deployment
+## Phase 9 — Deployment & production readiness
 
-Goal: deploy frontend, backend, database, and media services independently.
+Goal: deploy frontend, backend, database, and media services independently, then verify the production system end to end.
 
 Tasks:
 
-- [x] Configure Vercel frontend deployment. (Auto-detected Next.js; env var + steps in `docs/DEPLOYMENT.md`.)
-- [x] Configure Render backend deployment. (`backend/render.yaml` blueprint committed.)
-- [ ] Configure MongoDB Atlas network/database access. (Requires Atlas dashboard access — see `docs/DEPLOYMENT.md` §1.)
-- [ ] Configure Cloudinary media credentials. (Optional — no upload UI yet; vars already supported.)
-- [ ] Configure production environment variables. (Templates in `docs/DEPLOYMENT.md` §2–3; values need fresh secrets.)
-- [ ] Verify authentication, public APIs, caching, SEO, and error handling in production.
-- [x] Document deployment and rollback procedures. (`docs/DEPLOYMENT.md`)
+- [x] Configure Vercel frontend deployment. (Live at `https://shanubuildfolio.vercel.app`; env var + steps in `docs/DEPLOYMENT.md`.)
+- [x] Configure Render backend deployment. (Live at `https://shanubuildfolio.onrender.com`; `backend/render.yaml` blueprint committed.)
+- [x] Configure MongoDB Atlas network/database access. (Live cluster connected; dedicated-user/IP-hardening checklist in `docs/DEPLOYMENT.md` §1.)
+- [ ] Configure Cloudinary media credentials. (Optional/deferred — no upload UI; gallery uses external URLs. Vars already supported.)
+- [x] Configure production environment variables. (Set on Vercel/Render; fresh-secret rotation still recommended — see `docs/DEPLOYMENT.md` §0.)
+- [x] Verify authentication, public APIs, caching, SEO, and error handling in production. (Executed 2026-12-03 — see `IMPLEMENTATION_LOG.md` Phase 9 entry; refresh-cookie path bug found and fixed.)
+- [x] Document deployment and rollback procedures. (`docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`)
+- [x] Reconcile documentation with verified implementation. (Phase 4 status corrected; README/AUDIT/SECURITY updated.)
 
 Dependencies:
 

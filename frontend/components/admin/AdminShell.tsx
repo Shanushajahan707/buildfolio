@@ -61,6 +61,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
               >
                 Themes
               </Link>
+              <Link
+                href="/console/security"
+                aria-current={pathname.startsWith("/console/security") ? "page" : undefined}
+                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
+              >
+                Security
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-4">

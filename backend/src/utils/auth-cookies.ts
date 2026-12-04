@@ -7,6 +7,10 @@ function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
 }
 
+function refreshCookiePath(): string {
+  return process.env.AUTH_REFRESH_COOKIE_PATH ?? '/api/admin/auth';
+}
+
 function baseCookieOptions() {
   return {
     httpOnly: true,
@@ -23,12 +27,15 @@ export function setAuthCookies(res: Response, tokens: AuthTokenPair): void {
   });
   res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
     ...baseCookieOptions(),
-    path: '/api/admin/auth',
+    path: refreshCookiePath(),
     maxAge: REFRESH_TOKEN_TTL_MS,
   });
 }
 
 export function clearAuthCookies(res: Response): void {
   res.clearCookie(ACCESS_COOKIE, { ...baseCookieOptions(), path: '/' });
-  res.clearCookie(REFRESH_COOKIE, { ...baseCookieOptions(), path: '/api/admin/auth' });
+  res.clearCookie(REFRESH_COOKIE, {
+    ...baseCookieOptions(),
+    path: refreshCookiePath(),
+  });
 }

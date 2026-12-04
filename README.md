@@ -4,7 +4,7 @@ Project Universe is an independent platform for presenting, documenting, managin
 
 ## Current status
 
-Phase 1 — project foundation is implemented. The repository now contains a runnable Next.js frontend foundation and an Express TypeScript backend foundation with environment validation, health endpoint, linting, formatting, typechecking, and baseline tests.
+Phases 1–9 complete. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the Phase 9 verification record.
 
 ## Product goals
 
@@ -17,10 +17,10 @@ Phase 1 — project foundation is implemented. The repository now contains a run
 
 ## Technology stack
 
-- Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, ESLint, Jest, React Testing Library.
-- Backend: Node.js, Express 5, TypeScript, MongoDB (native driver), Zod environment validation, Jest, Supertest.
-- Planned additions: Three.js, React Three Fiber, GSAP, Lenis, Lucide icons, JWT/session auth, Cloudinary.
-- Deployment target: Vercel for frontend, Render for backend, MongoDB Atlas for data, Cloudinary for media.
+- Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Three.js/React Three Fiber, GSAP, Lenis, Jest, React Testing Library.
+- Backend: Node.js, Express 5, TypeScript, MongoDB (native driver), Zod validation, JWT + bcrypt auth, Jest, Supertest.
+- Media: gallery sections accept external URLs; Cloudinary upload pipeline is planned.
+- Deployment: Vercel (frontend) + Render (backend) + MongoDB Atlas (data) — live.
 
 ## Repository boundary
 
@@ -88,7 +88,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/project-universe
 FRONTEND_URL=http://localhost:3000
 ```
 
-`MONGODB_URI` is required for environment validation. MongoDB connectivity is implemented in a later phase; the current backend validates configuration and serves the health endpoint.
+`MONGODB_URI` is required — the backend connects lazily on first database use, creates indexes at boot, and seeds the initial admin from `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` when no admin exists. For local development without Atlas, any reachable MongoDB URI works.
 
 Backend commands:
 
@@ -127,10 +127,11 @@ cp .env.example .env
 npm install
 ```
 
-`frontend/.env` is optional for the foundation. When backend integration begins, set:
+`frontend/.env` is optional for local development (the committed `.env.example` already points at the production API). When running against a local backend, set:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
 Frontend commands:
@@ -160,7 +161,11 @@ Rules:
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Implementation log](docs/IMPLEMENTATION_LOG.md)
+- [Audit](docs/AUDIT.md)
+- [Security](docs/SECURITY.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Operations](docs/OPERATIONS.md)
 
 ## Security
 
-Security controls are part of the implementation, not a final retrofit. Planned controls include secure HTTP-only cookies, Argon2id or bcrypt password hashing, login rate limiting, CSRF protections where applicable, strict server-side validation, public/private project separation, safe content rendering, and least-privilege service credentials. See future `docs/SECURITY.md` for the maintained security architecture and known limitations.
+Implemented controls: bcrypt password hashing, JWT access tokens + rotating refresh tokens in HTTP-only cookies (`Secure` + `SameSite=None` in production), server-side session revocation, login rate limiting, allowed-origin checks on all admin mutations, strict Zod validation, public/private project separation with explicit DTOs, safe structured content rendering (no arbitrary HTML), security headers, and validated environment configuration. See `docs/SECURITY.md` for the full review and accepted risks.

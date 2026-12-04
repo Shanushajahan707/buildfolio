@@ -37,4 +37,19 @@ describe('loadEnv', () => {
       }),
     ).toThrow('FRONTEND_URL');
   });
+
+  it('requires JWT secrets in production', () => {
+    expect(() =>
+      loadEnv({ ...validEnv, NODE_ENV: 'production' }),
+    ).toThrow('JWT_ACCESS_SECRET');
+
+    expect(() =>
+      loadEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'a'.repeat(32),
+        JWT_REFRESH_SECRET: 'b'.repeat(32),
+      }),
+    ).not.toThrow();
+  });
 });

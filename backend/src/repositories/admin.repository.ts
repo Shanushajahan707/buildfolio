@@ -6,4 +6,5 @@ export interface AdminRepository {
   count(): Promise<number>;
   create(user: AdminUserWrite): Promise<AdminUser>;
   touchLastLogin(id: string): Promise<void>;
+  updatePasswordHash(id: string, passwordHash: string): Promise<void>;
 }

@@ -69,6 +69,7 @@ async function createAdminDeps() {
         const user = adminUsers.find((entry) => entry.id === id);
         if (user) user.lastLoginAt = new Date();
       },
+      async updatePasswordHash() {},
     },
     sessions: {
       async create(session) {
@@ -162,12 +163,16 @@ function createThemesRepo(): ThemeRepository {
           if (theme.id !== existing.id) theme.isActive = false;
         }
       }
+      const hasContentUpdate =
+        patch.name !== undefined ||
+        patch.description !== undefined ||
+        patch.tokens !== undefined;
       const updated: Theme = {
         ...existing,
         ...Object.fromEntries(
           Object.entries(patch).filter(([, value]) => value !== undefined),
         ),
-        version: existing.version + 1,
+        version: hasContentUpdate ? existing.version + 1 : existing.version,
         updatedAt: new Date(),
       };
       themes.set(slug, updated);
@@ -379,6 +384,7 @@ describe('admin themes', () => {
     expect(updated.body.name).toBe('Midnight Pro');
     expect(updated.body.description).toBeNull();
     expect(updated.body.status).toBe('draft');
+    expect(updated.body.version).toBe(2);
   });
 
   it('publishes, activates, and sets default with singleton flags', async () => {
@@ -394,16 +400,19 @@ describe('admin themes', () => {
     expect(published.status).toBe(200);
     expect(published.body.status).toBe('published');
     expect(published.body.publishedAt).toBeTruthy();
+    expect(published.body.version).toBe(1);
 
     const activated = await request(app)
       .post('/api/admin/themes/midnight/activate')
       .set('Cookie', accessCookie);
     expect(activated.body.isActive).toBe(true);
+    expect(activated.body.version).toBe(1);
 
     const defaulted = await request(app)
       .post('/api/admin/themes/midnight/default')
       .set('Cookie', accessCookie);
     expect(defaulted.body.isDefault).toBe(true);
+    expect(defaulted.body.version).toBe(1);
 
     await request(app)
       .post('/api/admin/themes')
@@ -426,6 +435,7 @@ describe('admin themes', () => {
     const dawn = list.body.items.find((t: Theme) => t.slug === 'dawn');
     expect(midnight.isActive).toBe(false);
     expect(midnight.isDefault).toBe(false);
+    expect(midnight.version).toBe(1);
     expect(dawn.isActive).toBe(true);
     expect(dawn.isDefault).toBe(true);
   });

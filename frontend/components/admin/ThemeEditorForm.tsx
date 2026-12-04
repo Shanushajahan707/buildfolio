@@ -12,6 +12,7 @@ import type {
 } from "@/types/admin";
 import { ApiError, createTheme, updateTheme } from "@/lib/admin/client";
 import { CheckboxField, Field, TextArea, TextInput } from "./editor/fields";
+import { useToast } from "./toast";
 
 const DEFAULT_COLORS: AdminThemeColors = {
   background: "#0b0f0e",
@@ -174,6 +175,7 @@ export function ThemeEditorForm({
   theme?: AdminTheme;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [form, setForm] = useState<FormState>(() => initialState(theme));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -211,6 +213,7 @@ export function ThemeEditorForm({
     try {
       if (mode === "create") {
         const created = await createTheme(toPayload(form) as AdminThemeWrite);
+        toast.success("Theme created");
         router.push(`/console/themes/${created.slug}`);
         return;
       }
@@ -218,23 +221,27 @@ export function ThemeEditorForm({
       const { slug: _slug, ...patch } = toPayload(form) as AdminThemeWrite;
       void _slug;
       await updateTheme(theme.slug, patch as AdminThemePatch);
+      toast.success("Theme saved");
       setDirty(false);
       setSavedAt(new Date().toLocaleTimeString());
     } catch (err) {
-      if (err instanceof ApiError) {
-        const details = err.details as
-          | { issues?: { path: string | (string | number)[]; message: string }[] }
-          | undefined;
-        const issueText = details?.issues
-          ?.map(
-            (issue) =>
-              `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
-          )
-          .join("; ");
-        setError(issueText ? `${err.message} — ${issueText}` : err.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      const message =
+        err instanceof ApiError
+          ? (() => {
+              const details = err.details as
+                | { issues?: { path: string | (string | number)[]; message: string }[] }
+                | undefined;
+              const issueText = details?.issues
+                ?.map(
+                  (issue) =>
+                    `${Array.isArray(issue.path) ? issue.path.join(".") : issue.path}: ${issue.message}`,
+                )
+                .join("; ");
+              return issueText ? `${err.message} — ${issueText}` : err.message;
+            })()
+          : "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }

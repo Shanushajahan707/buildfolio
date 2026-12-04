@@ -481,3 +481,116 @@ In progress — all repository-side artifacts complete; live deployment pending 
 ### Relevant commits
 
 - `a80504a` — `chore(deploy): prepare phase 9 deployment artifacts`
+
+## Phase 9 — Production readiness verification
+
+### Date
+
+2026-12-03
+
+### Status
+
+Complete for verification and repository-side fixes. Live deployment already existed and was verified end to end; remaining items require user account actions (secret rotation, Atlas hardening).
+
+### Deployment state discovered
+
+- Frontend live on Vercel: `https://shanubuildfolio.vercel.app` (root directory `frontend`, `NEXT_PUBLIC_API_URL` → Render).
+- Backend live on Render: `https://shanubuildfolio.onrender.com` (`/api/health` → 200, CORS origin = Vercel domain, security/cache headers confirmed).
+- MongoDB Atlas cluster live; diagnostics report `database: connected`, `environment: production`.
+- Admin UI calls the API through the Next.js `/api-proxy/*` rewrite so auth cookies are first-party.
+
+### Actions performed
+
+- Reconciled all docs against the actual codebase: Phase 4 was fully implemented (plan checkboxes were stale), README still claimed "Phase 1" status.
+- **Bug found and fixed:** the refresh cookie was scoped to `Path=/api/admin/auth`, but all browser admin traffic flows through `/api-proxy/admin/*`, so browsers never sent `pu_rt` — sessions silently expired after the 15-minute access token. `AUTH_REFRESH_COOKIE_PATH` env var added (default `/api/admin/auth`); `render.yaml` sets `/api-proxy/admin/auth`; local `backend/.env` updated for dev parity. Verified live: proxied refresh returned 401 before the fix.
+- Extended `requireAllowedOrigin` to auth endpoints (login/refresh/logout) — previously only protected routes were origin-checked; cross-site POSTs could rotate sessions or attempt login CSRF.
+- `loadEnv` now requires `JWT_ACCESS_SECRET`/`JWT_REFRESH_SECRET` (≥32 chars) when `NODE_ENV=production`; new env test added.
+- `render.yaml`: `plan: free` (matches docs' $0 tier; comment corrected), `NODE_VERSION=22`, `AUTH_REFRESH_COOKIE_PATH` documented; backend `engines.node >=20`.
+- Added `frontend/app/sitemap.ts` (static routes + published project slugs, 5m revalidate, graceful fallback) and `frontend/app/robots.ts` (disallow `/console`, reference sitemap); `NEXT_PUBLIC_SITE_URL` documented.
+- `docs/OPERATIONS.md` created (diagnostics, monitoring, cold start, rollback, secret rotation).
+
+### Verification executed (live production)
+
+Public:
+
+- `GET /` , `/projects`, `/projects/phase9-verify` on Vercel → 200; project title and story-section body present in HTML.
+- Public API: project list/detail/featured/themes-activate/categories/technologies → 200 with correct DTOs; security headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) and `Cache-Control: public, max-age=30, stale-while-revalidate=120` on GETs; `no-store` on `/api/admin`.
+- Unauthenticated `/api/admin/diagnostics` → 401; bad login → 401 `INVALID_CREDENTIALS`.
+
+Admin (via Vercel proxy, real session):
+
+- Login → httpOnly `pu_at`/`pu_rt` cookies; `/auth/me` → 200; `/diagnostics` → ok/connected with metrics.
+- Created draft project `phase9-verify` → public detail 404 (draft invisible).
+- PATCH title → 200; created `phase9-check` question template + project answer.
+- Publish → public API 200 with sections/answers/theme; Vercel page rendered title + section body.
+- Visibility `private` while published → public 404; restored `public` → 200.
+- Unpublish → public 404.
+- Theme lifecycle: created `phase9-theme` → publish → activate (`/api/public/themes/active` switched) → re-activated `foundry` → deleted test theme (204).
+- Logout → refresh token revoked server-side (direct-backend refresh → 401).
+- Cleanup: test project, answer, and question template all deleted; active theme restored to `foundry`. No test residue remains.
+
+### Tests executed
+
+- Backend: `npm run typecheck`, `npm run lint`, `npm test` — 7 suites / 46 tests pass.
+- Frontend: `npm run typecheck`, `npm run lint`, `npm test` — 2 suites / 4 tests pass; `npm run build` — all routes compile, `/robots.txt` and `/sitemap.xml` generated.
+
+### Issues discovered
+
+- Refresh-cookie path bug (above) — **fixed in code; requires backend redeploy + `AUTH_REFRESH_COOKIE_PATH` env to take effect in production.**
+- Render free-tier cold starts observed (~25s login during verification); frontend timeouts/retries absorb this.
+- Cursor pagination still unexercised at scale (>24 published projects needed).
+- `plan: starter` in the original render.yaml contradicted the documented $0 free tier — corrected to `free`.
+
+### Pending work (requires user action)
+
+- Redeploy backend so the cookie-path fix and origin-check hardening go live; confirm `AUTH_REFRESH_COOKIE_PATH=/api-proxy/admin/auth` is set on Render.
+- Rotate Atlas DB password, JWT secrets, and admin password (all were used during development).
+- Atlas hardening: dedicated least-privilege DB user, review `0.0.0.0/0` network access.
+- Optional: upgrade Render plan off free tier to avoid cold starts; implement Cloudinary uploads.
+
+### Relevant commits
+
+- `a217406` — `fix(deploy): correct refresh-cookie path for proxied admin API`
+- `1e62fd2` — `feat(seo): add sitemap and robots routes for production`
+
+### Phase 9 addendum — admin change-password (2026-12-03)
+
+- Added `POST /api/admin/auth/change-password` (auth + origin-checked): verifies current password, bcrypt re-hash (cost 12), updates `admin_users.passwordHash`, revokes all sessions. Validator requires new password ≥12 chars.
+- Admin repository gained `updatePasswordHash`; lazy provider + all test fakes updated; 3 new auth tests (success+revocation, wrong current password, unauthenticated) — 49 backend tests pass.
+- Console dashboard gained a **Security** section (current/new/confirm password form); on success all sessions are revoked so the admin signs in again.
+- Frontend typecheck/lint/4 tests/build pass.
+- Note: `next build` prerender of `/projects/[slug]` can time out when the Render free-tier API is asleep (cold start); warm the API (`/api/health`) before building, or expect a retry.
+- Commit: `8ea26e1`.
+
+### Phase 9 addendum — admin toast notifications (2026-12-03)
+
+- Added `frontend/components/admin/toast.tsx`: lightweight `ToastProvider` + `useToast` (success/error/info, auto-dismiss, fixed bottom-right stack), mounted in `(admin)/layout.tsx` so every console page is covered.
+- Wired success/error toasts into all admin action handlers: dashboard (project publish/visibility/delete, password change), project edit page and `ProjectEditorForm` (save/publish/unpublish/preview flows), `questions-client` (create/update/delete), `themes-client` and `edit-theme-client` (publish/activate/default/unpublish/archive/delete/duplicate), `ThemeEditorForm` (create/update submit), `ProjectAnswersEditor` (save).
+- Inline error text is retained alongside toasts — toasts are additive feedback, not a replacement.
+- Frontend typecheck/lint/4 tests/production build all pass.
+- Commit: `912e3b8`.
+
+### Phase 9 addendum — delayed public API unavailable state (2026-12-04)
+
+- Updated `ApiConnectionIndicator` so early health-check failures show a quiet `Reconnecting API` state instead of immediately exposing Retry.
+- While disconnected, the footer retries `/api-proxy/health` every 10 seconds and keeps the amber reconnecting indicator; after 2 continuous minutes it switches to `API unavailable`, shows `Still unable to reach the API.`, and exposes the manual Retry button.
+- Successful health checks reset the disconnected timer and return the footer to `API connected`.
+- Added Jest coverage for the quiet retry window, the 2-minute unavailable threshold, and automatic recovery.
+- Updated `docs/OPERATIONS.md` to document the footer health-check behavior.
+- Frontend typecheck/lint/6 tests/production build all pass.
+
+### Phase 9 addendum — security page + login toast (2026-12-04)
+
+- Moved the change-password form out of the dashboard into a dedicated `/console/security` page (`security-client.tsx` + `page.tsx` under the `(dashboard)` group, so it keeps the admin auth guard). Added a **Security** link to the `AdminShell` nav.
+- Login failures now also fire an error toast (`LoginForm.tsx`); successful login still redirects immediately.
+- Public pages intentionally have no toasts — they are read-only (search/filter is client-side, load-more and the API indicator already show inline status).
+- Frontend typecheck/lint/production build pass; `/console/security` route verified in build output.
+
+### Phase 9 addendum — theme library expansion + version semantics (2026-12-04)
+
+- Added five published themes to MongoDB: `noir`, `porcelain`, `blueprint`, `terminal`, and `graphite`. They are available through admin/public theme APIs but are not active or default; Foundry remains the active/default theme.
+- Verified `/api/public/themes/{slug}` returns `200` for all five new themes and `/api/public/themes/active` still resolves to Foundry.
+- Theme `version` now increments only when editable content changes (`name`, `description`, or `tokens`). Publish/unpublish/archive/activate/set-default update lifecycle flags without changing `v`.
+- Added backend coverage asserting content edits bump the version while lifecycle actions keep it stable.
+- Updated `docs/ARCHITECTURE.md` with the theme version semantics.
+- Backend typecheck/lint/49 tests pass; frontend typecheck/lint/6 tests/production build pass.

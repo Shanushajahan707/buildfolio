@@ -16,8 +16,10 @@ import {
   unpublishTheme,
 } from "@/lib/admin/client";
 import { ThemeEditorForm } from "@/components/admin/ThemeEditorForm";
+import { useToast } from "@/components/admin/toast";
 
 export default function EditThemePage() {
+  const toast = useToast();
   const params = useParams<{ slug: string }>();
   const slug = typeof params.slug === "string" ? params.slug : "";
   const router = useRouter();
@@ -52,7 +54,11 @@ export default function EditThemePage() {
     };
   }, [slug]);
 
-  async function runAction(action: () => Promise<AdminTheme | void>, redirect = false) {
+  async function runAction(
+    action: () => Promise<AdminTheme | void>,
+    successMessage: string,
+    redirect = false,
+  ) {
     setBusy(true);
     setActionError(null);
     try {
@@ -62,11 +68,14 @@ export default function EditThemePage() {
       } else {
         setTheme(await getTheme(slug));
       }
+      toast.success(successMessage);
       if (redirect) {
         router.push("/console/themes");
       }
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Action failed.");
+      const message = err instanceof ApiError ? err.message : "Action failed.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -108,7 +117,7 @@ export default function EditThemePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runAction(() => publishTheme(theme.slug))}
+              onClick={() => void runAction(() => publishTheme(theme.slug), "Theme published")}
               className="rounded-full border border-accent/50 px-4 py-1.5 text-xs text-accent transition-colors hover:bg-accent hover:text-background disabled:opacity-50"
             >
               Publish
@@ -120,7 +129,7 @@ export default function EditThemePage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void runAction(() => setThemeActive(theme.slug))}
+                  onClick={() => void runAction(() => setThemeActive(theme.slug), "Theme activated")}
                   className="rounded-full border border-primary/50 px-4 py-1.5 text-xs text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                 >
                   Activate
@@ -130,7 +139,7 @@ export default function EditThemePage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void runAction(() => setThemeDefault(theme.slug))}
+                  onClick={() => void runAction(() => setThemeDefault(theme.slug), "Theme set as default")}
                   className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
                 >
                   Set default
@@ -139,7 +148,7 @@ export default function EditThemePage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void runAction(() => unpublishTheme(theme.slug))}
+                onClick={() => void runAction(() => unpublishTheme(theme.slug), "Theme unpublished")}
                 className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
               >
                 Unpublish
@@ -147,7 +156,7 @@ export default function EditThemePage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void runAction(() => archiveTheme(theme.slug))}
+                onClick={() => void runAction(() => archiveTheme(theme.slug), "Theme archived")}
                 className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-50"
               >
                 Archive
@@ -164,7 +173,9 @@ export default function EditThemePage() {
                 const copy = await duplicateTheme(theme.slug);
                 router.push(`/console/themes/${copy.slug}`);
               } catch (err) {
-                setActionError(err instanceof ApiError ? err.message : "Duplicate failed.");
+                const message = err instanceof ApiError ? err.message : "Duplicate failed.";
+                setActionError(message);
+                toast.error(message);
                 setBusy(false);
               }
             }}
@@ -176,7 +187,9 @@ export default function EditThemePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runAction(() => deleteTheme(theme.slug), true)}
+              onClick={() =>
+                void runAction(() => deleteTheme(theme.slug), "Theme deleted", true)
+              }
               className="rounded-full border border-red-400/50 px-4 py-1.5 text-xs text-red-200 transition-colors hover:bg-red-400/10 disabled:opacity-50"
             >
               Confirm delete

@@ -1,17 +1,37 @@
 # Audit — Project Universe
 
-Date: 2026-12-03 · Branch: `feature/project-universe-initial-development`
+Date: 2026-12-03 (updated) · Branch: `feature/phase-9-production-readiness` · Base: `main` @ `3bf1087`
 
 ## Scope
 
-Final quality and security audit covering the implemented system: Next.js 16 public site + admin console, Express/MongoDB backend, Atlas database, auth, theming, storytelling editor, and performance work (Phases 1–7).
+Final quality and security audit covering the implemented system: Next.js 16 public site + admin console, Express/MongoDB backend, Atlas database, auth, theming, storytelling editor, performance work (Phases 1–7), plus Phase 9 production-readiness verification against the live Vercel/Render/Atlas deployment.
+
+## Production verification (2026-12-03, live)
+
+| Check | Result |
+| --- | --- |
+| Frontend `https://shanubuildfolio.vercel.app` | 200; landing, archive, project detail render real API data |
+| Backend `https://shanubuildfolio.onrender.com` | `/api/health` 200; CORS locked to Vercel origin; security + cache headers correct |
+| Public API DTOs | Explicit shapes only; draft/private projects 404 publicly |
+| Admin auth | Login → httpOnly cookies → `/auth/me`, `/diagnostics` 200; bad login 401; admin routes 401 anonymous |
+| Admin CRUD E2E | Create → edit → publish → public visibility → private/unpublish → delete all verified live; question template + answer verified; theme create/publish/activate/restore/delete verified |
+| Session logout | Refresh token revoked server-side (verified 401 after logout) |
+| SEO | `robots.txt` + `sitemap.xml` added this phase (previously absent); admin routes `noindex` |
+
+## Issues found and fixed during Phase 9
+
+- **Refresh cookie path bug (high):** `pu_rt` was scoped to `Path=/api/admin/auth`, but the admin UI proxies all API calls through `/api-proxy/admin/*`, so browsers never sent the refresh cookie — sessions expired after 15 minutes. Fixed via `AUTH_REFRESH_COOKIE_PATH` env var (`render.yaml` sets `/api-proxy/admin/auth`). Requires backend redeploy to take effect.
+- **Auth endpoints lacked origin checks:** `requireAllowedOrigin` now covers login/refresh/logout (cross-site refresh rotation / login CSRF hardening).
+- **Production env validation gap:** `JWT_*_SECRET` now required when `NODE_ENV=production`.
+- **`render.yaml` plan contradiction:** `plan: starter` (paid) contradicted documented free tier — set to `free`; `NODE_VERSION=22` pinned.
+- **Missing sitemap/robots:** added `app/sitemap.ts` + `app/robots.ts`.
 
 ## Results summary
 
 | Area | Result | Notes |
 | --- | --- | --- |
 | Security | Pass with accepted risks | See `docs/SECURITY.md`. No critical/high issues. 18 moderate dev-only npm advisories (Jest toolchain) accepted and documented. |
-| Tests | Pass | Backend: 7 suites / 45 tests. Frontend: 3 Jest tests + lint/typecheck/build. All executed against real code paths (auth flows, CRUD, public API contracts), not just written. |
+| Tests | Pass | Backend: 7 suites / 46 tests. Frontend: 2 suites / 4 tests + lint/typecheck/build. All executed against real code paths (auth flows, CRUD, public API contracts), not just written. |
 | Accessibility | Pass (minor notes) | Skip link, semantic landmarks, form labels, `aria` on interactive controls, focus styles. Gallery `alt` text is editor-supplied and may be empty for decorative images — acceptable, flagged. |
 | Responsive | Pass | Fluid layouts, `sm:` breakpoints throughout public and admin surfaces; verified via build + manual review. |
 | Performance | Pass | `"use cache"` + 1m `cacheLife` on public fetchers; `/` and `/projects` prerender static; detail page PPR; lazy Three.js hero; cursor pagination (24/page); featured endpoint avoids full-collection fetch; 8s/15s timeouts + single retry; connection indicator without polling. |
@@ -26,12 +46,14 @@ Final quality and security audit covering the implemented system: Next.js 16 pub
 
 ## Outstanding / deferred
 
-- Cursor pagination untested at scale (>24 projects needed to exercise load-more end-to-end).
-- Real Atlas auth/session persistence verified live, but load/soak testing not performed.
-- Cloudinary media upload pipeline not implemented (Phase 9 scope); gallery currently uses external URLs.
+- Cursor pagination untested at scale (>24 projects needed to exercise load-more end-to-end; currently 1 published project).
+- Refresh-cookie fix committed but not yet deployed — admin sessions >15 min will still break until the backend redeploys.
+- Real Atlas auth/session persistence verified live; load/soak testing not performed.
+- Cloudinary media upload pipeline not implemented; gallery uses external URLs.
 - 18 dev-only dependency advisories — see `docs/SECURITY.md`.
-- Password rotation for Atlas user and admin account before production.
+- Password/secret rotation for Atlas user, JWT secrets, and admin account still pending (pre-production checklist).
+- Atlas network access uses `0.0.0.0/0` for Render's dynamic IPs — tighten if the host changes.
 
 ## Sign-off
 
-Audit complete. Application is ready for Phase 9 deployment planning, pending the deferred items above.
+Audit complete. Application is deployed and verified end to end in production; remaining items are credential rotation, the pending backend redeploy for the cookie-path fix, and deferred Cloudinary uploads.

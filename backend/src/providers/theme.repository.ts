@@ -97,9 +97,16 @@ export function createThemeRepository(db: Db): ThemeRepository {
       if (patch.isActive !== undefined) set.isActive = patch.isActive;
       if (patch.publishedAt !== undefined) set.publishedAt = patch.publishedAt;
 
+      const hasContentUpdate =
+        patch.name !== undefined ||
+        patch.description !== undefined ||
+        patch.tokens !== undefined;
+
       await themes().updateOne(
         { _id: id },
-        { $set: set, $inc: { version: 1 } },
+        hasContentUpdate
+          ? { $set: set, $inc: { version: 1 } }
+          : { $set: set },
       );
       const updated = await themes().findOne({ _id: id });
       return updated ? toTheme(updated) : null;

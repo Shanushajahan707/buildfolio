@@ -12,6 +12,7 @@ import {
   setProjectVisibility,
   unpublishProject,
 } from "@/lib/admin/client";
+import { useToast } from "@/components/admin/toast";
 
 const VISIBILITY_CYCLE: Record<ProjectVisibility, ProjectVisibility> = {
   private: "unlisted",
@@ -33,6 +34,7 @@ function Badge({ tone, children }: { tone: "accent" | "muted" | "warn"; children
 }
 
 export default function ConsoleDashboardPage() {
+  const toast = useToast();
   const [diagnostics, setDiagnostics] = useState<AdminDiagnostics | null>(null);
   const [projects, setProjects] = useState<AdminProject[]>([]);
   const [query, setQuery] = useState("");
@@ -77,14 +79,21 @@ export default function ConsoleDashboardPage() {
     );
   }, [projects, query]);
 
-  async function runAction(slug: string, action: () => Promise<AdminProject>) {
+  async function runAction(
+    slug: string,
+    action: () => Promise<AdminProject>,
+    successMessage: string,
+  ) {
     setBusySlug(slug);
     setActionError(null);
     try {
       await action();
+      toast.success(successMessage);
       setReloadToken((token) => token + 1);
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Action failed.");
+      const message = err instanceof ApiError ? err.message : "Action failed.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setBusySlug(null);
     }
@@ -231,7 +240,9 @@ export default function ConsoleDashboardPage() {
                     <button
                       type="button"
                       disabled={busySlug === project.slug}
-                      onClick={() => void runAction(project.slug, () => publishProject(project.slug))}
+                      onClick={() =>
+                        void runAction(project.slug, () => publishProject(project.slug), "Project published")
+                      }
                       className="rounded-full border border-accent/50 px-3 py-1.5 text-xs text-accent transition-colors hover:bg-accent hover:text-background disabled:opacity-50"
                     >
                       Publish
@@ -242,7 +253,9 @@ export default function ConsoleDashboardPage() {
                       <button
                         type="button"
                         disabled={busySlug === project.slug}
-                        onClick={() => void runAction(project.slug, () => unpublishProject(project.slug))}
+                        onClick={() =>
+                          void runAction(project.slug, () => unpublishProject(project.slug), "Project unpublished")
+                        }
                         className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
                       >
                         Unpublish
@@ -253,6 +266,7 @@ export default function ConsoleDashboardPage() {
                         onClick={() =>
                           void runAction(project.slug, () =>
                             archiveProject(project.slug),
+                            "Project archived",
                           )
                         }
                         className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-50"
@@ -266,8 +280,11 @@ export default function ConsoleDashboardPage() {
                       type="button"
                       disabled={busySlug === project.slug}
                       onClick={() =>
-                        void runAction(project.slug, () =>
-                          setProjectVisibility(project.slug, VISIBILITY_CYCLE[project.visibility]),
+                        void runAction(
+                          project.slug,
+                          () =>
+                            setProjectVisibility(project.slug, VISIBILITY_CYCLE[project.visibility]),
+                          "Visibility updated",
                         )
                       }
                       className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"

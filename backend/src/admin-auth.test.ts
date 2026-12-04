@@ -66,6 +66,12 @@ async function createAdminDeps() {
         user.lastLoginAt = new Date();
       }
     },
+    async updatePasswordHash(id: string, passwordHash: string) {
+      const user = adminUsers.find((entry) => entry.id === id);
+      if (user) {
+        user.passwordHash = passwordHash;
+      }
+    },
   };
 
   const sessions: AuthSessionRepository = {
@@ -356,6 +362,59 @@ describe('admin auth', () => {
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('FORBIDDEN_ORIGIN');
+  });
+
+  it('changes the password, revokes sessions, and rejects the old password', async () => {
+    const { admin } = await createAdminDeps();
+    const app = createApp(createPublicRepos(), admin);
+
+    const loginResponse = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+    const accessCookie = cookieValue(loginResponse.headers['set-cookie'], 'pu_at');
+
+    const changed = await request(app)
+      .post('/api/admin/auth/change-password')
+      .set('Cookie', accessCookie)
+      .send({ currentPassword: ADMIN_PASSWORD, newPassword: 'a-brand-new-password' });
+    expect(changed.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: ADMIN_EMAIL, password: 'a-brand-new-password' });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('rejects change-password with a wrong current password', async () => {
+    const { admin } = await createAdminDeps();
+    const app = createApp(createPublicRepos(), admin);
+
+    const loginResponse = await request(app)
+      .post('/api/admin/auth/login')
+      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+    const accessCookie = cookieValue(loginResponse.headers['set-cookie'], 'pu_at');
+
+    const response = await request(app)
+      .post('/api/admin/auth/change-password')
+      .set('Cookie', accessCookie)
+      .send({ currentPassword: 'wrong-password', newPassword: 'a-brand-new-password' });
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('requires authentication for change-password', async () => {
+    const { admin } = await createAdminDeps();
+    const app = createApp(createPublicRepos(), admin);
+
+    const response = await request(app)
+      .post('/api/admin/auth/change-password')
+      .send({ currentPassword: 'x', newPassword: 'a-brand-new-password' });
+    expect(response.status).toBe(401);
   });
 
   it('rate limits repeated login attempts', async () => {
