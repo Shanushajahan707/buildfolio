@@ -594,3 +594,69 @@ Admin (via Vercel proxy, real session):
 - Added backend coverage asserting content edits bump the version while lifecycle actions keep it stable.
 - Updated `docs/ARCHITECTURE.md` with the theme version semantics.
 - Backend typecheck/lint/49 tests pass; frontend typecheck/lint/6 tests/production build pass.
+
+## Phase 10 — Production release finalization & hardening
+
+### Date
+
+2026-12-04 · Branch: `feature/phase-10-production-hardening` · Base: `main` @ `2cef150` (Phase 9 merged via PR #3)
+
+### Git / release inspection
+
+- `main` fast-forwarded to `origin/main` (`2cef150`); all Phase 9 commits confirmed merged via PR #3.
+- Working tree was clean; no uncommitted work; no `.env` files tracked (`git ls-files` verified).
+- Separate `portfolio` repository untouched.
+
+### Live production verification (executed 2026-12-04)
+
+Backend `https://shanubuildfolio.onrender.com` · Frontend `https://shanubuildfolio.vercel.app`
+
+| Check | Result |
+| --- | --- |
+| `GET /api/health` | 200 `{"status":"ok"}` (warm ~0.66s incl. TLS) |
+| Refresh-cookie fix deployed | Confirmed — `pu_rt` `Set-Cookie` shows `Path=/api-proxy/admin/auth; HttpOnly; Secure` |
+| Login via `/api-proxy` | 200; `pu_at` (`Path=/`, `Max-Age=900`) + `pu_rt` (`Max-Age=604800`) set |
+| `/auth/me`, `/diagnostics` | 200 authenticated; diagnostics reports `environment: production`, `database: connected` |
+| Refresh rotation | 200; new token pair issued; `pu_at`/`pu_rt` values rotated |
+| Refresh-token reuse | Replayed pre-rotation `pu_rt` → 401 `AUTH_SESSION_EXPIRED`; current session unaffected |
+| Access-token expiry survival | After 16.5 min idle: `/auth/me` → 401 (expired), `/auth/refresh` → 200, `/auth/me` → 200 — session persists through proxied refresh |
+| Logout | 200; post-logout refresh and `/auth/me` → 401 (server-side revocation verified) |
+| Login rate limit | 11th bad attempt in window → 429 (limit 10/15min per IP+email) |
+| Origin enforcement | `Origin: https://evil.example.com` on login/refresh/logout → 403 `FORBIDDEN_ORIGIN` |
+| Unauthorized admin access | Anonymous `/api-proxy/admin/auth/me` → 401; forged `pu_at` → 401 |
+| Change-password guard | Wrong current password → 401 `INVALID_CREDENTIALS` (no mutation) |
+| Public API headers | `Cache-Control: public, max-age=30, stale-while-revalidate=120`; CORS origin locked to Vercel; security headers present |
+| `robots.txt` / `sitemap.xml` | 200; sitemap lists `/`, `/projects`, `/projects/orbit-saas`; robots disallows `/console` |
+| `/console/security` | 200 (admin-guarded client route) |
+
+### Code changes (this branch)
+
+- `auth-cookies.ts`: production `SameSite` tightened `None` → `Lax`. All admin traffic is same-origin via the `/api-proxy` rewrite, so `Lax` suffices and adds CSRF defense-in-depth. **Requires backend redeploy to take effect.**
+- `app.ts`: `app.set('trust proxy', 1)` — Render fronts the service with one proxy hop; without it `req.ip` is the load-balancer IP and IP-based rate limiting keys on the proxy, not the client.
+- `error.middleware.ts`: unexpected (non-`AppError`) exceptions are now logged via `console.error` before the generic 500 response — previously silent, hurting incident response.
+- `database.provider.ts`: `MongoClient` `serverSelectionTimeoutMS: 5000` so a hung Atlas connection fails fast instead of holding requests for the 30s driver default (frontend timeout is 8s).
+- `admin-auth.test.ts`: rate-limit test given a 30s timeout — 11 sequential bcrypt(cost-12) comparisons exceed Jest's 5s default on slower machines.
+
+### Performance measurements (live, warm)
+
+| Endpoint | Time |
+| --- | --- |
+| `/api/public/projects?limit=24` | ~0.96s |
+| `/api/public/projects/featured?limit=4` | ~0.36s |
+| `/api/public/projects/orbit-saas` | ~1.60s |
+| `/api/public/themes/active` | ~0.38s |
+| `/api/public/questions/templates` | ~1.23s |
+| `/api/public/categories` | ~1.24s |
+| `/api/public/technologies` | ~1.20s |
+| Frontend `/` (Vercel, prerendered) | ~0.46s |
+
+Render free-tier + Atlas M0 latency; frontend `"use cache"` + `cacheLife` and public `stale-while-revalidate` absorb it. Detail/aggregate endpoints are the slowest (~1.2–1.6s) — acceptable at current scale; revisit if p95 grows.
+
+### Outstanding / deferred
+
+- Cursor pagination still unexercised at scale (only 2 published projects live; need >24 to test load-more end-to-end).
+- Atlas hardening is manual: dedicated least-privilege DB user, `0.0.0.0/0` network access review — checklist in `docs/DEPLOYMENT.md` §1.
+- Secrets rotation (Atlas password, JWT secrets, admin password) still pending — all were used during development.
+- Cloudinary uploads deferred; implementation plan in `docs/CLOUDINARY.md`.
+- Lighthouse/Core-Web-Vitals pass on production not run (manual).
+- Backend redeploy required for the `SameSite=Lax` hardening in this branch.

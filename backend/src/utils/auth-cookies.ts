@@ -14,7 +14,9 @@ function refreshCookiePath(): string {
 function baseCookieOptions() {
   return {
     httpOnly: true,
-    sameSite: (isProduction() ? 'none' : 'lax') as 'none' | 'lax',
+    // Admin traffic is same-origin via the frontend's /api-proxy rewrite, so Lax
+    // suffices in production and gives defense-in-depth against cross-site sends.
+    sameSite: 'lax' as const,
     secure: isProduction(),
   };
 }

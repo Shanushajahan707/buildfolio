@@ -22,7 +22,8 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # run twice
   ```
 - [x] Merge deployment branch (`main`) — Vercel/Render auto-deploy from it.
-- [ ] Redeploy backend to pick up the Phase 9 cookie-path fix (`AUTH_REFRESH_COOKIE_PATH`).
+- [x] Redeploy backend to pick up the Phase 9 cookie-path fix — **verified live 2026-12-04**: `pu_rt` is issued with `Path=/api-proxy/admin/auth`, sessions survive the 15-min access-token expiry via proxied refresh, and refresh-token reuse is rejected.
+- [ ] Redeploy backend again after merging `feature/phase-10-production-hardening` to activate `SameSite=Lax` cookies + `trust proxy` + 500 error logging (Phase 10 hardening).
 
 ## 1. MongoDB Atlas
 
@@ -72,11 +73,11 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
 
 ## 4. Cloudinary (optional — media uploads)
 
-Media upload UI is not yet implemented; gallery sections accept external URLs today. When uploads ship:
+Media upload UI is **not yet implemented**; gallery sections accept external URLs today. The full technical plan (signed direct uploads, backend authorization, transformations, deletion, validation) is in `docs/CLOUDINARY.md`. When uploads ship:
 
 1. cloudinary.com → create product environment → copy `CLOUD_NAME`, `API_KEY`, `API_SECRET`.
-2. Set the three `CLOUDINARY_*` vars on Render.
-3. Restrict the upload preset to images only.
+2. Set the three `CLOUDINARY_*` vars on Render (schema already supports them; make them required in production at that point).
+3. Follow `docs/CLOUDINARY.md` — do **not** use an unsigned upload preset.
 
 ## 5. Production verification
 
@@ -91,8 +92,10 @@ Executed 2026-12-03 against the live deployment — see `docs/IMPLEMENTATION_LOG
 - [x] Question template + project answer create/read/delete verified
 - [x] Logout revokes the refresh session server-side (verified 401 after logout)
 - [x] `robots.txt`/`sitemap.xml` generated; admin pages send `noindex`
+- [x] Post-redeploy check: admin session survives past 15 min — **verified 2026-12-04** (expired access token → proxied refresh → session restored)
+- [x] Refresh-token rotation + reuse rejection, logout revocation, login rate limit (429), and foreign-origin rejection (403) — all verified live 2026-12-04
+- [ ] Re-verify login/session after the Phase 10 backend redeploy (`SameSite=Lax` change)
 - [ ] Lighthouse sanity pass on production (manual)
-- [ ] Post-redeploy check: admin session survives past 15 min (refresh-cookie fix)
 
 ## 6. Rollback procedures
 

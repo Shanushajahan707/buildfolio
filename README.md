@@ -165,7 +165,8 @@ Rules:
 - [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Operations](docs/OPERATIONS.md)
+- [Cloudinary uploads plan](docs/CLOUDINARY.md)
 
 ## Security
 
-Implemented controls: bcrypt password hashing, JWT access tokens + rotating refresh tokens in HTTP-only cookies (`Secure` + `SameSite=None` in production), server-side session revocation, login rate limiting, allowed-origin checks on all admin mutations, strict Zod validation, public/private project separation with explicit DTOs, safe structured content rendering (no arbitrary HTML), security headers, and validated environment configuration. See `docs/SECURITY.md` for the full review and accepted risks.
+Implemented controls: bcrypt password hashing, JWT access tokens + rotating refresh tokens in HTTP-only cookies (`Secure` + `SameSite=Lax` in production — admin traffic is same-origin via the `/api-proxy` rewrite), server-side session revocation, login rate limiting, allowed-origin checks on all admin mutations, strict Zod validation, public/private project separation with explicit DTOs, safe structured content rendering (no arbitrary HTML), security headers, and validated environment configuration. See `docs/SECURITY.md` for the full review and accepted risks.

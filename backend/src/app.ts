@@ -26,6 +26,9 @@ export function createApp(
   );
 
   app.disable('x-powered-by');
+  // Render sits behind a single proxy hop; trust it so req.ip reflects the client
+  // IP for rate limiting instead of the load balancer address.
+  app.set('trust proxy', 1);
   app.use(securityHeaders);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

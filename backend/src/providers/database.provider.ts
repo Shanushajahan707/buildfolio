@@ -11,7 +11,9 @@ export async function getDatabase(): Promise<Db> {
   }
 
   const { MONGODB_URI } = loadEnv();
-  const mongoClient = new MongoClient(MONGODB_URI);
+  const mongoClient = new MongoClient(MONGODB_URI, {
+    serverSelectionTimeoutMS: 5000,
+  });
   client = mongoClient;
 
   dbPromise = mongoClient
