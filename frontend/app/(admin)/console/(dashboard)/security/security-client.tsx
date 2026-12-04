@@ -1,8 +1,53 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { ApiError, changePassword } from "@/lib/admin/client";
 import { useToast } from "@/components/admin/toast";
+
+const inputClass =
+  "w-full rounded-lg border border-border bg-background px-3 py-2 pr-10 text-foreground outline-none transition-colors focus:border-accent";
+
+function PasswordField({
+  label,
+  value,
+  onChange,
+  autoComplete,
+  minLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  minLength?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label className="flex flex-col gap-1.5 text-sm text-muted">
+      {label}
+      <span className="relative block">
+        <input
+          type={visible ? "text" : "password"}
+          required
+          minLength={minLength}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={inputClass}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-foreground"
+        >
+          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </span>
+    </label>
+  );
+}
 
 export default function SecurityPage() {
   const toast = useToast();
@@ -45,41 +90,26 @@ export default function SecurityPage() {
         onSubmit={(event) => void runPasswordChange(event)}
         className="mt-6 grid max-w-md gap-4 rounded-xl border border-border bg-surface p-5"
       >
-        <label className="flex flex-col gap-1.5 text-sm text-muted">
-          Current password
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted">
-          New password (min 12 characters)
-          <input
-            type="password"
-            required
-            minLength={12}
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm text-muted">
-          Confirm new password
-          <input
-            type="password"
-            required
-            minLength={12}
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none transition-colors focus:border-accent"
-          />
-        </label>
+        <PasswordField
+          label="Current password"
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={setCurrentPassword}
+        />
+        <PasswordField
+          label="New password (min 12 characters)"
+          autoComplete="new-password"
+          minLength={12}
+          value={newPassword}
+          onChange={setNewPassword}
+        />
+        <PasswordField
+          label="Confirm new password"
+          autoComplete="new-password"
+          minLength={12}
+          value={confirmPassword}
+          onChange={setConfirmPassword}
+        />
         <button
           type="submit"
           disabled={passwordBusy}
