@@ -14,6 +14,8 @@ Production: frontend `https://shanubuildfolio.vercel.app` (Vercel) · backend `h
   - `MongoServerSelectionError` / `DATABASE_UNAVAILABLE` → Atlas connectivity or IP allowlist issue.
   - `ECONNREFUSED` / timeouts → expected during free-tier sleep; resolves after cold start (~30–60s).
   - `Failed to start` → env validation failure; check `Invalid environment configuration` message (names vars, never values).
+  - `Unhandled request error:` → unexpected 500 (non-`AppError`); Phase 10 added logging for these — investigate stack + route.
+  - `trust proxy` is enabled (`app.set('trust proxy', 1)`) so `req.ip` reflects the real client behind Render's proxy — rate-limit buckets key correctly. Do not raise the hop count.
 - Frontend: Vercel dashboard → deployment → runtime logs. Server fetch failures degrade to fixture/empty states by design.
 
 ## Cold starts (Render free tier)

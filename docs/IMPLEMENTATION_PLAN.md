@@ -266,6 +266,37 @@ Acceptance criteria:
 - Private routes/data remain protected.
 - Operations documentation is verified against the real deployment.
 
+## Phase 10 — Production release finalization & hardening
+
+Goal: verify the deployed system end to end, close remaining security gaps, and prepare for long-term production use.
+
+Tasks:
+
+- [x] Inspect git state; confirm Phase 9 merged; branch `feature/phase-10-production-hardening`.
+- [x] Verify deployed backend contains the refresh-cookie fix — confirmed live (`pu_rt` `Path=/api-proxy/admin/auth`).
+- [x] Auth stress test in production: login, bad login (401 + 429 rate limit), refresh rotation, refresh-token reuse (401), logout revocation, forged token (401), evil-origin mutations (403), 16.5-min access-token expiry survival via proxied refresh.
+- [x] Verify frontend deployment: sitemap/robots, `/console/security`, API indicator, security headers, prerendered pages.
+- [x] Public performance spot-check: warm API timings 0.36–1.6s; frontend `/` ~0.46s; caching headers verified.
+- [x] Security hardening: `SameSite=Lax` in production (was `None` — unnecessary since all admin traffic is same-origin via `/api-proxy`), `trust proxy` for correct client IPs, 500 error logging, faster Mongo server-selection timeout.
+- [x] Test-suite fix: rate-limit test timeout raised for bcrypt cost.
+- [x] Documentation reconciliation: log, audit, security, deployment, operations, README, Cloudinary plan.
+- [ ] Backend redeploy to activate `SameSite=Lax` (requires user approval).
+- [ ] Cursor pagination verification at >24 published projects (needs content or staging data).
+- [ ] Atlas hardening + secret rotation (manual, requires user action — checklists in `docs/DEPLOYMENT.md`).
+- [ ] Cloudinary upload implementation (planned in `docs/CLOUDINARY.md`, not started).
+- [ ] Lighthouse/Core-Web-Vitals pass on production.
+
+Dependencies:
+
+- Phase 9 deployed and verified.
+
+Acceptance criteria:
+
+- Authenticated admin session survives access-token expiry through the proxied refresh endpoint — **verified live 2026-12-04**.
+- Refresh tokens rotate and reuse is rejected — **verified live**.
+- No secrets committed; env validation enforced — **verified**.
+- Remaining work is explicitly documented as manual/deferred, not assumed.
+
 ## Architectural risks and mitigations
 
 | Risk | Impact | Mitigation |

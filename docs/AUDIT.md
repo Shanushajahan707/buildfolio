@@ -1,6 +1,34 @@
 # Audit — Project Universe
 
-Date: 2026-12-03 (updated) · Branch: `feature/phase-9-production-readiness` · Base: `main` @ `3bf1087`
+Date: 2026-12-04 (Phase 10 update) · Branch: `feature/phase-10-production-hardening` · Base: `main` @ `2cef150`
+
+## Phase 10 verification (2026-12-04, live)
+
+| Check | Result |
+| --- | --- |
+| Deployed backend freshness | Phase 9 cookie-path fix confirmed live (`pu_rt` → `Path=/api-proxy/admin/auth`) |
+| Auth E2E via `/api-proxy` | Login, `/auth/me`, diagnostics, refresh rotation, logout revocation all 200/401 as expected |
+| Refresh-token reuse | Replayed rotated-out token → 401 `AUTH_SESSION_EXPIRED`; session unaffected |
+| 15-min access-token expiry | `/auth/me` 401 after expiry → proxied refresh 200 → `/auth/me` 200; session survives |
+| Rate limiting | 11th bad login in 15 min → 429 |
+| Origin enforcement | Foreign `Origin` on login/refresh/logout → 403 `FORBIDDEN_ORIGIN` |
+| Public API | Correct cache/security/CORS headers; warm timings 0.36–1.6s |
+| SEO | `robots.txt` + `sitemap.xml` live; `/console` disallowed |
+
+### Fixes made during Phase 10
+
+- `SameSite=None` → `Lax` in production cookies (admin traffic is same-origin via `/api-proxy`; `None` was unnecessary attack surface). **Pending backend redeploy.**
+- `trust proxy` enabled so rate limiting keys on real client IPs behind Render's proxy.
+- Unexpected 500s now logged (were silent).
+- Mongo `serverSelectionTimeoutMS` 30s → 5s (fails fast vs. frontend's 8s timeout).
+- Rate-limit test timeout raised (bcrypt cost exceeded Jest's 5s default).
+
+### Still outstanding
+
+- Cursor pagination untested at scale (>24 published projects needed).
+- Atlas least-privilege user + network-access review; secrets rotation — manual checklist in `docs/DEPLOYMENT.md` §0/§1.
+- Cloudinary uploads deferred (`docs/CLOUDINARY.md`).
+- Lighthouse pass on production not run.
 
 ## Scope
 
