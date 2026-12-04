@@ -743,3 +743,9 @@ Git: `main` fast-forwarded to `9c6ddd6` (PR #5 merge — Phase 10 complete); bra
 - Render env vars `CLOUDINARY_CLOUD_NAME`/`API_KEY`/`API_SECRET` must be set manually (checklist in `docs/DEPLOYMENT.md` §4) — deployment not performed per phase restrictions.
 - 5 MB cap is client-side only; Cloudinary has no per-upload byte parameter — plan-level limits are the server-side backstop (documented in CLOUDINARY.md).
 - Deleting an uploaded asset that is still referenced by the *saved* version of the project being edited is allowed by design (the `projectSlug` exemption); the admin must save the project afterwards or the public page shows a broken image until then.
+
+### Phase 11 addendum — change-password visibility toggle (2026-12-04)
+
+- `security-client.tsx`: extracted a `PasswordField` component with a per-field show/hide toggle (`lucide-react` `Eye`/`EyeOff`, `aria-label`/`aria-pressed`, `type` switches `password`↔`text`). Applied to current/new/confirm password inputs on `/console/security`.
+- Verification: frontend `typecheck` ✓, `lint` ✓.
+- Commit: `be59e45` — `feat(admin): add show/hide toggle to change-password fields`.
