@@ -1,15 +1,15 @@
 import bcrypt from 'bcrypt';
 import request from 'supertest';
-import { createApp } from './app.js';
-import type { AdminRepositories, PublicRepositories } from './repositories/index.js';
-import type { AdminUser, AuthSession } from './entities/admin.entity.js';
-import type { Project } from './entities/project.entity.js';
-import type { Theme } from './entities/theme.entity.js';
+import { createApp } from '../app.js';
+import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
+import type { AdminUser, AuthSession } from '../entities/admin.entity.js';
+import type { Project } from '../entities/project.entity.js';
+import type { Theme } from '../entities/theme.entity.js';
 import type {
   ThemePatch,
   ThemeRepository,
   ThemeWrite,
-} from './repositories/theme.repository.js';
+} from '../repositories/theme.repository.js';
 
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-0123456789abcdef';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-0123456789abcdef';

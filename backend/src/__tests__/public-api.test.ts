@@ -1,10 +1,10 @@
 import request from 'supertest';
-import { createApp } from './app.js';
-import type { PublicRepositories } from './repositories/index.js';
-import type { ProjectListQuery, ProjectWrite } from './repositories/project.repository.js';
-import type { Project } from './entities/project.entity.js';
-import type { QuestionTemplate } from './entities/question.entity.js';
-import type { Theme } from './entities/theme.entity.js';
+import { createApp } from '../app.js';
+import type { PublicRepositories } from '../repositories/index.js';
+import type { ProjectListQuery, ProjectWrite } from '../repositories/project.repository.js';
+import type { Project } from '../entities/project.entity.js';
+import type { QuestionTemplate } from '../entities/question.entity.js';
+import type { Theme } from '../entities/theme.entity.js';
 
 const now = new Date('2026-12-02T00:00:00.000Z');
 
