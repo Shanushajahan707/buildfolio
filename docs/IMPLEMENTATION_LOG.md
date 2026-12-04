@@ -570,7 +570,7 @@ Admin (via Vercel proxy, real session):
 - Frontend typecheck/lint/4 tests/production build all pass.
 - Commit: `912e3b8`.
 
-### Phase 9 addendum — delayed public API unavailable state (2026-12-03)
+### Phase 9 addendum — delayed public API unavailable state (2026-12-04)
 
 - Updated `ApiConnectionIndicator` so early health-check failures show a quiet `Reconnecting API` state instead of immediately exposing Retry.
 - While disconnected, the footer retries `/api-proxy/health` every 10 seconds and keeps the amber reconnecting indicator; after 2 continuous minutes it switches to `API unavailable`, shows `Still unable to reach the API.`, and exposes the manual Retry button.
@@ -578,3 +578,10 @@ Admin (via Vercel proxy, real session):
 - Added Jest coverage for the quiet retry window, the 2-minute unavailable threshold, and automatic recovery.
 - Updated `docs/OPERATIONS.md` to document the footer health-check behavior.
 - Frontend typecheck/lint/6 tests/production build all pass.
+
+### Phase 9 addendum — security page + login toast (2026-12-04)
+
+- Moved the change-password form out of the dashboard into a dedicated `/console/security` page (`security-client.tsx` + `page.tsx` under the `(dashboard)` group, so it keeps the admin auth guard). Added a **Security** link to the `AdminShell` nav.
+- Login failures now also fire an error toast (`LoginForm.tsx`); successful login still redirects immediately.
+- Public pages intentionally have no toasts — they are read-only (search/filter is client-side, load-more and the API indicator already show inline status).
+- Frontend typecheck/lint/production build pass; `/console/security` route verified in build output.
