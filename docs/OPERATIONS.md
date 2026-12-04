@@ -6,7 +6,7 @@ Production: frontend `https://shanubuildfolio.vercel.app` (Vercel) · backend `h
 
 - **Liveness:** `GET https://shanubuildfolio.onrender.com/api/health` → `{"status":"ok",...}`. Used by Render's health check (`render.yaml` → `healthCheckPath: /api/health`). Does not touch the database by design.
 - **Admin diagnostics:** `GET /api/admin/diagnostics` (admin session required) returns `status`, `environment`, `uptimeSeconds`, `database: connected|unavailable`, and content metrics (projects/themes/templates/admin counts). Available in the admin dashboard.
-- **Public connection indicator:** the site header pings `/api-proxy/health` on load and on `online` events only — no polling. Manual retry button when unavailable.
+- **Public connection indicator:** the site footer pings `/api-proxy/health` on load and on `online` events. While disconnected it retries every 10 seconds; failures stay in a quiet reconnecting state for up to 2 minutes, then show an unavailable message with a manual retry button.
 
 ## Logging
 
