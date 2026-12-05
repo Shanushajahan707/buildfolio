@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type {
   AdminProject,
@@ -408,6 +408,116 @@ function cleanStory(story: ProjectStory): ProjectStory | null {
   return Object.keys(result).length > 0 ? result : null;
 }
 
+function CollapsibleItem({
+  index,
+  listLength,
+  label,
+  summary,
+  defaultOpen = false,
+  onMove,
+  onRemove,
+  children,
+}: {
+  index: number;
+  listLength: number;
+  label: string;
+  summary: string;
+  defaultOpen?: boolean;
+  onMove: (direction: -1 | 1) => void;
+  onRemove: () => void;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="rounded-xl border border-border bg-background/60">
+      <div className="flex items-center gap-2 px-4 py-2.5">
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="shrink-0 font-mono text-xs uppercase tracking-wider text-muted">
+            {label}
+          </span>
+          <span className="truncate text-sm text-foreground">{summary}</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <MoveButtons index={index} length={listLength} onMove={onMove} />
+          <RemoveButton onClick={onRemove} />
+        </div>
+      </div>
+      {open ? <div className="border-t border-border p-4">{children}</div> : null}
+    </div>
+  );
+}
+
+function milestoneSummary(milestone: ProjectMilestone): string {
+  const parts = [
+    milestone.title.trim() || "Untitled",
+    milestone.category,
+    milestone.status,
+  ];
+  if (milestone.date) parts.push(milestone.date);
+  return parts.join(" · ");
+}
+
+function metricSummary(metric: ProjectMetric): string {
+  if (!metric.label.trim() && !metric.value.trim()) return "Empty metric";
+  return `${metric.label.trim() || "Metric"} = ${metric.value.trim() || "—"}`;
+}
+
+function versionSummary(version: ProjectVersion): string {
+  const title = version.title.trim() || "Untitled release";
+  const ver = version.version.trim() ? `v${version.version.trim()}` : "";
+  return [ver, title, version.releaseDate ?? ""].filter(Boolean).join(" · ");
+}
+
+function blockSummary(block: StoryBlock): string {
+  const label = BLOCK_TYPES.find((type) => type.value === block.type)?.label ?? block.type;
+  const detail =
+    ("title" in block && block.title?.trim()) ||
+    ("heading" in block && block.heading?.trim()) ||
+    ("label" in block && block.label?.trim()) ||
+    ("text" in block && block.text.trim().slice(0, 60)) ||
+    ("url" in block && block.url.trim()) ||
+    "";
+  return detail ? `${label} — ${detail}` : label;
+}
+
+function isBlockEmpty(block: StoryBlock): boolean {
+  switch (block.type) {
+    case "text":
+    case "heading":
+    case "quote":
+    case "callout":
+      return !block.text.trim();
+    case "code":
+      return !block.code.trim();
+    case "image":
+      return !block.image.url.trim();
+    case "gallery":
+      return block.images.length === 0;
+    case "video":
+    case "link":
+      return !block.url.trim();
+    case "timeline":
+      return block.items.length === 0;
+    case "architecture":
+      return !block.overview?.trim() && (block.items?.length ?? 0) === 0;
+    case "feature":
+      return !block.heading.trim();
+    case "comparison":
+      return block.columns.every((column) => column.items.length === 0);
+    default:
+      return false;
+  }
+}
+
 function Card({
   title,
   hint,
@@ -497,7 +607,14 @@ function SingleImageField({
   );
 }
 
-export function ProjectStoryEditor({ project }: { project: AdminProject }) {
+export interface ProjectStoryEditorHandle {
+  save: () => Promise<boolean>;
+}
+
+export const ProjectStoryEditor = forwardRef<
+  ProjectStoryEditorHandle,
+  { project: AdminProject }
+>(function ProjectStoryEditor({ project }, ref) {
   const toast = useToast();
   const [story, setStory] = useState<ProjectStory>(() => project.story ?? emptyStory());
   const [pending, setPending] = useState(false);
@@ -534,7 +651,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
     patch({ sectionOrder: move(order, index, direction) });
   };
 
-  async function onSave() {
+  const performSave = useCallback(async (): Promise<boolean> => {
     setError(null);
     setPending(true);
     try {
@@ -543,6 +660,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       await updateProject(project.slug, payload);
       toast.success("Story saved");
       setSavedAt(new Date().toLocaleTimeString());
+      return true;
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -562,10 +680,13 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
           : "Failed to save the story.";
       setError(message);
       toast.error(message);
+      return false;
     } finally {
       setPending(false);
     }
-  }
+  }, [story, project.slug, toast]);
+
+  useImperativeHandle(ref, () => ({ save: performSave }), [performSave]);
 
   const timeline = story.timeline ?? [];
   const metrics = story.metrics ?? [];
@@ -697,29 +818,20 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       >
         <div className="flex flex-col gap-4">
           {timeline.map((milestone, index) => (
-            <div
+            <CollapsibleItem
               key={milestone.id}
-              className="rounded-xl border border-border bg-background/60 p-4"
+              index={index}
+              listLength={timeline.length}
+              label={`Milestone ${index + 1}`}
+              summary={milestoneSummary(milestone)}
+              defaultOpen={!milestone.title.trim()}
+              onMove={(direction) =>
+                patch({ timeline: move(timeline, index, direction) })
+              }
+              onRemove={() =>
+                patch({ timeline: timeline.filter((_, i) => i !== index) })
+              }
             >
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="font-mono text-xs uppercase tracking-wider text-muted">
-                  Milestone {index + 1}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <MoveButtons
-                    index={index}
-                    length={timeline.length}
-                    onMove={(direction) =>
-                      patch({ timeline: move(timeline, index, direction) })
-                    }
-                  />
-                  <RemoveButton
-                    onClick={() =>
-                      patch({ timeline: timeline.filter((_, i) => i !== index) })
-                    }
-                  />
-                </div>
-              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Title">
                   <TextInput
@@ -802,7 +914,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
                   />
                 </Field>
               </div>
-            </div>
+            </CollapsibleItem>
           ))}
           <AddButton
             label="Add milestone"
@@ -888,29 +1000,20 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       <Card title="Statistics & impact" hint="Free-form metrics — numbers are not required.">
         <div className="flex flex-col gap-3">
           {metrics.map((metric, index) => (
-            <div
+            <CollapsibleItem
               key={metric.id}
-              className="rounded-xl border border-border bg-background/60 p-4"
+              index={index}
+              listLength={metrics.length}
+              label={`Metric ${index + 1}`}
+              summary={metricSummary(metric)}
+              defaultOpen={!metric.label.trim() && !metric.value.trim()}
+              onMove={(direction) =>
+                patch({ metrics: move(metrics, index, direction) })
+              }
+              onRemove={() =>
+                patch({ metrics: metrics.filter((_, i) => i !== index) })
+              }
             >
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="font-mono text-xs uppercase tracking-wider text-muted">
-                  Metric {index + 1}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <MoveButtons
-                    index={index}
-                    length={metrics.length}
-                    onMove={(direction) =>
-                      patch({ metrics: move(metrics, index, direction) })
-                    }
-                  />
-                  <RemoveButton
-                    onClick={() =>
-                      patch({ metrics: metrics.filter((_, i) => i !== index) })
-                    }
-                  />
-                </div>
-              </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Label">
                   <TextInput
@@ -939,7 +1042,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
                   />
                 </Field>
               </div>
-            </div>
+            </CollapsibleItem>
           ))}
           <AddButton
             label="Add metric"
@@ -958,29 +1061,20 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       <Card title="Version history" hint="How the project evolved over time.">
         <div className="flex flex-col gap-4">
           {versions.map((version, index) => (
-            <div
+            <CollapsibleItem
               key={version.id}
-              className="rounded-xl border border-border bg-background/60 p-4"
+              index={index}
+              listLength={versions.length}
+              label={`Version ${index + 1}`}
+              summary={versionSummary(version)}
+              defaultOpen={!version.version.trim() && !version.title.trim()}
+              onMove={(direction) =>
+                patch({ versions: move(versions, index, direction) })
+              }
+              onRemove={() =>
+                patch({ versions: versions.filter((_, i) => i !== index) })
+              }
             >
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="font-mono text-xs uppercase tracking-wider text-muted">
-                  Version {index + 1}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <MoveButtons
-                    index={index}
-                    length={versions.length}
-                    onMove={(direction) =>
-                      patch({ versions: move(versions, index, direction) })
-                    }
-                  />
-                  <RemoveButton
-                    onClick={() =>
-                      patch({ versions: versions.filter((_, i) => i !== index) })
-                    }
-                  />
-                </div>
-              </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Version">
                   <TextInput
@@ -1071,7 +1165,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
                   />
                 </Field>
               </div>
-            </div>
+            </CollapsibleItem>
           ))}
           <AddButton
             label="Add version"
@@ -1099,7 +1193,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       <div className="flex items-center gap-4">
         <button
           type="button"
-          onClick={() => void onSave()}
+          onClick={() => void performSave()}
           disabled={pending || mediaBusy}
           className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-background transition-opacity disabled:opacity-50"
         >
@@ -1109,7 +1203,7 @@ export function ProjectStoryEditor({ project }: { project: AdminProject }) {
       </div>
     </div>
   );
-}
+});
 
 function BlockCard({
   index,
@@ -1179,16 +1273,15 @@ function BlockCard({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-background/60 p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="font-mono text-xs uppercase tracking-wider text-muted">
-          Block {index + 1} · {block.type}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <MoveButtons index={index} length={total} onMove={onMove} />
-          <RemoveButton onClick={onRemove} />
-        </div>
-      </div>
+    <CollapsibleItem
+      index={index}
+      listLength={total}
+      label={`Block ${index + 1}`}
+      summary={blockSummary(block)}
+      defaultOpen={isBlockEmpty(block)}
+      onMove={onMove}
+      onRemove={onRemove}
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Type">
           <SelectInput
@@ -1210,7 +1303,7 @@ function BlockCard({
         projectSlug={projectSlug}
         onBusyChange={onBusyChange}
       />
-    </div>
+    </CollapsibleItem>
   );
 }
 

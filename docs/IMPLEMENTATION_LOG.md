@@ -801,3 +801,9 @@ Git: `main` fast-forwarded to `2692072` (Phase 11 merge); branch `feature/phase-
 - Story editor lives on the project edit page only (create flow redirects there after save).
 - Video blocks accept external URLs only (Cloudinary signature covers images); direct-file `<video>` and YouTube/Vimeo embeds supported.
 - `mediaRefs[]` populates on next project save; pre-existing docs rely on the legacy query path until then.
+
+### Phase 12 addendum — storytelling editor UX (2026-12-04)
+
+- `ProjectStoryEditor`: milestone/metric/version/block items now render as collapsible cards with summary headers (e.g. "Milestone 2 · backend · completed · 2026-03-01", "Text — Hello world…"); new/empty items auto-expand, filled items collapse. Reorder/remove actions stay visible in the collapsed header.
+- Unified save: `ProjectEditorForm` and `ProjectStoryEditor` are now `forwardRef` components exposing `submit()`/`save()`; the edit page header gained a "Save all" button that awaits the story PATCH first, then the form PATCH — sequential order required because project PATCHes replace the whole document and each re-reads existing state.
+- Verification: frontend `tsc --noEmit` ✓, `eslint` ✓, jest 20/20 ✓, `next build` ✓.

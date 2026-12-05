@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AdminProject, ProjectVisibility } from "@/types/admin";
 import {
   ADMIN_PROJECT_VISIBILITIES,
@@ -17,8 +17,14 @@ import {
   unpublishProject,
 } from "@/lib/admin/client";
 import { ProjectAnswersEditor } from "@/components/admin/ProjectAnswersEditor";
-import { ProjectEditorForm } from "@/components/admin/ProjectEditorForm";
-import { ProjectStoryEditor } from "@/components/admin/ProjectStoryEditor";
+import {
+  ProjectEditorForm,
+  type ProjectEditorFormHandle,
+} from "@/components/admin/ProjectEditorForm";
+import {
+  ProjectStoryEditor,
+  type ProjectStoryEditorHandle,
+} from "@/components/admin/ProjectStoryEditor";
 import { useToast } from "@/components/admin/toast";
 
 export default function EditProjectPage() {
@@ -33,6 +39,22 @@ export default function EditProjectPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const storyEditorRef = useRef<ProjectStoryEditorHandle>(null);
+  const editorFormRef = useRef<ProjectEditorFormHandle>(null);
+  const [savingAll, setSavingAll] = useState(false);
+
+  async function saveAll() {
+    setSavingAll(true);
+    try {
+      // Story first: project PATCHes replace the whole document, so the
+      // sequential order lets the form save re-read and preserve the
+      // freshly saved story.
+      await storyEditorRef.current?.save();
+      await editorFormRef.current?.submit();
+    } finally {
+      setSavingAll(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -145,6 +167,14 @@ export default function EditProjectPage() {
               </button>
             </>
           ) : null}
+          <button
+            type="button"
+            disabled={busy || savingAll}
+            onClick={() => void saveAll()}
+            className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {savingAll ? "Saving…" : "Save all"}
+          </button>
           <Link
             href={`/console/projects/${project.slug}/preview`}
             className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
@@ -204,9 +234,18 @@ export default function EditProjectPage() {
         </p>
       ) : null}
 
-      <ProjectEditorForm key={project.updatedAt} mode="edit" project={project} />
+      <ProjectEditorForm
+        key={project.updatedAt}
+        ref={editorFormRef}
+        mode="edit"
+        project={project}
+      />
 
-      <ProjectStoryEditor key={`story-${project.updatedAt}`} project={project} />
+      <ProjectStoryEditor
+        key={`story-${project.updatedAt}`}
+        ref={storyEditorRef}
+        project={project}
+      />
 
       <section className="rounded-2xl border border-border bg-surface p-6">
         <h2 className="font-display text-xl text-foreground">Questions &amp; answers</h2>
