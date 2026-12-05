@@ -6,6 +6,8 @@ import { getProjectBySlug, getRelatedProjects } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
 import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
+import { AnalyticsSectionView } from "@/components/analytics/AnalyticsSectionView";
+import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink";
 import { RelatedProjects } from "@/components/public/RelatedProjects";
 import { AddToCompareButton } from "@/components/public/compare/AddToCompareButton";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
@@ -133,13 +135,27 @@ async function ProjectDetail({
         </aside>
       </section>
 
-      <ProjectSections sections={project.sections} />
+      <AnalyticsSectionView
+        eventType="project_details_opened"
+        projectSlug={project.slug}
+        metadata={{ section: "details" }}
+      >
+        <ProjectSections sections={project.sections} />
+      </AnalyticsSectionView>
 
-      {project.story ? <ProjectStoryView story={project.story} /> : null}
+      {project.story ? (
+        <AnalyticsSectionView
+          eventType="story_section_viewed"
+          projectSlug={project.slug}
+          metadata={{ section: "story" }}
+        >
+          <ProjectStoryView story={project.story} />
+        </AnalyticsSectionView>
+      ) : null}
 
       <ProjectAnswers answers={project.answers} />
 
-      <RelatedProjects items={relatedProjects} />
+      <RelatedProjects items={relatedProjects} sourceSlug={project.slug} />
 
       <div className="mt-10">
         <AddToCompareButton slug={project.slug} />
@@ -152,15 +168,15 @@ async function ProjectDetail({
           </h2>
           <div className="mt-4 flex flex-wrap gap-3">
             {project.links.map((link) => (
-              <a
+              <TrackedExternalLink
                 key={`${project.id}-${link.url}`}
                 href={link.url}
-                target="_blank"
-                rel="noreferrer"
+                kind={link.kind}
+                projectSlug={project.slug}
                 className="inline-flex items-center justify-center rounded-full border border-border px-5 py-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 {link.label}
-              </a>
+              </TrackedExternalLink>
             ))}
           </div>
         </section>

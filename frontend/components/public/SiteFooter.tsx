@@ -1,5 +1,40 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ApiConnectionIndicator } from "@/components/public/ApiConnectionIndicator";
+import {
+  isAnalyticsOptedOut,
+  setAnalyticsOptedOut,
+  subscribeAnalyticsPreference,
+} from "@/lib/analytics";
+
+function getOptOutSnapshot() {
+  return isAnalyticsOptedOut();
+}
+
+function getServerSnapshot() {
+  return true;
+}
+
+function OptOutToggle() {
+  const optedOut = useSyncExternalStore(
+    subscribeAnalyticsPreference,
+    getOptOutSnapshot,
+    getServerSnapshot,
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={() => setAnalyticsOptedOut(!optedOut)}
+      className="text-muted/70 transition-colors hover:text-muted"
+      aria-pressed={optedOut}
+    >
+      {optedOut ? "Analytics: off" : "Analytics: on"}
+    </button>
+  );
+}
 
 export function SiteFooter() {
   return (
@@ -17,7 +52,10 @@ export function SiteFooter() {
             console
           </Link>
         </p>
-        <ApiConnectionIndicator />
+        <div className="flex items-center gap-4">
+          <OptOutToggle />
+          <ApiConnectionIndicator />
+        </div>
       </div>
     </footer>
   );

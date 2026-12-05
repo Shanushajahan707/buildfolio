@@ -893,3 +893,34 @@ Verified end-to-end against local backend (`:4000`, real MongoDB data: `orbit-sa
 - API smoke: `/api/public/projects/facets`, `/explore`, `/technology/:name`, `/:slug/related`, `/compare` all 200 with real data.
 
 Phase 13 complete. Remaining known limitation: manual related-project overrides in admin not implemented (spec marks optional; scoring is automatic).
+
+### Phase 14 — portfolio analytics & visitor insights (2026-12-06)
+
+#### What was built
+
+- **Data model**: `analytics_events` (raw events, TTL via `expiresAt`), `analytics_sessions` (pseudonymous session rollup, TTL), `analytics_daily` (per-day/eventType/projectSlug/pagePath aggregates with unique-session counts — retained indefinitely). Indexes in `ensureIndexes`; hourly `runAnalyticsMaintenance` in `main.ts` backfills aggregate gaps (≤30 days/run) and purges expired raw events; manual trigger via admin API.
+- **Ingestion**: `POST /api/public/analytics/events` accepts ≤20-event batches. Zod-validated, strict event-type allowlist (23 types), project slugs resolved against published projects only, metadata restricted to an allowlist of keys with control-char stripping and lowercased queries, bot UA filtering (missing/blocked UA dropped), dedicated rate limiter.
+- **Frontend engine** (`lib/analytics/`): typed `trackEvent`/`trackPageView`, 5 s batched flush via `sendBeacon`→`fetch` fallback, flush on `pagehide`/`visibilitychange`, 30-minute inactivity session in localStorage, opt-out toggle in site footer (`pu-analytics-opt-out`).
+- **Tracking integrations**: `AnalyticsTracker` in public layout classifies page views (page/project/explore/technology/compare) with path+query dedup; `TrackProjectClick` wrapper emits `project_card_clicked`/`related_project_clicked`/`search_result_selected` via event delegation; `TrackedExternalLink` maps link kinds to github/demo/external events; `AnalyticsSectionView` IntersectionObserver for details/story sections; ExploreBrowser diff-tracks filter/sort/pagination changes and debounced search submissions; ProjectExplorer, TechnologyProjectList, CompareExplorer, AddToCompareButton instrumented.
+- **Admin APIs** (all `requireAdmin`): `/api/admin/analytics/overview|traffic|projects|discovery|engagement|events|daily`, `GET /export` CSV, `POST /maintenance`. Range presets today/7d/30d/90d/all/custom with UTC boundaries, `project`/`eventType` filters, paginated event list (session IDs never returned).
+- **Dashboard** `/console/analytics`: period-delta stat cards, dependency-free SVG daily-traffic chart with table fallback, source/device/browser/landing distributions, session quality metrics, project performance table, search/technology/category/compare discovery insights, engagement breakdown, paginated raw-events browser, CSV export, maintenance runner. "Analytics" added to AdminShell nav.
+
+#### Privacy decisions
+
+- No IPs, raw user-agent strings, tokens, passwords, fingerprints, or PII collected. UA is parsed server-side into coarse device/browser categories only.
+- Session ID is a random UUID stored in localStorage, rotated after 30 min inactivity; never exposed in API responses.
+- Search queries lowercased, capped at 120 chars, control chars stripped; stored only as aggregate terms.
+- Referrer reduced to hostname (www stripped); `source` derived as direct/referral.
+- Raw events TTL-expire per `ANALYTICS_EVENT_RETENTION_DAYS` (default 90); daily aggregates are the long-term record.
+
+#### Verification (local)
+
+- Backend `tsc`/`eslint` ✓, `npm test` — 10 suites / **108 tests** ✓ (16 analytics cases: ingest validation, allowlist, bot drop, slug resolution, admin auth, overview/projects/discovery aggregation, date filters, retention purge, CSV export).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 7 suites / **47 tests** ✓ (11 new: consent opt-out, session rotation, batching/sendBeacon, discovery diff emission, pagination suppression, search metadata), `next build` ✓.
+
+#### Known limitations
+
+- Country/geo not collected (no privacy-safe source).
+- Session duration approximated from session first/last-seen timestamps.
+- `contact_link_clicked`/`cv_download_clicked` event types reserved — no such links exist on the site yet.
+- Live browser verification of event flow → dashboard pending.

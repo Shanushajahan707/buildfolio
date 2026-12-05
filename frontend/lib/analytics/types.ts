@@ -1,0 +1,43 @@
+export const ANALYTICS_EVENT_TYPES = [
+  "page_view",
+  "project_view",
+  "explore_visit",
+  "technology_visit",
+  "compare_visit",
+  "search_submitted",
+  "search_result_selected",
+  "technology_filter",
+  "category_filter",
+  "status_filter",
+  "sort_changed",
+  "pagination",
+  "project_card_clicked",
+  "project_details_opened",
+  "story_section_viewed",
+  "related_project_clicked",
+  "compare_add",
+  "compare_remove",
+  "github_link_clicked",
+  "demo_link_clicked",
+  "external_link_clicked",
+  "contact_link_clicked",
+  "cv_download_clicked",
+] as const;
+
+export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
+
+export type AnalyticsMetadataValue = string | number | boolean;
+export type AnalyticsMetadata = Record<string, AnalyticsMetadataValue>;
+
+export interface AnalyticsEventPayload {
+  eventType: AnalyticsEventType;
+  projectSlug?: string;
+  pagePath?: string;
+  metadata?: AnalyticsMetadata;
+}
+
+export interface AnalyticsBatchPayload {
+  sessionId?: string;
+  referrerDomain?: string;
+  events: AnalyticsEventPayload[];
+}

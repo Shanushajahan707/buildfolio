@@ -5,6 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Link2, Search, X } from "lucide-react";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
+import { trackProjectExternalLink } from "@/components/analytics/TrackedExternalLink";
+import { trackEvent } from "@/lib/analytics";
+import { trackSearchSubmission } from "@/lib/analytics/discovery";
 import {
   fetchCompareProjects,
   fetchProjectOptions,
@@ -106,6 +110,13 @@ export function CompareExplorer() {
     };
   }, [selection, selectionKey, projects, failed]);
 
+  const optionsCountRef = useRef(0);
+  const lastPickerSearchRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    optionsCountRef.current = options.length;
+  }, [options.length]);
+
   useEffect(() => {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
@@ -116,6 +127,15 @@ export function CompareExplorer() {
         setOptions(items);
         setOptionsLoading(false);
       });
+      const trimmed = pickerQuery.trim();
+      if (trimmed && lastPickerSearchRef.current !== trimmed) {
+        lastPickerSearchRef.current = trimmed;
+        trackSearchSubmission({
+          query: trimmed,
+          resultCount: optionsCountRef.current,
+          context: "compare-picker",
+        });
+      }
     }, PICKER_DEBOUNCE_MS);
     return () => {
       if (debounceRef.current) {
@@ -127,6 +147,11 @@ export function CompareExplorer() {
   const addProject = useCallback(
     (slug: string) => {
       if (!isValidProjectSlug(slug)) return;
+      trackEvent({
+        eventType: "compare_add",
+        projectSlug: slug,
+        metadata: { context: "compare" },
+      });
       setSelection((current) =>
         normalizeCompareSlugs([...current, slug]),
       );
@@ -135,6 +160,11 @@ export function CompareExplorer() {
   );
 
   const removeProject = useCallback((slug: string) => {
+    trackEvent({
+      eventType: "compare_remove",
+      projectSlug: slug,
+      metadata: { context: "compare" },
+    });
     setSelection((current) => current.filter((entry) => entry !== slug));
   }, []);
 
@@ -239,7 +269,16 @@ export function CompareExplorer() {
           })}
           <button
             type="button"
-            onClick={() => setSelection([])}
+            onClick={() => {
+              for (const slug of selection) {
+                trackEvent({
+                  eventType: "compare_remove",
+                  projectSlug: slug,
+                  metadata: { context: "compare", direction: "cleared" },
+                });
+              }
+              setSelection([]);
+            }}
             className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
           >
             Clear
@@ -388,6 +427,9 @@ export function CompareExplorer() {
                             target="_blank"
                             rel="noreferrer"
                             className="text-accent hover:underline"
+                            onClick={() =>
+                              trackProjectExternalLink(p.slug, link.url, link.kind)
+                            }
                           >
                             {link.label}
                           </a>
@@ -413,7 +455,9 @@ export function CompareExplorer() {
             Only one of the selected projects is still public. Add another to
             compare.
           </p>
-          <ProjectListItem project={projects[0]} index={1} />
+          <TrackProjectClick context="compare">
+            <ProjectListItem project={projects[0]} index={1} />
+          </TrackProjectClick>
         </div>
       ) : null}
     </div>
