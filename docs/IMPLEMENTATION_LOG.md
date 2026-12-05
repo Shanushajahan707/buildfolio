@@ -807,3 +807,19 @@ Git: `main` fast-forwarded to `2692072` (Phase 11 merge); branch `feature/phase-
 - `ProjectStoryEditor`: milestone/metric/version/block items now render as collapsible cards with summary headers (e.g. "Milestone 2 · backend · completed · 2026-03-01", "Text — Hello world…"); new/empty items auto-expand, filled items collapse. Reorder/remove actions stay visible in the collapsed header.
 - Unified save: `ProjectEditorForm` and `ProjectStoryEditor` are now `forwardRef` components exposing `submit()`/`save()`; the edit page header gained a "Save all" button that awaits the story PATCH first, then the form PATCH — sequential order required because project PATCHes replace the whole document and each re-reads existing state.
 - Verification: frontend `tsc --noEmit` ✓, `eslint` ✓, jest 20/20 ✓, `next build` ✓.
+
+### Phase 12 addendum — live browser verification (2026-12-04)
+
+End-to-end verification against local dev servers (`localhost:3000`, Playwright browser preview + curl).
+
+#### Setup
+
+- Logged in as admin (`Shanu@projectworld.com`), PATCHed a demo story onto `orbit-saas` (journey answers, 5 timeline milestones, architecture text, 2 content blocks, metrics, versions), exercised `hiddenSections`, then restored it.
+
+#### Results — all green
+
+- **Public case-study page** (`/projects/orbit-saas`): all 6 sections render in admin-defined order with matching anchor nav (`#story-journey` → `#story-versions`); journey Q&A, 5-milestone timeline, architecture areas, blocks, metrics, and version history all display. Empty-section suppression confirmed on legacy projects without `story`.
+- **Section visibility**: `hiddenSections: ["versions","metrics"]` removed both sections from nav and content on next fetch; restoring returned all 6. Next.js dev cache lag (~15–60s, `PUBLIC_CACHE_LIFE`) observed — expected, not a bug.
+- **Admin editor**: collapsible cards show correct summaries and expand/collapse on click; "Save all" returned 200 for both story and project PATCHes; preview page (`/console/projects/orbit-saas/preview`) renders the saved story.
+- **API**: `GET /api/public/projects/orbit-saas` returns full `story` subdocument; unauthenticated admin write → 401; invalid block type → 400.
+- **Git**: branch `feature/phase-12-storytelling` pushed to origin (commits `5411dd6`, `1e9b97a`).
