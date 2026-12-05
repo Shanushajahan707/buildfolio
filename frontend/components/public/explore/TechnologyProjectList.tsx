@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
+import { trackEvent } from "@/lib/analytics";
 import type { PublicProjectSummary, TechnologyDetail } from "@/types/project";
 
 const REQUEST_TIMEOUT_MS = 8000;
@@ -70,12 +72,13 @@ export function TechnologyProjectList({
     <div className="space-y-6">
       <div className="grid gap-4">
         {items.map((project, index) => (
-          <ProjectListItem
-            key={project.id}
-            project={project}
-            index={(page - 1) * 12 + index + 1}
-            featured={project.isFeatured}
-          />
+          <TrackProjectClick key={project.id} context="technology">
+            <ProjectListItem
+              project={project}
+              index={(page - 1) * 12 + index + 1}
+              featured={project.isFeatured}
+            />
+          </TrackProjectClick>
         ))}
       </div>
 
@@ -83,7 +86,13 @@ export function TechnologyProjectList({
         <div className="flex flex-col items-center gap-2 pt-2">
           <button
             type="button"
-            onClick={() => void loadMore()}
+            onClick={() => {
+              trackEvent({
+                eventType: "pagination",
+                metadata: { direction: "more", context: "technology", technology: name },
+              });
+              void loadMore();
+            }}
             disabled={loading}
             className="rounded-full border border-border px-6 py-2.5 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
           >

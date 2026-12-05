@@ -10,6 +10,8 @@ import {
 } from "react";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { ProjectsGridSkeleton } from "@/components/public/ProjectListSkeleton";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
+import { trackExploreStateChange, trackSearchSubmission } from "@/lib/analytics/discovery";
 import { fetchExploreProjects } from "@/lib/public-api-client";
 import {
   DEFAULT_EXPLORE_STATE,
@@ -83,6 +85,7 @@ export function ExploreBrowser({
 
   const navigate = useCallback(
     (state: ExploreState, mode: "push" | "replace" = "push") => {
+      trackExploreStateChange(urlState, state);
       const query = exploreStateToQueryString(state);
       const href = `${pathname}${query}`;
       if (mode === "replace") {
@@ -91,7 +94,7 @@ export function ExploreBrowser({
         router.push(href, { scroll: false });
       }
     },
-    [pathname, router],
+    [pathname, router, urlState],
   );
 
   const updateState = useCallback(
@@ -140,6 +143,38 @@ export function ExploreBrowser({
 
   const result = current;
   const showSkeleton = pending;
+
+  const searchSignature = useMemo(
+    () =>
+      JSON.stringify({
+        q: urlState.q,
+        t: urlState.technologies,
+        c: urlState.categories,
+        s: urlState.statuses,
+        f: urlState.featured,
+        a: urlState.approach,
+        x: urlState.complexity,
+        y: urlState.year,
+      }),
+    [urlState],
+  );
+  const lastSearchSignatureRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!urlState.q?.trim()) {
+      lastSearchSignatureRef.current = null;
+      return;
+    }
+    if (!result || lastSearchSignatureRef.current === searchSignature) {
+      return;
+    }
+    lastSearchSignatureRef.current = searchSignature;
+    trackSearchSubmission({
+      query: urlState.q,
+      resultCount: result.total,
+      context: "explore",
+    });
+  }, [result, searchSignature, urlState.q]);
 
   const chips = useMemo<Chip[]>(() => {
     const list: Chip[] = [];
@@ -345,13 +380,18 @@ export function ExploreBrowser({
               className={`grid gap-4 transition-opacity ${pending ? "opacity-60" : ""}`}
             >
               {result.items.map((project, index) => (
-                <ProjectListItem
+                <TrackProjectClick
                   key={project.id}
-                  project={project}
-                  index={(result.page - 1) * result.limit + index + 1}
-                  featured={project.isFeatured}
-                  highlightQuery={urlState.q}
-                />
+                  context="explore"
+                  searchQuery={urlState.q}
+                >
+                  <ProjectListItem
+                    project={project}
+                    index={(result.page - 1) * result.limit + index + 1}
+                    featured={project.isFeatured}
+                    highlightQuery={urlState.q}
+                  />
+                </TrackProjectClick>
               ))}
             </div>
           ) : result ? (

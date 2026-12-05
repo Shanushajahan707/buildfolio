@@ -387,3 +387,28 @@ Acceptance criteria:
 - Related projects exclude self, dedupe, explainable scoring, recency fallback.
 - Comparison limited to 2–3 public projects; missing data shown as unavailable.
 - Existing project detail, Phase 12 storytelling, and admin flows keep working.
+
+## Phase 14 — Portfolio analytics & visitor insights engine
+
+Goal: privacy-conscious first-party analytics measuring traffic, project performance, discovery behavior, and engagement — surfaced in a dedicated `/console/analytics` admin dashboard.
+
+Reference: branch `feature/phase-14-portfolio-analytics`.
+
+Tasks:
+
+- [x] 14.1 Analytics architecture: `AnalyticsEvent`/`AnalyticsSession`/`AnalyticsDailyAggregate` collections, repository interface + Mongo provider, Zod validators, index design, env retention config.
+- [x] 14.2 Event ingestion: `POST /api/public/analytics/events` — batched (≤20), strict event-type allowlist, project-slug resolution server-side, UA bot filtering, metadata allowlist sanitization, rate limiting.
+- [x] 14.3 Frontend tracking engine: `lib/analytics/` (typed client, batching, sendBeacon/fetch flush, 30-min pseudonymous session, localStorage opt-out), `AnalyticsTracker` page-view classifier, `TrackProjectClick`, `TrackedExternalLink`, `AnalyticsSectionView`, discovery diff tracking.
+- [x] 14.4 Aggregation engine: daily aggregate upserts per (date, eventType, projectSlug, pagePath) with unique-session counts; hourly scheduled maintenance in `main.ts`; gap backfill up to 30 days; manual `POST /api/admin/analytics/maintenance`.
+- [x] 14.5 Analytics APIs: `GET /api/admin/analytics/{overview,traffic,projects,discovery,engagement,events,daily}` + `GET /export` CSV — all `requireAdmin`, range presets (today/7d/30d/90d/all/custom) with UTC boundaries, project/eventType filters, pagination.
+- [x] 14.6 Admin dashboard `/console/analytics`: overview stat cards with period deltas, daily traffic SVG chart, sources/devices/browsers/landing pages, session quality, project performance table, discovery insights, engagement breakdown, raw events browser, nav entry in AdminShell.
+- [x] 14.7 Export & retention: CSV export of raw events (≤50k rows), TTL indexes on `expiresAt` (raw events + sessions, `ANALYTICS_EVENT_RETENTION_DAYS`, default 90), aggregates retained indefinitely, footer opt-out toggle.
+- [x] 14.8 Tests + verification: backend suite + frontend suite green, lint/typecheck/builds.
+
+Acceptance criteria:
+
+- No IPs, tokens, passwords, raw UA strings, fingerprints, or PII stored; session IDs pseudonymous and never exposed in admin APIs.
+- Tracking failures never break the site; opt-out honored client-side.
+- Admin endpoints authorization-protected; project references resolved server-side; published-visibility enforced.
+- Daily aggregates computed off the request path; raw-event TTL preserves history.
+- Existing discovery, comparison, storytelling, and admin flows keep working.

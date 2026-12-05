@@ -1,9 +1,11 @@
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
+import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
 import { getDatabase } from './database.provider.js';
 import { createAdminRepository } from './admin.repository.js';
+import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
@@ -94,6 +96,39 @@ export function createLazyPublicRepositories(): PublicRepositories {
   };
 
   return { projects, themes, questions };
+}
+
+export function getAnalyticsRetentionDays(): number {
+  const value = Number(process.env.ANALYTICS_EVENT_RETENTION_DAYS ?? 90);
+  return Number.isInteger(value) && value >= 1 && value <= 3650 ? value : 90;
+}
+
+export function createLazyAnalyticsRepository(): AnalyticsRepository {
+  const load = lazy(async () => createAnalyticsRepository(await getDatabase()));
+  return {
+    insertEvents: (events) => load().then((repo) => repo.insertEvents(events)),
+    touchSessions: (touches) => load().then((repo) => repo.touchSessions(touches)),
+    countEvents: (range) => load().then((repo) => repo.countEvents(range)),
+    dailySeries: (range) => load().then((repo) => repo.dailySeries(range)),
+    countByEventType: (range) =>
+      load().then((repo) => repo.countByEventType(range)),
+    groupBy: (query) => load().then((repo) => repo.groupBy(query)),
+    groupByPair: (query) => load().then((repo) => repo.groupByPair(query)),
+    projectStats: (range) => load().then((repo) => repo.projectStats(range)),
+    sessionStats: (range) => load().then((repo) => repo.sessionStats(range)),
+    sessionGroupBy: (range, field, limit) =>
+      load().then((repo) => repo.sessionGroupBy(range, field, limit)),
+    listEvents: (query) => load().then((repo) => repo.listEvents(query)),
+    listEventsForExport: (range, eventType, limit) =>
+      load().then((repo) => repo.listEventsForExport(range, eventType, limit)),
+    listDailyAggregates: (range) =>
+      load().then((repo) => repo.listDailyAggregates(range)),
+    latestAggregateDate: () => load().then((repo) => repo.latestAggregateDate()),
+    aggregateDays: (dates) => load().then((repo) => repo.aggregateDays(dates)),
+    purgeEventsBefore: (cutoff) =>
+      load().then((repo) => repo.purgeEventsBefore(cutoff)),
+    coverage: () => load().then((repo) => repo.coverage()),
+  };
 }
 
 export function createLazyAdminRepositories(): AdminRepositories {

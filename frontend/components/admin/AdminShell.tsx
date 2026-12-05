@@ -40,6 +40,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       active: pathname === "/console",
     },
     {
+      href: "/console/analytics",
+      label: "Analytics",
+      active: pathname.startsWith("/console/analytics"),
+    },
+    {
       href: "/console/questions",
       label: "Questions",
       active: pathname.startsWith("/console/questions"),

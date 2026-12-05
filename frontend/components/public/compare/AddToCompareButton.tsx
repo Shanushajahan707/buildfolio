@@ -8,6 +8,7 @@ import {
   readCompareSelection,
   writeCompareSelection,
 } from "@/lib/compare";
+import { trackEvent } from "@/lib/analytics";
 
 export function AddToCompareButton({ slug }: { slug: string }) {
   const router = useRouter();
@@ -32,6 +33,11 @@ export function AddToCompareButton({ slug }: { slug: string }) {
     const normalized = next.filter((entry, index) => next.indexOf(entry) === index);
     setSelected(normalized);
     writeCompareSelection(normalized);
+    trackEvent({
+      eventType: inCompare ? "compare_remove" : "compare_add",
+      projectSlug: slug,
+      metadata: { context: "project-page" },
+    });
     router.push(
       normalized.length > 0
         ? `/compare?projects=${normalized.join(",")}`

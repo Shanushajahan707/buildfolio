@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
 import { PublicEffects } from "@/components/animations/PublicEffects";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
@@ -23,6 +24,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <PublicEffects />
+      <Suspense fallback={null}>
+        <AnalyticsTracker />
+      </Suspense>
       <SiteHeader />
       <main id="main" className="flex-1">
         {children}

@@ -1,7 +1,14 @@
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
 import type { RelatedProject } from "@/types/project";
 
-export function RelatedProjects({ items }: { items: RelatedProject[] }) {
+export function RelatedProjects({
+  items,
+  sourceSlug,
+}: {
+  items: RelatedProject[];
+  sourceSlug?: string;
+}) {
   if (items.length === 0) {
     return null;
   }
@@ -27,7 +34,9 @@ export function RelatedProjects({ items }: { items: RelatedProject[] }) {
                   : ""}
               </p>
             ) : null}
-            <ProjectListItem project={project} index={index + 1} />
+            <TrackProjectClick context="related" sourceSlug={sourceSlug}>
+              <ProjectListItem project={project} index={index + 1} />
+            </TrackProjectClick>
           </div>
         ))}
       </div>

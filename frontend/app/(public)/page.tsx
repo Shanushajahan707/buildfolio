@@ -4,6 +4,7 @@ import { ProjectExplorer } from "@/components/public/ProjectExplorer";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { Reveal } from "@/components/animations/Reveal";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
 import { getFeaturedProjects, getPublicProjectsPage } from "@/lib/projects";
 
 function HomeProjectsFallback() {
@@ -44,12 +45,13 @@ export async function HomeProjects() {
         />
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           {featuredProjects.map((project, index) => (
-            <ProjectListItem
-              key={project.id}
-              project={project}
-              index={index + 1}
-              featured
-            />
+            <TrackProjectClick key={project.id} context="featured">
+              <ProjectListItem
+                project={project}
+                index={index + 1}
+                featured
+              />
+            </TrackProjectClick>
           ))}
         </div>
         <div className="mt-10">

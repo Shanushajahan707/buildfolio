@@ -4,9 +4,15 @@ import {
   closeDatabase,
   ensureIndexes,
 } from './providers/database.provider.js';
-import { createLazyAdminRepositories } from './providers/index.js';
+import {
+  createLazyAdminRepositories,
+  createLazyAnalyticsRepository,
+  createLazyPublicRepositories,
+  getAnalyticsRetentionDays,
+} from './providers/index.js';
 import { tokenService } from './providers/token.provider.js';
 import { ensureInitialAdmin } from './usecases/admin-auth.usecase.js';
+import { runAnalyticsMaintenance } from './usecases/analytics-report.usecase.js';
 
 const env = loadEnv();
 const app = createApp();
@@ -34,6 +40,29 @@ ensureInitialAdmin(
   .catch((error: unknown) => {
     console.error('Initial admin setup failed:', error);
   });
+
+const analyticsMaintenanceDeps = {
+  analytics: createLazyAnalyticsRepository(),
+  projects: createLazyPublicRepositories().projects,
+  retentionDays: getAnalyticsRetentionDays(),
+};
+
+function runAnalyticsJob(): void {
+  void runAnalyticsMaintenance(analyticsMaintenanceDeps)
+    .then((result) => {
+      if (result.documentsUpserted > 0 || result.rawEventsPurged > 0) {
+        console.log(
+          `Analytics maintenance: ${result.documentsUpserted} aggregate docs, ${result.rawEventsPurged} raw events purged`,
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      console.error('Analytics maintenance failed:', error);
+    });
+}
+
+runAnalyticsJob();
+setInterval(runAnalyticsJob, 60 * 60 * 1000).unref();
 
 server.on('error', (error) => {
   console.error('Failed to start Project Universe API:', error);

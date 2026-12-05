@@ -78,7 +78,7 @@ export async function refreshSession(): Promise<AdminProfile> {
   return refreshPromise;
 }
 
-async function adminRequest<T>(
+export async function adminRequest<T>(
   path: string,
   init: RequestInit = {},
   retryOnUnauthorized = true,

@@ -1,8 +1,11 @@
 "use client";
 
 import { Search, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
+import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
+import { trackEvent } from "@/lib/analytics";
+import { trackSearchSubmission } from "@/lib/analytics/discovery";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { fetchPublicProjectsPage } from "@/lib/public-api-client";
 import type { ProjectCategory, ProjectStatus, PublicProjectSummary } from "@/types/project";
@@ -85,6 +88,31 @@ export function ProjectExplorer({
     });
   }, [allProjects, category, featuredOnly, query, status]);
 
+  const filteredCountRef = useRef(filteredProjects.length);
+  const lastSearchRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    filteredCountRef.current = filteredProjects.length;
+  }, [filteredProjects.length]);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      lastSearchRef.current = null;
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (lastSearchRef.current === trimmed) return;
+      lastSearchRef.current = trimmed;
+      trackSearchSubmission({
+        query: trimmed,
+        resultCount: filteredCountRef.current,
+        context: "archive",
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [query]);
+
   function resetFilters() {
     setQuery("");
     setCategory("all");
@@ -117,7 +145,14 @@ export function ProjectExplorer({
           </span>
           <select
             value={category}
-            onChange={(event) => setCategory(event.target.value as "all" | ProjectCategory)}
+            onChange={(event) => {
+              const value = event.target.value as "all" | ProjectCategory;
+              setCategory(value);
+              trackEvent({
+                eventType: "category_filter",
+                metadata: { value: value === "all" ? "all" : value, context: "archive" },
+              });
+            }}
             className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent"
           >
             {categoryOptions.map((option) => (
@@ -134,7 +169,14 @@ export function ProjectExplorer({
           </span>
           <select
             value={status}
-            onChange={(event) => setStatus(event.target.value as "all" | ProjectStatus)}
+            onChange={(event) => {
+              const value = event.target.value as "all" | ProjectStatus;
+              setStatus(value);
+              trackEvent({
+                eventType: "status_filter",
+                metadata: { value: value === "all" ? "all" : value, context: "archive" },
+              });
+            }}
             className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent"
           >
             {statusOptions.map((option) => (
@@ -175,12 +217,13 @@ export function ProjectExplorer({
       {filteredProjects.length > 0 ? (
         <div className="grid gap-4">
           {filteredProjects.map((project, index) => (
-            <ProjectListItem
-              key={project.id}
-              project={project}
-              index={index + 1}
-              featured={project.isFeatured}
-            />
+            <TrackProjectClick key={project.id} context="archive">
+              <ProjectListItem
+                project={project}
+                index={index + 1}
+                featured={project.isFeatured}
+              />
+            </TrackProjectClick>
           ))}
         </div>
       ) : (
@@ -196,7 +239,13 @@ export function ProjectExplorer({
         <div className="flex flex-col items-center gap-2 pt-4">
           <button
             type="button"
-            onClick={() => void loadMore()}
+            onClick={() => {
+              trackEvent({
+                eventType: "pagination",
+                metadata: { direction: "more", context: "archive" },
+              });
+              void loadMore();
+            }}
             disabled={loadingMore}
             className="rounded-full border border-border px-6 py-2.5 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
           >
