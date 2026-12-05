@@ -923,4 +923,11 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Country/geo not collected (no privacy-safe source).
 - Session duration approximated from session first/last-seen timestamps.
 - `contact_link_clicked`/`cv_download_clicked` event types reserved — no such links exist on the site yet.
-- Live browser verification of event flow → dashboard pending.
+- Browser-level verification of the dashboard pending; API smoke verified live (see below).
+
+#### Live API smoke (local backend :4000)
+
+- `POST /api/public/analytics/events` valid batch → `202 {"accepted":2,"dropped":0}`.
+- Invalid `eventType` → `400 VALIDATION_ERROR` with allowlist details.
+- Bot user-agent (Googlebot) → `202 {"accepted":0,"dropped":1}`.
+- `GET /api/admin/analytics/overview` unauthenticated → `401 AUTH_REQUIRED`.
