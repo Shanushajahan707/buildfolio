@@ -81,6 +81,7 @@ export async function getPublicProjectBySlug(
     fullDescription: project.fullDescription,
     links: project.links,
     sections: project.sections,
+    story: project.story,
     answers: answers.map((answer) =>
       toPublicProjectAnswer(answer, labelByKey.get(answer.templateKey) ?? answer.templateKey),
     ),

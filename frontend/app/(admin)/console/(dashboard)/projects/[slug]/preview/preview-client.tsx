@@ -10,6 +10,7 @@ import {
   listQuestionTemplates,
 } from "@/lib/admin/client";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
+import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import type { AdminProject } from "@/types/admin";
 import type { PublicProjectAnswer } from "@/types/project";
@@ -157,6 +158,8 @@ export default function ProjectPreviewPage() {
         ) : null}
 
         <ProjectSections sections={project.sections} />
+
+        {project.story ? <ProjectStoryView story={project.story} /> : null}
 
         <ProjectAnswers answers={answers} />
 

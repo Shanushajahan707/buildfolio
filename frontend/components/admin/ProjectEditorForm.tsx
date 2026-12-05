@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useState,
+  type FormEvent,
+} from "react";
 import type {
   AdminProject,
   AdminProjectPatch,
@@ -154,13 +161,17 @@ function toPayload(form: FormState, includeSlug: boolean): AdminProjectWrite | A
   return includeSlug ? { ...base, slug: form.slug.trim() } : base;
 }
 
-export function ProjectEditorForm({
-  mode,
-  project,
-}: {
-  mode: "create" | "edit";
-  project?: AdminProject;
-}) {
+export interface ProjectEditorFormHandle {
+  submit: () => Promise<boolean>;
+}
+
+export const ProjectEditorForm = forwardRef<
+  ProjectEditorFormHandle,
+  {
+    mode: "create" | "edit";
+    project?: AdminProject;
+  }
+>(function ProjectEditorForm({ mode, project }, ref) {
   const router = useRouter();
   const toast = useToast();
   const [form, setForm] = useState<FormState>(() => initialState(project));
@@ -202,8 +213,7 @@ export function ProjectEditorForm({
     setSavedAt(null);
   };
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const performSubmit = useCallback(async (): Promise<boolean> => {
     setError(null);
     setPending(true);
     try {
@@ -211,13 +221,14 @@ export function ProjectEditorForm({
         const created = await createProject(toPayload(form, true) as AdminProjectWrite);
         toast.success("Project created");
         router.push(`/console/projects/${created.slug}`);
-        return;
+        return true;
       }
-      if (!project) return;
+      if (!project) return false;
       await updateProject(project.slug, toPayload(form, false));
       toast.success("Changes saved");
       setDirty(false);
       setSavedAt(new Date().toLocaleTimeString());
+      return true;
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -237,9 +248,17 @@ export function ProjectEditorForm({
           : "Failed to save the project.";
       setError(message);
       toast.error(message);
+      return false;
     } finally {
       setPending(false);
     }
+  }, [form, mode, project, router, toast]);
+
+  useImperativeHandle(ref, () => ({ submit: performSubmit }), [performSubmit]);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void performSubmit();
   }
 
   return (
@@ -451,4 +470,4 @@ export function ProjectEditorForm({
       </div>
     </form>
   );
-}
+});

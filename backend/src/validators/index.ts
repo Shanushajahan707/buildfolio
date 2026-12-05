@@ -20,6 +20,7 @@ export {
   questionTemplatePatchSchema,
   questionTemplateWriteSchema,
   questionTemplatesQuerySchema,
+  storySchema,
   themePatchSchema,
   themeSlugParamsSchema,
   themeWriteSchema,

@@ -340,3 +340,25 @@ Acceptance criteria:
 - Project Universe uses its own Git repository and feature branch.
 - Frontend and backend are separate deployable applications within the same repository.
 - MongoDB Atlas, Vercel, Render, and Cloudinary are the intended production services.
+
+## Phase 12 — Advanced project storytelling engine
+
+Goal: turn a project record into a structured, customizable technical case study — timeline, architecture notes, development journey, typed content blocks, metrics, and version history — all optional and admin-managed.
+
+Reference: branch `feature/phase-12-storytelling`.
+
+Tasks:
+
+- [x] Backend: `story` field on project documents — fixed collections (timeline milestones, architecture areas, journey Q&A, metrics, versions) + typed `blocks[]` + `sectionOrder`/`hiddenSections`.
+- [x] Backend: Zod discriminated-union validation per block type; entity → mapper → repository → DTO plumbing; story exposed on public detail only.
+- [x] Backend: `mediaRefs[]` flattened public-ID index on save so Cloudinary deletion guard covers story media (legacy `sections.images.publicId` path still checked).
+- [x] Frontend: `ProjectStoryView` public renderer (ordered/hidden-aware sections, anchor nav) on project detail + admin preview.
+- [x] Frontend: `ProjectStoryEditor` admin panel (own PATCH save) with per-type block editing and Cloudinary media reuse.
+- [x] Tests: story schema validation, mapper round-trip, use-case persistence, public exposure rules.
+
+Acceptance criteria:
+
+- All storytelling content optional; legacy projects render unchanged (`story: null`).
+- Invalid block content rejected with `VALIDATION_ERROR`; admin-only writes via existing auth.
+- Public visitors only see story content on published + public projects.
+- Blocks reorderable; section order/visibility honored; media references guarded.

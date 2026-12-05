@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getProjectBySlug } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
+import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 
 export async function generateMetadata({
@@ -129,6 +130,8 @@ async function ProjectDetail({
       </section>
 
       <ProjectSections sections={project.sections} />
+
+      {project.story ? <ProjectStoryView story={project.story} /> : null}
 
       <ProjectAnswers answers={project.answers} />
 

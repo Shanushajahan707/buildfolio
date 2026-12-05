@@ -5,6 +5,7 @@ import type {
   ProjectSection,
   ProjectSectionType,
   ProjectStatus,
+  ProjectStory,
   ProjectTechnology,
   TechnologyCategory,
 } from "@/types/project";
@@ -99,6 +100,7 @@ export interface AdminProject {
   themeSlug: string | null;
   links: ProjectLink[];
   sections: AdminProjectSection[];
+  story: ProjectStory | null;
   internalNotes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -126,6 +128,7 @@ export interface AdminProjectWrite {
   themeSlug: string | null;
   links: ProjectLink[];
   sections: AdminProjectSection[];
+  story?: ProjectStory | null;
   internalNotes: string | null;
 }
 
