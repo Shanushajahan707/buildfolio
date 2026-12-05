@@ -1,5 +1,7 @@
 import type {
+  ProjectApproach,
   ProjectCategory,
+  ProjectComplexity,
   ProjectLink,
   ProjectLinkKind,
   ProjectSection,
@@ -40,6 +42,19 @@ export const ADMIN_PROJECT_PUBLICATIONS: readonly ProjectPublicationState[] = [
   "draft",
   "published",
   "archived",
+];
+
+export const ADMIN_PROJECT_APPROACHES: readonly ProjectApproach[] = [
+  "coded",
+  "ai-assisted",
+  "vibe-coded",
+  "hybrid",
+];
+
+export const ADMIN_PROJECT_COMPLEXITIES: readonly ProjectComplexity[] = [
+  "simple",
+  "moderate",
+  "advanced",
 ];
 
 export const ADMIN_TECHNOLOGY_CATEGORIES: readonly TechnologyCategory[] = [
@@ -96,6 +111,8 @@ export interface AdminProject {
   accentColor: string;
   isFeatured: boolean;
   displayOrder: number;
+  approach?: ProjectApproach | null;
+  complexity?: ProjectComplexity | null;
   publishedAt: string | null;
   themeSlug: string | null;
   links: ProjectLink[];
@@ -124,6 +141,8 @@ export interface AdminProjectWrite {
   accentColor: string;
   isFeatured: boolean;
   displayOrder: number;
+  approach?: ProjectApproach | null;
+  complexity?: ProjectComplexity | null;
   publishedAt: string | null;
   themeSlug: string | null;
   links: ProjectLink[];

@@ -273,3 +273,111 @@ export interface PublicProject extends PublicProjectSummary {
   answers: PublicProjectAnswer[];
   theme: PublicTheme | null;
 }
+
+export type ProjectApproach = "coded" | "ai-assisted" | "vibe-coded" | "hybrid";
+export type ProjectComplexity = "simple" | "moderate" | "advanced";
+
+export type ExploreSort =
+  | "latest"
+  | "oldest"
+  | "updated"
+  | "title-asc"
+  | "title-desc"
+  | "featured";
+
+export type TechnologyMatchMode = "any" | "all";
+
+export interface ExploreResult {
+  items: PublicProjectSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface DiscoveryFacets {
+  technologies: PublicProjectTechnologyCount[];
+  categories: PublicProjectCategoryCount[];
+  statuses: { status: ProjectStatus; count: number }[];
+  approaches: { approach: ProjectApproach; count: number }[];
+  complexities: { complexity: ProjectComplexity; count: number }[];
+  years: { year: number; count: number }[];
+}
+
+export interface PublicProjectTechnologyCount {
+  name: string;
+  category: TechnologyCategory;
+  count: number;
+}
+
+export interface PublicProjectCategoryCount {
+  category: ProjectCategory;
+  count: number;
+}
+
+export interface TechnologyDetail {
+  name: string;
+  count: number;
+  categories: PublicProjectCategoryCount[];
+  relatedTechnologies: PublicProjectTechnologyCount[];
+  projects: PublicProjectSummary[];
+  page: number;
+  totalPages: number;
+}
+
+export interface RelatedProject extends PublicProjectSummary {
+  sharedTechnologies: string[];
+}
+
+export interface RelatedProjectsResult {
+  items: RelatedProject[];
+}
+
+export interface CompareProject extends PublicProjectSummary {
+  links: ProjectLink[];
+  approach: ProjectApproach | null;
+  complexity: ProjectComplexity | null;
+  updatedAt: string | null;
+}
+
+export const PROJECT_APPROACHES: readonly ProjectApproach[] = [
+  "coded",
+  "ai-assisted",
+  "vibe-coded",
+  "hybrid",
+];
+
+export const PROJECT_COMPLEXITIES: readonly ProjectComplexity[] = [
+  "simple",
+  "moderate",
+  "advanced",
+];
+
+export const EXPLORE_SORTS: readonly ExploreSort[] = [
+  "latest",
+  "oldest",
+  "updated",
+  "title-asc",
+  "title-desc",
+  "featured",
+];
+
+export const PROJECT_CATEGORY_VALUES: readonly ProjectCategory[] = [
+  "personal",
+  "client",
+  "business",
+  "experimental",
+  "learning",
+  "open-source",
+];
+
+export const PROJECT_STATUS_VALUES: readonly ProjectStatus[] = [
+  "idea",
+  "planning",
+  "development",
+  "completed",
+  "live",
+  "maintaining",
+  "archived",
+  "discontinued",
+];

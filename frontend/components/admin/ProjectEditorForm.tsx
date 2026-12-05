@@ -17,7 +17,9 @@ import type {
   AdminProjectWrite,
 } from "@/types/admin";
 import {
+  ADMIN_PROJECT_APPROACHES,
   ADMIN_PROJECT_CATEGORIES,
+  ADMIN_PROJECT_COMPLEXITIES,
   ADMIN_PROJECT_PUBLICATIONS,
   ADMIN_PROJECT_STATUSES,
   ADMIN_PROJECT_VISIBILITIES,
@@ -108,6 +110,8 @@ interface FormState {
   accentColor: string;
   isFeatured: boolean;
   displayOrder: string;
+  approach: string;
+  complexity: string;
   publishedAt: string;
   themeSlug: string;
   links: ProjectLink[];
@@ -130,6 +134,8 @@ function initialState(project?: AdminProject): FormState {
     accentColor: project?.accentColor ?? "#2dd4bf",
     isFeatured: project?.isFeatured ?? false,
     displayOrder: String(project?.displayOrder ?? 0),
+    approach: project?.approach ?? "",
+    complexity: project?.complexity ?? "",
     publishedAt: toDateTimeLocal(project?.publishedAt ?? null),
     themeSlug: project?.themeSlug ?? "",
     links: project?.links ?? [],
@@ -152,6 +158,8 @@ function toPayload(form: FormState, includeSlug: boolean): AdminProjectWrite | A
     accentColor: form.accentColor,
     isFeatured: form.isFeatured,
     displayOrder: Number.parseInt(form.displayOrder, 10) || 0,
+    approach: (form.approach || null) as AdminProjectWrite["approach"],
+    complexity: (form.complexity || null) as AdminProjectWrite["complexity"],
     publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : null,
     themeSlug: form.themeSlug.trim() || null,
     links: cleanLinks(form.links),
@@ -339,6 +347,20 @@ export const ProjectEditorForm = forwardRef<
               min={0}
               value={form.displayOrder}
               onChange={(e) => set("displayOrder", e.target.value)}
+            />
+          </Field>
+          <Field label="Development approach" hint="Optional — used by discovery filters.">
+            <SelectInput
+              value={form.approach}
+              onChange={(e) => set("approach", e.target.value)}
+              options={["", ...ADMIN_PROJECT_APPROACHES]}
+            />
+          </Field>
+          <Field label="Complexity" hint="Optional — used by discovery filters.">
+            <SelectInput
+              value={form.complexity}
+              onChange={(e) => set("complexity", e.target.value)}
+              options={["", ...ADMIN_PROJECT_COMPLEXITIES]}
             />
           </Field>
           <Field label="Published at">

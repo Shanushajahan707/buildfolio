@@ -823,3 +823,73 @@ End-to-end verification against local dev servers (`localhost:3000`, Playwright 
 - **Admin editor**: collapsible cards show correct summaries and expand/collapse on click; "Save all" returned 200 for both story and project PATCHes; preview page (`/console/projects/orbit-saas/preview`) renders the saved story.
 - **API**: `GET /api/public/projects/orbit-saas` returns full `story` subdocument; unauthenticated admin write → 401; invalid block type → 400.
 - **Git**: branch `feature/phase-12-storytelling` pushed to origin (commits `5411dd6`, `1e9b97a`).
+
+### Phase 13 — discovery backend API (2026-12-05)
+
+Git: `main` fast-forwarded to `062e682` (Phase 12 merge); branch `feature/phase-13-project-discovery` created from `main`.
+
+#### What was built (13.1–13.2)
+
+- **Schema**: optional `approach` (`coded` | `ai-assisted` | `vibe-coded` | `hybrid`) and `complexity` (`simple` | `moderate` | `advanced`) on project documents; both nullable/absent for legacy docs. Year filter derives from `publishedAt` → `createdAt` fallback via `$expr`/`$year` (no migration needed). Categories double as project types; no separate tags field — technologies + story content cover keyword search.
+- **Repository**: `explore()` (server-side filter/sort/page + `countDocuments` total), `listDiscoveryFacets()` (6 parallel aggregations), `getTechnologyOverview()` (count + categories + co-technologies + paged projects), `listPublishedForScoring()` (light projection, no N+1), `findPublishedBySlugs()`. Category/technology aggregations extracted into shared helpers.
+- **Search**: case-insensitive escaped-regex `$or` across title/tagline/descriptions/technologies/category + Phase 12 story fields (journey, architecture, timeline, metrics, versions, blocks).
+- **Technology matching**: multi-select with `any`/`all` modes via `$or`/`$and` of exact case-insensitive `technologies.name` matches.
+- **Sorts**: latest, oldest, updated, title A–Z/Z–A (en collation strength 2), featured-first.
+- **Endpoints** (all under `/api/public`, Zod-validated, public-visibility enforced):
+  - `GET /projects/explore?q=&technology=&technologyMatch=&category=&status=&featured=&approach=&complexity=&year=&sort=&page=&limit=`
+  - `GET /projects/filters`
+  - `GET /projects/technology/:name?page=&limit=`
+  - `GET /projects/:slug/related?limit=` (weighted scoring: shared tech ×4, category ×2, approach/complexity ×1; recency fallback to ≥3)
+  - `GET /projects/compare?slugs=a,b,c` (2–3 unique public slugs)
+- **Indexes** (`ensureIndexes`): `public_technologies`, `public_category`, `public_status`, `public_updated`, `public_approach`, `public_complexity`.
+- **Admin**: `approach`/`complexity` accepted by `projectWriteSchema`/`projectPatchSchema` (nullish enums); entity flows through existing save/patch merge unchanged.
+
+#### Verification (local)
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓, `npm test` — 9 suites / **92 tests** ✓ (11 new discovery cases: filter pass-through, defaults, invalid params, facets, technology 404, related ranking/exclusion, compare validation).
+- Route ordering keeps `/projects/explore|filters|compare|technology/:name|:slug/related` ahead of `/projects/:slug`.
+
+#### Still outstanding
+
+- Explore/technology/compare frontend pages, related-projects UI, SEO/sitemap, admin form fields for approach/complexity.
+
+### Fix — admin console mobile navigation (2026-12-05)
+
+- `components/admin/AdminShell.tsx`: the admin nav links were wrapped in `hidden sm:flex`, so on small screens there was no way to reach `/console/questions`, `/console/themes`, or `/console/security` — users were stuck on the dashboard.
+- Added a hamburger toggle (`sm:hidden`) that opens a dropdown panel under the header with all console links; the menu auto-closes on route change (state adjusted during render, per `react-hooks/set-state-in-effect`) and switches to an X icon when open. `aria-expanded`/`aria-controls` wired to the mobile nav.
+- Refactored the four nav links into a shared `navLinks` array rendered by both the desktop nav and the mobile menu, keeping `aria-current` active-state logic identical.
+- Verification: `eslint` ✓, `tsc --noEmit` ✓.
+
+### Phase 13 — explore frontend, technology pages, related + compare (2026-12-05)
+
+#### What was built (13.3–13.6, partial 13.7)
+
+- **`/explore`**: server-rendered first page + `ExploreBrowser` client component. Debounced (350 ms) search synced to `?q=` via `router.replace`; filters/sort/page via `router.push` so back/forward works. URL state is the single source of truth (`useSearchParams`), serialized by shared `lib/explore-state.ts` — defaults omitted, invalid values dropped. Filter sidebar on desktop, toggle panel on mobile; ANY/ALL technology match toggle; active-filter chips with per-chip removal + clear-all; sort select (latest/oldest/updated/A–Z/Z–A/featured); numbered pagination; skeleton loaders, empty state, error state with retry; `<mark>` highlighting in result titles/taglines via new `highlightQuery` prop on `ProjectListItem`.
+- **`/explore/technology/[name]`**: canonical technology pages — count, "often used with" co-technology chips, category chips, paginated projects (load-more), "open in explorer" deep link. `generateMetadata` + OG + canonical to the API-canonical technology name.
+- **Related projects**: `RelatedProjects` section on `/projects/[slug]` — scored suggestions (shared technologies called out) with recency fallback; Phase 12 story untouched.
+- **`/compare`**: `CompareExplorer` — picker with debounced project search (max 3, dedupe, no private data), side-by-side table (category/status/technologies/approach/complexity/dates/links/description; missing → "—"), add/remove/clear, copy-link sharing. Selection persists in `?projects=` URL + localStorage fallback; `AddToCompareButton` on project detail pages.
+- **Admin**: `approach`/`complexity` selects in `ProjectEditorForm` basics (optional, discovery-filtered).
+- **SEO**: `/explore` in header nav + sitemap; technology pages added to sitemap from live facets; `/compare` set `noindex`.
+- **Tests**: `jest.setup.ts` gained a `matchMedia` stub (jsdom lacks it; gsap ScrollTrigger requires it). New suites: `explore-state.test.ts` (parse/serialize/round-trip/validation) and `explore-browser.test.tsx` (render, chips, clear-all, filter nav, debounce, empty + error/retry).
+
+#### Verification (local)
+
+- Frontend `tsc --noEmit` ✓, `eslint` ✓ (also fixed pre-existing `react-hooks/set-state-in-effect` violations by deriving state instead of sync setState in effects), `jest` — 6 suites / **36 tests** ✓, `next build` ✓ (21 routes; `/explore`, `/explore/technology/[name]`, `/compare` all prerender/PPR correctly under Cache Components).
+- Backend `tsc`/`eslint`/`npm test` — 92 tests ✓ (previous commit).
+
+#### Still outstanding
+
+- Live browser verification against running backend/frontend.
+- Manual related-project override in admin (optional per spec — not implemented; scoring is automatic).
+
+### Phase 13 — live browser verification (2026-12-05)
+
+Verified end-to-end against local backend (`:4000`, real MongoDB data: `orbit-saas`, `phase9-verify`) and frontend (`:3000`).
+
+- `/explore`: renders 2 projects with filter sidebar, sort, pagination; filtered URL `?technology=Node.js` shows chip + correct results.
+- `/explore/technology/node-js`: canonical tech page — "2 projects in the archive use Node.js", "often used with" co-technologies (Next.js, PostgreSQL), category chips, project cards.
+- `/projects/orbit-saas`: Phase 12 story renders fully; "Related projects" section present (shared technologies called out); "Add to compare" button present.
+- `/compare?projects=orbit-saas,phase9-verify`: side-by-side table renders both projects; missing `approach`/`complexity` shown as "—"; picker correctly shows no remaining projects (only 2 public projects exist); shareable URL selection works.
+- API smoke: `/api/public/projects/facets`, `/explore`, `/technology/:name`, `/:slug/related`, `/compare` all 200 with real data.
+
+Phase 13 complete. Remaining known limitation: manual related-project overrides in admin not implemented (spec marks optional; scoring is automatic).

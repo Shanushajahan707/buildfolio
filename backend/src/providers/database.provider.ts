@@ -45,6 +45,30 @@ export async function ensureIndexes(): Promise<void> {
       key: { publication: 1, visibility: 1, publishedAt: -1 },
       name: 'public_latest',
     },
+    {
+      key: { publication: 1, visibility: 1, 'technologies.name': 1 },
+      name: 'public_technologies',
+    },
+    {
+      key: { publication: 1, visibility: 1, category: 1 },
+      name: 'public_category',
+    },
+    {
+      key: { publication: 1, visibility: 1, status: 1 },
+      name: 'public_status',
+    },
+    {
+      key: { publication: 1, visibility: 1, updatedAt: -1 },
+      name: 'public_updated',
+    },
+    {
+      key: { publication: 1, visibility: 1, approach: 1 },
+      name: 'public_approach',
+    },
+    {
+      key: { publication: 1, visibility: 1, complexity: 1 },
+      name: 'public_complexity',
+    },
   ]);
 
   await db.collection('themes').createIndexes([

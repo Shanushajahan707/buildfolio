@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
+  PROJECT_APPROACHES,
   PROJECT_CATEGORIES,
+  PROJECT_COMPLEXITIES,
   PROJECT_LINK_KINDS,
   PROJECT_PUBLICATION_STATES,
   PROJECT_SECTION_TYPES,
@@ -246,6 +248,8 @@ export const projectWriteSchema = z.object({
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   isFeatured: z.boolean(),
   displayOrder: z.number().int().min(0).max(100000),
+  approach: z.enum(PROJECT_APPROACHES).nullish(),
+  complexity: z.enum(PROJECT_COMPLEXITIES).nullish(),
   publishedAt: z.coerce.date().nullish(),
   themeSlug: z.string().max(120).nullish(),
   links: z.array(linkSchema).max(50),

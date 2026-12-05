@@ -1,4 +1,8 @@
-import type { PublicProjectSummary } from "@/types/project";
+import type {
+  CompareProject,
+  ExploreResult,
+  PublicProjectSummary,
+} from "@/types/project";
 
 const API_PROXY = "/api-proxy";
 const PAGE_SIZE = 24;
@@ -50,5 +54,81 @@ export async function fetchPublicProjectsPage(
     };
   } catch {
     return null;
+  }
+}
+
+export async function fetchExploreProjects(
+  apiQuery: string,
+): Promise<ExploreResult | null> {
+  try {
+    const response = await fetch(`${API_PROXY}/public/projects/explore?${apiQuery}`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const data = (await response.json()) as ExploreResult;
+    return {
+      ...data,
+      items: data.items.map((item) => ({
+        ...item,
+        publishedAt: item.publishedAt ?? "",
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchCompareProjects(
+  slugs: string[],
+): Promise<CompareProject[] | null> {
+  if (slugs.length < 2) {
+    return [];
+  }
+  try {
+    const params = new URLSearchParams({ slugs: slugs.join(",") });
+    const response = await fetch(
+      `${API_PROXY}/public/projects/compare?${params.toString()}`,
+      { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const data = (await response.json()) as { items: CompareProject[] };
+    return data.items.map((item) => ({
+      ...item,
+      publishedAt: item.publishedAt ?? "",
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchProjectOptions(
+  query = "",
+): Promise<PublicProjectSummary[]> {
+  try {
+    const params = new URLSearchParams({
+      limit: "48",
+      sort: "title-asc",
+    });
+    if (query.trim()) {
+      params.set("q", query.trim());
+    }
+    const response = await fetch(
+      `${API_PROXY}/public/projects/explore?${params.toString()}`,
+      { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+    );
+    if (!response.ok) {
+      return [];
+    }
+    const data = (await response.json()) as ExploreResult;
+    return data.items.map((item) => ({
+      ...item,
+      publishedAt: item.publishedAt ?? "",
+    }));
+  } catch {
+    return [];
   }
 }

@@ -139,6 +139,28 @@ function createPublicRepos(): PublicRepositories {
       async listPublishedTechnologies() {
         return [];
       },
+      async explore() {
+        return { items: [], total: 0, page: 1, limit: 12, totalPages: 1 };
+      },
+      async listDiscoveryFacets() {
+        return {
+          technologies: [],
+          categories: [],
+          statuses: [],
+          approaches: [],
+          complexities: [],
+          years: [],
+        };
+      },
+      async getTechnologyOverview() {
+        return null;
+      },
+      async listPublishedForScoring() {
+        return [];
+      },
+      async findPublishedBySlugs() {
+        return [];
+      },
       async listAll() {
         return emptyProject;
       },

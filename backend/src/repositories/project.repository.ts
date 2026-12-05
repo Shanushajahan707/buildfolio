@@ -1,6 +1,8 @@
 import type {
   Project,
+  ProjectApproach,
   ProjectCategory,
+  ProjectComplexity,
   ProjectPublicationState,
   ProjectStatus,
   ProjectVisibility,
@@ -48,6 +50,79 @@ export interface AdminProjectListOptions {
   visibility?: ProjectVisibility;
 }
 
+export const EXPLORE_SORTS = [
+  'latest',
+  'oldest',
+  'updated',
+  'title-asc',
+  'title-desc',
+  'featured',
+] as const;
+export type ExploreSort = (typeof EXPLORE_SORTS)[number];
+
+export type TechnologyMatchMode = 'any' | 'all';
+
+export interface ExploreProjectQuery {
+  q?: string;
+  technologies?: string[];
+  technologyMatch?: TechnologyMatchMode;
+  categories?: ProjectCategory[];
+  statuses?: ProjectStatus[];
+  featuredOnly?: boolean;
+  approach?: ProjectApproach;
+  complexity?: ProjectComplexity;
+  year?: number;
+  sort: ExploreSort;
+  page: number;
+  limit: number;
+}
+
+export interface ExploreProjectResult {
+  items: Project[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface StatusCount {
+  status: ProjectStatus;
+  count: number;
+}
+
+export interface ApproachCount {
+  approach: ProjectApproach;
+  count: number;
+}
+
+export interface ComplexityCount {
+  complexity: ProjectComplexity;
+  count: number;
+}
+
+export interface YearCount {
+  year: number;
+  count: number;
+}
+
+export interface DiscoveryFacets {
+  technologies: ProjectTechnologyCount[];
+  categories: ProjectCategoryCount[];
+  statuses: StatusCount[];
+  approaches: ApproachCount[];
+  complexities: ComplexityCount[];
+  years: YearCount[];
+}
+
+export interface TechnologyOverview {
+  name: string;
+  count: number;
+  categories: ProjectCategoryCount[];
+  relatedTechnologies: ProjectTechnologyCount[];
+  projects: Project[];
+  totalPages: number;
+}
+
 export interface ProjectRepository {
   listPublished(query: ProjectListQuery): Promise<ProjectListResult>;
   findPublishedBySlug(slug: string): Promise<Project | null>;
@@ -56,6 +131,11 @@ export interface ProjectRepository {
   listLatestPublished(limit: number): Promise<Project[]>;
   listPublishedCategories(): Promise<ProjectCategoryCount[]>;
   listPublishedTechnologies(): Promise<ProjectTechnologyCount[]>;
+  explore(query: ExploreProjectQuery): Promise<ExploreProjectResult>;
+  listDiscoveryFacets(): Promise<DiscoveryFacets>;
+  getTechnologyOverview(name: string, limit: number, page: number): Promise<TechnologyOverview | null>;
+  listPublishedForScoring(): Promise<Project[]>;
+  findPublishedBySlugs(slugs: string[]): Promise<Project[]>;
   listAll(options?: AdminProjectListOptions): Promise<Project[]>;
   listMediaReferences(publicId: string): Promise<Project[]>;
   countAll(): Promise<number>;

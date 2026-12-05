@@ -1,7 +1,11 @@
 import request from 'supertest';
 import { createApp } from '../app.js';
 import type { PublicRepositories } from '../repositories/index.js';
-import type { ProjectListQuery, ProjectWrite } from '../repositories/project.repository.js';
+import type {
+  ExploreProjectQuery,
+  ProjectListQuery,
+  ProjectWrite,
+} from '../repositories/project.repository.js';
 import type { Project } from '../entities/project.entity.js';
 import type { QuestionTemplate } from '../entities/question.entity.js';
 import type { Theme } from '../entities/theme.entity.js';
@@ -37,6 +41,32 @@ function buildProject(overrides: Partial<Project> = {}): Project {
 }
 
 const publishedProject = buildProject();
+
+const allProjects: Project[] = [
+  publishedProject,
+  buildProject({
+    id: '507f1f77bcf86cd799439012',
+    slug: 'angular-field-ops',
+    title: 'Angular Field Ops',
+    category: 'client',
+    technologies: [
+      { name: 'Angular', category: 'frontend' },
+      { name: 'Node.js', category: 'backend' },
+    ],
+    isFeatured: false,
+    displayOrder: 2,
+  }),
+  buildProject({
+    id: '507f1f77bcf86cd799439013',
+    slug: 'react-notes',
+    title: 'React Notes',
+    category: 'personal',
+    technologies: [{ name: 'React', category: 'frontend' }],
+    isFeatured: false,
+    displayOrder: 3,
+    status: 'completed',
+  }),
+];
 
 const activeTheme: Theme = {
   id: 'theme-1',
@@ -80,25 +110,27 @@ const questionTemplate: QuestionTemplate = {
 
 function createFakeRepositories(): PublicRepositories & {
   capturedQueries: ProjectListQuery[];
+  capturedExploreQueries: ExploreProjectQuery[];
 } {
   const capturedQueries: ProjectListQuery[] = [];
+  const capturedExploreQueries: ExploreProjectQuery[] = [];
+  const isPublic = (project: Project) =>
+    project.publication === 'published' && project.visibility === 'public';
 
   return {
     capturedQueries,
+    capturedExploreQueries,
     projects: {
       async listPublished(query: ProjectListQuery) {
         capturedQueries.push(query);
         return { items: [publishedProject], nextCursor: null };
       },
       async findPublishedBySlug(slug: string) {
-        return slug === publishedProject.slug &&
-          publishedProject.publication === 'published' &&
-          publishedProject.visibility === 'public'
-          ? publishedProject
-          : null;
+        const project = allProjects.find((entry) => entry.slug === slug);
+        return project && isPublic(project) ? project : null;
       },
       async findBySlug(slug: string) {
-        return slug === publishedProject.slug ? publishedProject : null;
+        return allProjects.find((entry) => entry.slug === slug) ?? null;
       },
       async save(project: ProjectWrite) {
         return { ...publishedProject, ...project, id: publishedProject.id } as Project;
@@ -127,6 +159,51 @@ function createFakeRepositories(): PublicRepositories & {
       },
       async listPublishedTechnologies() {
         return [{ name: 'Angular', category: 'frontend' as const, count: 1 }];
+      },
+      async explore(query: ExploreProjectQuery) {
+        capturedExploreQueries.push(query);
+        return {
+          items: [publishedProject],
+          total: 1,
+          page: query.page,
+          limit: query.limit,
+          totalPages: 1,
+        };
+      },
+      async listDiscoveryFacets() {
+        return {
+          technologies: [
+            { name: 'Angular', category: 'frontend' as const, count: 2 },
+          ],
+          categories: [{ category: 'client' as const, count: 2 }],
+          statuses: [{ status: 'live' as const, count: 2 }],
+          approaches: [{ approach: 'coded' as const, count: 1 }],
+          complexities: [{ complexity: 'moderate' as const, count: 1 }],
+          years: [{ year: 2026, count: 3 }],
+        };
+      },
+      async getTechnologyOverview(name: string, limit: number) {
+        if (name.toLowerCase() !== 'angular') {
+          return null;
+        }
+        return {
+          name: 'Angular',
+          count: 2,
+          categories: [{ category: 'client' as const, count: 2 }],
+          relatedTechnologies: [
+            { name: 'Node.js', category: 'backend' as const, count: 1 },
+          ],
+          projects: allProjects.filter(isPublic).slice(0, limit),
+          totalPages: 1,
+        };
+      },
+      async listPublishedForScoring() {
+        return allProjects.filter(isPublic);
+      },
+      async findPublishedBySlugs(slugs: string[]) {
+        return allProjects.filter(
+          (project) => isPublic(project) && slugs.includes(project.slug),
+        );
       },
       async listAll() {
         return [publishedProject];
@@ -358,5 +435,168 @@ describe('public API', () => {
         required: true,
       },
     ]);
+  });
+});
+
+describe('project discovery API', () => {
+  it('passes validated explore filters through to the repository', async () => {
+    const repos = createFakeRepositories();
+    const app = createApp(repos);
+
+    const response = await request(app).get(
+      '/api/public/projects/explore' +
+        '?q=dashboard&technology=Angular,Node.js&technologyMatch=all' +
+        '&category=client&status=live&featured=true&approach=coded' +
+        '&complexity=moderate&year=2026&sort=title-asc&page=2&limit=6',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      total: 1,
+      page: 2,
+      limit: 6,
+      totalPages: 1,
+    });
+    expect(repos.capturedExploreQueries[0]).toMatchObject({
+      q: 'dashboard',
+      technologies: ['Angular', 'Node.js'],
+      technologyMatch: 'all',
+      categories: ['client'],
+      statuses: ['live'],
+      featuredOnly: true,
+      approach: 'coded',
+      complexity: 'moderate',
+      year: 2026,
+      sort: 'title-asc',
+      page: 2,
+      limit: 6,
+    });
+  });
+
+  it('applies explore defaults for omitted parameters', async () => {
+    const repos = createFakeRepositories();
+    const app = createApp(repos);
+
+    const response = await request(app).get('/api/public/projects/explore');
+
+    expect(response.status).toBe(200);
+    expect(repos.capturedExploreQueries[0]).toMatchObject({
+      sort: 'latest',
+      page: 1,
+      limit: 12,
+      technologyMatch: 'any',
+    });
+  });
+
+  it('rejects invalid explore parameters', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const badSort = await request(app).get('/api/public/projects/explore?sort=random');
+    const badCategory = await request(app).get(
+      '/api/public/projects/explore?category=client,not-a-category',
+    );
+    const badYear = await request(app).get('/api/public/projects/explore?year=1800');
+
+    expect(badSort.status).toBe(400);
+    expect(badCategory.status).toBe(400);
+    expect(badYear.status).toBe(400);
+  });
+
+  it('returns discovery filter facets', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get('/api/public/projects/filters');
+
+    expect(response.status).toBe(200);
+    expect(response.body.technologies[0]).toEqual({
+      name: 'Angular',
+      category: 'frontend',
+      count: 2,
+    });
+    expect(response.body.years).toEqual([{ year: 2026, count: 3 }]);
+  });
+
+  it('returns a technology overview with related technologies', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get('/api/public/projects/technology/Angular');
+
+    expect(response.status).toBe(200);
+    expect(response.body.name).toBe('Angular');
+    expect(response.body.count).toBe(2);
+    expect(response.body.relatedTechnologies[0].name).toBe('Node.js');
+    expect(response.body.projects.length).toBeGreaterThan(0);
+  });
+
+  it('returns 404 for unknown technologies', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get('/api/public/projects/technology/Cobol');
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('TECHNOLOGY_NOT_FOUND');
+  });
+
+  it('returns related projects ranked by shared metadata', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get(
+      '/api/public/projects/belles-rental-management/related',
+    );
+
+    expect(response.status).toBe(200);
+    const slugs = response.body.items.map((item: { slug: string }) => item.slug);
+    expect(slugs).not.toContain('belles-rental-management');
+    expect(slugs[0]).toBe('angular-field-ops');
+    expect(response.body.items[0].sharedTechnologies).toContain('Angular');
+  });
+
+  it('returns 404 for related projects of unknown slugs', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get('/api/public/projects/nope/related');
+
+    expect(response.status).toBe(404);
+  });
+
+  it('compares two to three public projects', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get(
+      '/api/public/projects/compare?slugs=belles-rental-management,react-notes',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toHaveLength(2);
+    expect(response.body.items[0]).toMatchObject({
+      slug: 'belles-rental-management',
+      category: 'client',
+    });
+    expect(response.body.items[0]).not.toHaveProperty('internalNotes');
+    expect(response.body.items[0]).not.toHaveProperty('fullDescription');
+  });
+
+  it('rejects invalid compare requests', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const one = await request(app).get('/api/public/projects/compare?slugs=only-one');
+    const four = await request(app).get(
+      '/api/public/projects/compare?slugs=a,b,c,d',
+    );
+    const none = await request(app).get('/api/public/projects/compare');
+
+    expect(one.status).toBe(400);
+    expect(four.status).toBe(400);
+    expect(none.status).toBe(400);
+  });
+
+  it('returns 404 when no compared projects are public', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const response = await request(app).get(
+      '/api/public/projects/compare?slugs=missing-one,missing-two',
+    );
+
+    expect(response.status).toBe(404);
   });
 });

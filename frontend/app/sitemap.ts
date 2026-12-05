@@ -15,6 +15,27 @@ interface ProjectsPage {
   nextCursor: string | null;
 }
 
+interface TechnologyFacet {
+  name: string;
+  count: number;
+}
+
+async function fetchTechnologyNames(): Promise<string[]> {
+  try {
+    const response = await fetch(`${API_URL}/api/public/projects/technologies`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      next: { revalidate: 300 },
+    });
+    if (!response.ok) {
+      return [];
+    }
+    const data = (await response.json()) as { items: TechnologyFacet[] };
+    return data.items.map((item) => item.name);
+  } catch {
+    return [];
+  }
+}
+
 async function fetchProjectSlugs(): Promise<ProjectSummary[]> {
   const projects: ProjectSummary[] = [];
   let cursor: string | null = null;
@@ -46,17 +67,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
   ];
 
   try {
-    const projects = await fetchProjectSlugs();
+    const [projects, technologies] = await Promise.all([
+      fetchProjectSlugs(),
+      fetchTechnologyNames(),
+    ]);
     const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
       url: `${SITE_URL}/projects/${project.slug}`,
       lastModified: project.publishedAt ?? undefined,
       changeFrequency: "monthly",
       priority: 0.6,
     }));
-    return [...staticRoutes, ...projectRoutes];
+    const technologyRoutes: MetadataRoute.Sitemap = technologies.map((name) => ({
+      url: `${SITE_URL}/explore/technology/${encodeURIComponent(name)}`,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    }));
+    return [...staticRoutes, ...projectRoutes, ...technologyRoutes];
   } catch {
     return staticRoutes;
   }

@@ -14,14 +14,72 @@ const statusClasses: Record<ProjectStatus, string> = {
   discontinued: "border-border text-muted",
 };
 
+export function highlightParts(text: string, query: string) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return [{ text, match: false }];
+  }
+  const parts: { text: string; match: boolean }[] = [];
+  const lower = text.toLowerCase();
+  let index = 0;
+  for (;;) {
+    const found = lower.indexOf(needle, index);
+    if (found === -1) {
+      break;
+    }
+    if (found > index) {
+      parts.push({ text: text.slice(index, found), match: false });
+    }
+    parts.push({
+      text: text.slice(found, found + needle.length),
+      match: true,
+    });
+    index = found + needle.length;
+  }
+  if (index < text.length) {
+    parts.push({ text: text.slice(index), match: false });
+  }
+  return parts.length > 0 ? parts : [{ text, match: false }];
+}
+
+export function HighlightedText({
+  text,
+  query,
+}: {
+  text: string;
+  query?: string;
+}) {
+  if (!query?.trim()) {
+    return <>{text}</>;
+  }
+  return (
+    <>
+      {highlightParts(text, query).map((part, index) =>
+        part.match ? (
+          <mark
+            key={index}
+            className="rounded-sm bg-accent/25 px-0.5 text-inherit"
+          >
+            {part.text}
+          </mark>
+        ) : (
+          <span key={index}>{part.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 export function ProjectListItem({
   project,
   index,
   featured = false,
+  highlightQuery,
 }: {
   project: PublicProjectSummary;
   index: number;
   featured?: boolean;
+  highlightQuery?: string;
 }) {
   const visibleTechnologies = project.technologies.slice(0, 4);
   const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
@@ -57,16 +115,19 @@ export function ProjectListItem({
               href={`/projects/${project.slug}`}
               className="transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
-              {project.title}
+              <HighlightedText text={project.title} query={highlightQuery} />
             </Link>
           </h3>
 
           <p className={`mt-3 text-muted ${featured ? "text-base" : "text-sm"}`}>
-            {project.tagline}
+            <HighlightedText text={project.tagline} query={highlightQuery} />
           </p>
           {featured ? (
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              {project.shortDescription}
+              <HighlightedText
+                text={project.shortDescription}
+                query={highlightQuery}
+              />
             </p>
           ) : null}
 

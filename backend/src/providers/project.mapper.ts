@@ -1,4 +1,8 @@
 import type { Document, ObjectId } from 'mongodb';
+import {
+  PROJECT_APPROACHES,
+  PROJECT_COMPLEXITIES,
+} from '../entities/project.entity.js';
 import type {
   CalloutTone,
   MilestoneCategory,
@@ -19,7 +23,9 @@ import type {
 import { STORY_SECTION_KEYS } from '../entities/story.entity.js';
 import type {
   Project,
+  ProjectApproach,
   ProjectCategory,
+  ProjectComplexity,
   ProjectGalleryItem,
   ProjectLink,
   ProjectLinkKind,
@@ -537,6 +543,12 @@ export function toProject(doc: Document): Project {
     isFeatured: doc.isFeatured === true,
     displayOrder: typeof doc.displayOrder === 'number' ? doc.displayOrder : 0,
     publishedAt: asDate(doc.publishedAt),
+    ...(PROJECT_APPROACHES.includes(doc.approach as ProjectApproach)
+      ? { approach: doc.approach as ProjectApproach }
+      : {}),
+    ...(PROJECT_COMPLEXITIES.includes(doc.complexity as ProjectComplexity)
+      ? { complexity: doc.complexity as ProjectComplexity }
+      : {}),
     themeSlug: typeof doc.themeSlug === 'string' ? doc.themeSlug : null,
     links: asArray(doc.links, toLink),
     sections: asArray(doc.sections, toSection),
