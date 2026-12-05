@@ -2,13 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAdminSession } from "@/components/admin/AdminSessionProvider";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, admin, logout } = useAdminSession();
   const router = useRouter();
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+  }
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -26,10 +33,33 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const navLinks = [
+    {
+      href: "/console",
+      label: "Dashboard",
+      active: pathname === "/console",
+    },
+    {
+      href: "/console/questions",
+      label: "Questions",
+      active: pathname.startsWith("/console/questions"),
+    },
+    {
+      href: "/console/themes",
+      label: "Themes",
+      active: pathname.startsWith("/console/themes"),
+    },
+    {
+      href: "/console/security",
+      label: "Security",
+      active: pathname.startsWith("/console/security"),
+    },
+  ];
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-border bg-surface/60">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
             <Link href="/console" className="group flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-full border border-accent/40 bg-background font-mono text-xs text-accent">
@@ -40,36 +70,73 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
             <nav className="ml-6 hidden items-center gap-5 sm:flex" aria-label="Admin">
-              <Link
-                href="/console"
-                aria-current={pathname === "/console" ? "page" : undefined}
-                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
-              >
-                Dashboard
-              </Link>
-              <Link
-                href="/console/questions"
-                aria-current={pathname.startsWith("/console/questions") ? "page" : undefined}
-                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
-              >
-                Questions
-              </Link>
-              <Link
-                href="/console/themes"
-                aria-current={pathname.startsWith("/console/themes") ? "page" : undefined}
-                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
-              >
-                Themes
-              </Link>
-              <Link
-                href="/console/security"
-                aria-current={pathname.startsWith("/console/security") ? "page" : undefined}
-                className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
-              >
-                Security
-              </Link>
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={link.active ? "page" : undefined}
+                  className="text-sm text-muted transition-colors hover:text-accent aria-[current=page]:text-accent"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </nav>
+            <button
+              type="button"
+              className="grid h-10 w-10 place-items-center rounded-full border border-border text-foreground transition-colors hover:border-accent hover:text-accent sm:hidden"
+              aria-expanded={mobileOpen}
+              aria-controls="admin-mobile-nav"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMobileOpen((open) => !open)}
+            >
+              {mobileOpen ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              ) : (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
           </div>
+          {mobileOpen && (
+            <nav
+              id="admin-mobile-nav"
+              aria-label="Admin mobile"
+              className="absolute inset-x-0 top-16 border-b border-border bg-surface/95 px-5 py-4 backdrop-blur sm:hidden"
+            >
+              <ul className="flex flex-col gap-1">
+                {navLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      aria-current={link.active ? "page" : undefined}
+                      className="block rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-background hover:text-accent aria-[current=page]:text-accent"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <div className="flex items-center gap-4">
             <span className="hidden font-mono text-xs text-muted sm:inline">{admin?.email}</span>
             <Link

@@ -852,3 +852,10 @@ Git: `main` fast-forwarded to `062e682` (Phase 12 merge); branch `feature/phase-
 #### Still outstanding
 
 - Explore/technology/compare frontend pages, related-projects UI, SEO/sitemap, admin form fields for approach/complexity.
+
+### Fix — admin console mobile navigation (2026-12-05)
+
+- `components/admin/AdminShell.tsx`: the admin nav links were wrapped in `hidden sm:flex`, so on small screens there was no way to reach `/console/questions`, `/console/themes`, or `/console/security` — users were stuck on the dashboard.
+- Added a hamburger toggle (`sm:hidden`) that opens a dropdown panel under the header with all console links; the menu auto-closes on route change (state adjusted during render, per `react-hooks/set-state-in-effect`) and switches to an X icon when open. `aria-expanded`/`aria-controls` wired to the mobile nav.
+- Refactored the four nav links into a shared `navLinks` array rendered by both the desktop nav and the mobile menu, keeping `aria-current` active-state logic identical.
+- Verification: `eslint` ✓, `tsc --noEmit` ✓.
