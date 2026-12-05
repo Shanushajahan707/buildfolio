@@ -371,14 +371,14 @@ Reference: branch `feature/phase-13-project-discovery`.
 
 Tasks:
 
-- [~] 13.1 Discovery architecture: reuse existing schema; add optional `approach`/`complexity` fields; year derived from `publishedAt`/`createdAt`; new discovery indexes.
-- [~] 13.2 Backend: `GET /api/public/projects/explore` (q + technology ANY/ALL + category/status/featured/approach/complexity/year + 6 sorts + page pagination), `GET /filters` facets, `GET /technology/:name` overview, `GET /:slug/related` scored recommendations, `GET /compare?slugs=` (2–3).
-- [ ] 13.3 Explore frontend: `/explore` page — debounced search, filter panel/drawer, chips, sort, skeleton/empty/error states, URL-synced state.
-- [ ] 13.4 Technology exploration: `/explore/technology/[name]` pages with counts, co-technologies, categories.
-- [ ] 13.5 Related projects on `/projects/[slug]`.
-- [ ] 13.6 `/compare` page + shareable URLs + add-to-compare.
-- [ ] 13.7 SEO: metadata/canonical, sitemap entries for explore + technology pages.
-- [ ] 13.8 Tests and final verification.
+- [x] 13.1 Discovery architecture: reuse existing schema; add optional `approach`/`complexity` fields; year derived from `publishedAt`/`createdAt`; new discovery indexes.
+- [x] 13.2 Backend: `GET /api/public/projects/explore` (q + technology ANY/ALL + category/status/featured/approach/complexity/year + 6 sorts + page pagination), `GET /filters` facets, `GET /technology/:name` overview, `GET /:slug/related` scored recommendations, `GET /compare?slugs=` (2–3).
+- [x] 13.3 Explore frontend: `/explore` page — debounced search, filter panel/drawer, chips, sort, skeleton/empty/error states, URL-synced state.
+- [x] 13.4 Technology exploration: `/explore/technology/[name]` pages with counts, co-technologies, categories.
+- [x] 13.5 Related projects on `/projects/[slug]`.
+- [x] 13.6 `/compare` page + shareable URLs + add-to-compare.
+- [x] 13.7 SEO: metadata/canonical, sitemap entries for explore + technology pages.
+- [x] 13.8 Tests and final verification.
 
 Acceptance criteria:
 

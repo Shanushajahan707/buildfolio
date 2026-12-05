@@ -881,3 +881,15 @@ Git: `main` fast-forwarded to `062e682` (Phase 12 merge); branch `feature/phase-
 
 - Live browser verification against running backend/frontend.
 - Manual related-project override in admin (optional per spec — not implemented; scoring is automatic).
+
+### Phase 13 — live browser verification (2026-12-05)
+
+Verified end-to-end against local backend (`:4000`, real MongoDB data: `orbit-saas`, `phase9-verify`) and frontend (`:3000`).
+
+- `/explore`: renders 2 projects with filter sidebar, sort, pagination; filtered URL `?technology=Node.js` shows chip + correct results.
+- `/explore/technology/node-js`: canonical tech page — "2 projects in the archive use Node.js", "often used with" co-technologies (Next.js, PostgreSQL), category chips, project cards.
+- `/projects/orbit-saas`: Phase 12 story renders fully; "Related projects" section present (shared technologies called out); "Add to compare" button present.
+- `/compare?projects=orbit-saas,phase9-verify`: side-by-side table renders both projects; missing `approach`/`complexity` shown as "—"; picker correctly shows no remaining projects (only 2 public projects exist); shareable URL selection works.
+- API smoke: `/api/public/projects/facets`, `/explore`, `/technology/:name`, `/:slug/related`, `/compare` all 200 with real data.
+
+Phase 13 complete. Remaining known limitation: manual related-project overrides in admin not implemented (spec marks optional; scoring is automatic).
