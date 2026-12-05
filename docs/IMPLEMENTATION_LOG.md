@@ -923,7 +923,7 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Country/geo not collected (no privacy-safe source).
 - Session duration approximated from session first/last-seen timestamps.
 - `contact_link_clicked`/`cv_download_clicked` event types reserved — no such links exist on the site yet.
-- Browser-level verification of the dashboard pending; API smoke verified live (see below).
+- Browser-level verification completed (see below).
 
 #### Live API smoke (local backend :4000)
 
@@ -931,3 +931,11 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Invalid `eventType` → `400 VALIDATION_ERROR` with allowlist details.
 - Bot user-agent (Googlebot) → `202 {"accepted":0,"dropped":1}`.
 - `GET /api/admin/analytics/overview` unauthenticated → `401 AUTH_REQUIRED`.
+
+#### Live browser verification (frontend :3000 + backend :4000)
+
+- Homepage `/` → `page_view` events stored with session `cc329a7c…` (localStorage session confirmed in browser).
+- `/explore` → `explore_visit` + `page_view`; `/projects/orbit-saas` → `project_view` (slug resolved server-side) + `page_view`; GitHub link click → `github_link_clicked` with `projectSlug=orbit-saas`; details-section IntersectionObserver → `project_details_opened`.
+- `POST /api/admin/analytics/maintenance` → 7 daily aggregate docs upserted with correct per-type/project/unique-session counts; `aggregatesThrough` populated.
+- `/console/analytics` renders live: stat cards (5 views, 2 sessions, 1 project view, 1 external click), daily chart, direct/desktop/chrome distributions, landing page `/`, session quality (avg 35s), Orbit project row, correct empty states.
+- Footer "Analytics: on/off" toggle flips `pu-analytics-opt-out` in localStorage both directions.
