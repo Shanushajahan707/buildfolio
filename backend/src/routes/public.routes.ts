@@ -21,6 +21,11 @@ export function createPublicRouter(repos: PublicRepositories): Router {
   router.get('/projects/latest', projects.latest);
   router.get('/projects/categories', projects.categories);
   router.get('/projects/technologies', projects.technologies);
+  router.get('/projects/explore', projects.explore);
+  router.get('/projects/filters', projects.filters);
+  router.get('/projects/compare', projects.compare);
+  router.get('/projects/technology/:name', projects.technology);
+  router.get('/projects/:slug/related', projects.related);
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);

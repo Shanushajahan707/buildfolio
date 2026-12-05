@@ -362,3 +362,28 @@ Acceptance criteria:
 - Invalid block content rejected with `VALIDATION_ERROR`; admin-only writes via existing auth.
 - Public visitors only see story content on published + public projects.
 - Blocks reorderable; section order/visibility honored; media references guarded.
+
+## Phase 13 — Project discovery & exploration engine
+
+Goal: help visitors find projects via server-side search, faceted filters, sorting, technology exploration, related-project recommendations, and side-by-side comparison — all URL-shareable and backward compatible.
+
+Reference: branch `feature/phase-13-project-discovery`.
+
+Tasks:
+
+- [~] 13.1 Discovery architecture: reuse existing schema; add optional `approach`/`complexity` fields; year derived from `publishedAt`/`createdAt`; new discovery indexes.
+- [~] 13.2 Backend: `GET /api/public/projects/explore` (q + technology ANY/ALL + category/status/featured/approach/complexity/year + 6 sorts + page pagination), `GET /filters` facets, `GET /technology/:name` overview, `GET /:slug/related` scored recommendations, `GET /compare?slugs=` (2–3).
+- [ ] 13.3 Explore frontend: `/explore` page — debounced search, filter panel/drawer, chips, sort, skeleton/empty/error states, URL-synced state.
+- [ ] 13.4 Technology exploration: `/explore/technology/[name]` pages with counts, co-technologies, categories.
+- [ ] 13.5 Related projects on `/projects/[slug]`.
+- [ ] 13.6 `/compare` page + shareable URLs + add-to-compare.
+- [ ] 13.7 SEO: metadata/canonical, sitemap entries for explore + technology pages.
+- [ ] 13.8 Tests and final verification.
+
+Acceptance criteria:
+
+- All filtering/pagination server-side; no draft/unlisted leakage; invalid params → `VALIDATION_ERROR`.
+- Filter state fully represented in URL query params; defaults omitted.
+- Related projects exclude self, dedupe, explainable scoring, recency fallback.
+- Comparison limited to 2–3 public projects; missing data shown as unavailable.
+- Existing project detail, Phase 12 storytelling, and admin flows keep working.

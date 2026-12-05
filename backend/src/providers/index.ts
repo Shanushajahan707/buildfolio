@@ -38,6 +38,15 @@ export function createLazyPublicRepositories(): PublicRepositories {
       loadProjects().then((repo) => repo.listPublishedCategories()),
     listPublishedTechnologies: () =>
       loadProjects().then((repo) => repo.listPublishedTechnologies()),
+    explore: (query) => loadProjects().then((repo) => repo.explore(query)),
+    listDiscoveryFacets: () =>
+      loadProjects().then((repo) => repo.listDiscoveryFacets()),
+    getTechnologyOverview: (name, limit, page) =>
+      loadProjects().then((repo) => repo.getTechnologyOverview(name, limit, page)),
+    listPublishedForScoring: () =>
+      loadProjects().then((repo) => repo.listPublishedForScoring()),
+    findPublishedBySlugs: (slugs) =>
+      loadProjects().then((repo) => repo.findPublishedBySlugs(slugs)),
     listAll: (options) => loadProjects().then((repo) => repo.listAll(options)),
     listMediaReferences: (publicId) =>
       loadProjects().then((repo) => repo.listMediaReferences(publicId)),

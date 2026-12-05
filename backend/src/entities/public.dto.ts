@@ -1,6 +1,13 @@
-import type { ProjectLink, ProjectSection, ProjectTechnology } from './project.entity.js';
+import type {
+  ProjectApproach,
+  ProjectCategory,
+  ProjectComplexity,
+  ProjectLink,
+  ProjectSection,
+  ProjectStatus,
+  ProjectTechnology,
+} from './project.entity.js';
 import type { ProjectStory } from './story.entity.js';
-import type { ProjectStatus, ProjectCategory } from './project.entity.js';
 import type { ThemeTokens } from './theme.entity.js';
 import type { QuestionInputType } from './question.entity.js';
 
@@ -48,6 +55,68 @@ export interface PublicProjectTechnologyDto {
   name: string;
   category: string;
   count: number;
+}
+
+export interface ExploreProjectListDto {
+  items: PublicProjectSummaryDto[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface DiscoveryStatusFacetDto {
+  status: ProjectStatus;
+  count: number;
+}
+
+export interface DiscoveryApproachFacetDto {
+  approach: ProjectApproach;
+  count: number;
+}
+
+export interface DiscoveryComplexityFacetDto {
+  complexity: ProjectComplexity;
+  count: number;
+}
+
+export interface DiscoveryYearFacetDto {
+  year: number;
+  count: number;
+}
+
+export interface DiscoveryFacetsDto {
+  technologies: PublicProjectTechnologyDto[];
+  categories: PublicProjectCategoryDto[];
+  statuses: DiscoveryStatusFacetDto[];
+  approaches: DiscoveryApproachFacetDto[];
+  complexities: DiscoveryComplexityFacetDto[];
+  years: DiscoveryYearFacetDto[];
+}
+
+export interface PublicTechnologyDetailDto {
+  name: string;
+  count: number;
+  categories: PublicProjectCategoryDto[];
+  relatedTechnologies: PublicProjectTechnologyDto[];
+  projects: PublicProjectSummaryDto[];
+  page: number;
+  totalPages: number;
+}
+
+export interface RelatedProjectDto extends PublicProjectSummaryDto {
+  sharedTechnologies: string[];
+}
+
+export interface RelatedProjectsDto {
+  items: RelatedProjectDto[];
+}
+
+export interface PublicProjectCompareDto extends PublicProjectSummaryDto {
+  links: ProjectLink[];
+  approach: ProjectApproach | null;
+  complexity: ProjectComplexity | null;
+  updatedAt: string | null;
 }
 
 export interface PublicThemeDto {

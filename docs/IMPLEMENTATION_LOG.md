@@ -823,3 +823,32 @@ End-to-end verification against local dev servers (`localhost:3000`, Playwright 
 - **Admin editor**: collapsible cards show correct summaries and expand/collapse on click; "Save all" returned 200 for both story and project PATCHes; preview page (`/console/projects/orbit-saas/preview`) renders the saved story.
 - **API**: `GET /api/public/projects/orbit-saas` returns full `story` subdocument; unauthenticated admin write → 401; invalid block type → 400.
 - **Git**: branch `feature/phase-12-storytelling` pushed to origin (commits `5411dd6`, `1e9b97a`).
+
+### Phase 13 — discovery backend API (2026-12-05)
+
+Git: `main` fast-forwarded to `062e682` (Phase 12 merge); branch `feature/phase-13-project-discovery` created from `main`.
+
+#### What was built (13.1–13.2)
+
+- **Schema**: optional `approach` (`coded` | `ai-assisted` | `vibe-coded` | `hybrid`) and `complexity` (`simple` | `moderate` | `advanced`) on project documents; both nullable/absent for legacy docs. Year filter derives from `publishedAt` → `createdAt` fallback via `$expr`/`$year` (no migration needed). Categories double as project types; no separate tags field — technologies + story content cover keyword search.
+- **Repository**: `explore()` (server-side filter/sort/page + `countDocuments` total), `listDiscoveryFacets()` (6 parallel aggregations), `getTechnologyOverview()` (count + categories + co-technologies + paged projects), `listPublishedForScoring()` (light projection, no N+1), `findPublishedBySlugs()`. Category/technology aggregations extracted into shared helpers.
+- **Search**: case-insensitive escaped-regex `$or` across title/tagline/descriptions/technologies/category + Phase 12 story fields (journey, architecture, timeline, metrics, versions, blocks).
+- **Technology matching**: multi-select with `any`/`all` modes via `$or`/`$and` of exact case-insensitive `technologies.name` matches.
+- **Sorts**: latest, oldest, updated, title A–Z/Z–A (en collation strength 2), featured-first.
+- **Endpoints** (all under `/api/public`, Zod-validated, public-visibility enforced):
+  - `GET /projects/explore?q=&technology=&technologyMatch=&category=&status=&featured=&approach=&complexity=&year=&sort=&page=&limit=`
+  - `GET /projects/filters`
+  - `GET /projects/technology/:name?page=&limit=`
+  - `GET /projects/:slug/related?limit=` (weighted scoring: shared tech ×4, category ×2, approach/complexity ×1; recency fallback to ≥3)
+  - `GET /projects/compare?slugs=a,b,c` (2–3 unique public slugs)
+- **Indexes** (`ensureIndexes`): `public_technologies`, `public_category`, `public_status`, `public_updated`, `public_approach`, `public_complexity`.
+- **Admin**: `approach`/`complexity` accepted by `projectWriteSchema`/`projectPatchSchema` (nullish enums); entity flows through existing save/patch merge unchanged.
+
+#### Verification (local)
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓, `npm test` — 9 suites / **92 tests** ✓ (11 new discovery cases: filter pass-through, defaults, invalid params, facets, technology 404, related ranking/exclusion, compare validation).
+- Route ordering keeps `/projects/explore|filters|compare|technology/:name|:slug/related` ahead of `/projects/:slug`.
+
+#### Still outstanding
+
+- Explore/technology/compare frontend pages, related-projects UI, SEO/sitemap, admin form fields for approach/complexity.

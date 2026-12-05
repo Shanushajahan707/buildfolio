@@ -1,11 +1,16 @@
 export { parseOrThrow } from './parse.js';
 export {
+  compareQuerySchema,
+  exploreQuerySchema,
   projectSlugSchema,
   publicLimitQuerySchema,
   publicProjectsQuerySchema,
+  relatedQuerySchema,
   slugParamsSchema,
+  technologyParamsSchema,
+  technologyQuerySchema,
 } from './public.validator.js';
-export type { PublicProjectsQuery } from './public.validator.js';
+export type { ExploreQuery, PublicProjectsQuery } from './public.validator.js';
 export {
   adminProjectsQuerySchema,
   answerParamsSchema,

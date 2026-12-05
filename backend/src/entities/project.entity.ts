@@ -22,6 +22,17 @@ export const PROJECT_STATUSES = [
 ] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+export const PROJECT_APPROACHES = [
+  'coded',
+  'ai-assisted',
+  'vibe-coded',
+  'hybrid',
+] as const;
+export type ProjectApproach = (typeof PROJECT_APPROACHES)[number];
+
+export const PROJECT_COMPLEXITIES = ['simple', 'moderate', 'advanced'] as const;
+export type ProjectComplexity = (typeof PROJECT_COMPLEXITIES)[number];
+
 export const PROJECT_VISIBILITIES = ['private', 'unlisted', 'public'] as const;
 export type ProjectVisibility = (typeof PROJECT_VISIBILITIES)[number];
 
@@ -92,6 +103,8 @@ export interface Project {
   accentColor: string;
   isFeatured: boolean;
   displayOrder: number;
+  approach?: ProjectApproach | null | undefined;
+  complexity?: ProjectComplexity | null | undefined;
   publishedAt: Date | null;
   themeSlug: string | null;
   links: ProjectLink[];

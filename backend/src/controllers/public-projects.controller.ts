@@ -10,10 +10,22 @@ import {
   listPublicProjects,
 } from '../usecases/public-projects.usecase.js';
 import {
+  compareProjects,
+  exploreProjects,
+  getDiscoveryFacets,
+  getRelatedProjects,
+  getTechnologyDetail,
+} from '../usecases/discovery.usecase.js';
+import {
   parseOrThrow,
+  compareQuerySchema,
+  exploreQuerySchema,
   publicLimitQuerySchema,
   publicProjectsQuerySchema,
+  relatedQuerySchema,
   slugParamsSchema,
+  technologyParamsSchema,
+  technologyQuerySchema,
   type PublicProjectsQuery,
 } from '../validators/index.js';
 
@@ -63,6 +75,32 @@ export function createPublicProjectsController(repos: PublicRepositories) {
 
     async technologies(_req: Request, res: Response): Promise<void> {
       res.json({ items: await listPublicProjectTechnologies(repos) });
+    },
+
+    async explore(req: Request, res: Response): Promise<void> {
+      const query = parseOrThrow(exploreQuerySchema, req.query);
+      res.json(await exploreProjects(repos, query));
+    },
+
+    async filters(_req: Request, res: Response): Promise<void> {
+      res.json(await getDiscoveryFacets(repos));
+    },
+
+    async technology(req: Request, res: Response): Promise<void> {
+      const { name } = parseOrThrow(technologyParamsSchema, req.params);
+      const { page, limit } = parseOrThrow(technologyQuerySchema, req.query);
+      res.json(await getTechnologyDetail(repos, name, page, limit));
+    },
+
+    async related(req: Request, res: Response): Promise<void> {
+      const { slug } = parseOrThrow(slugParamsSchema, req.params);
+      const { limit } = parseOrThrow(relatedQuerySchema, req.query);
+      res.json(await getRelatedProjects(repos, slug, limit));
+    },
+
+    async compare(req: Request, res: Response): Promise<void> {
+      const { slugs } = parseOrThrow(compareQuerySchema, req.query);
+      res.json({ items: await compareProjects(repos, slugs) });
     },
 
     async detail(req: Request, res: Response): Promise<void> {
