@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProjectBySlug } from "@/lib/projects";
+import { getProjectBySlug, getRelatedProjects } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
 import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
+import { RelatedProjects } from "@/components/public/RelatedProjects";
+import { AddToCompareButton } from "@/components/public/compare/AddToCompareButton";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 
 export async function generateMetadata({
@@ -37,6 +39,8 @@ async function ProjectDetail({
   if (!project) {
     notFound();
   }
+
+  const relatedProjects = (await getRelatedProjects(project.slug)) ?? [];
 
   return (
     <article className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
@@ -134,6 +138,12 @@ async function ProjectDetail({
       {project.story ? <ProjectStoryView story={project.story} /> : null}
 
       <ProjectAnswers answers={project.answers} />
+
+      <RelatedProjects items={relatedProjects} />
+
+      <div className="mt-10">
+        <AddToCompareButton slug={project.slug} />
+      </div>
 
       {project.links.length > 0 ? (
         <section className="mt-16">

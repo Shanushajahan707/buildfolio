@@ -859,3 +859,25 @@ Git: `main` fast-forwarded to `062e682` (Phase 12 merge); branch `feature/phase-
 - Added a hamburger toggle (`sm:hidden`) that opens a dropdown panel under the header with all console links; the menu auto-closes on route change (state adjusted during render, per `react-hooks/set-state-in-effect`) and switches to an X icon when open. `aria-expanded`/`aria-controls` wired to the mobile nav.
 - Refactored the four nav links into a shared `navLinks` array rendered by both the desktop nav and the mobile menu, keeping `aria-current` active-state logic identical.
 - Verification: `eslint` ✓, `tsc --noEmit` ✓.
+
+### Phase 13 — explore frontend, technology pages, related + compare (2026-12-05)
+
+#### What was built (13.3–13.6, partial 13.7)
+
+- **`/explore`**: server-rendered first page + `ExploreBrowser` client component. Debounced (350 ms) search synced to `?q=` via `router.replace`; filters/sort/page via `router.push` so back/forward works. URL state is the single source of truth (`useSearchParams`), serialized by shared `lib/explore-state.ts` — defaults omitted, invalid values dropped. Filter sidebar on desktop, toggle panel on mobile; ANY/ALL technology match toggle; active-filter chips with per-chip removal + clear-all; sort select (latest/oldest/updated/A–Z/Z–A/featured); numbered pagination; skeleton loaders, empty state, error state with retry; `<mark>` highlighting in result titles/taglines via new `highlightQuery` prop on `ProjectListItem`.
+- **`/explore/technology/[name]`**: canonical technology pages — count, "often used with" co-technology chips, category chips, paginated projects (load-more), "open in explorer" deep link. `generateMetadata` + OG + canonical to the API-canonical technology name.
+- **Related projects**: `RelatedProjects` section on `/projects/[slug]` — scored suggestions (shared technologies called out) with recency fallback; Phase 12 story untouched.
+- **`/compare`**: `CompareExplorer` — picker with debounced project search (max 3, dedupe, no private data), side-by-side table (category/status/technologies/approach/complexity/dates/links/description; missing → "—"), add/remove/clear, copy-link sharing. Selection persists in `?projects=` URL + localStorage fallback; `AddToCompareButton` on project detail pages.
+- **Admin**: `approach`/`complexity` selects in `ProjectEditorForm` basics (optional, discovery-filtered).
+- **SEO**: `/explore` in header nav + sitemap; technology pages added to sitemap from live facets; `/compare` set `noindex`.
+- **Tests**: `jest.setup.ts` gained a `matchMedia` stub (jsdom lacks it; gsap ScrollTrigger requires it). New suites: `explore-state.test.ts` (parse/serialize/round-trip/validation) and `explore-browser.test.tsx` (render, chips, clear-all, filter nav, debounce, empty + error/retry).
+
+#### Verification (local)
+
+- Frontend `tsc --noEmit` ✓, `eslint` ✓ (also fixed pre-existing `react-hooks/set-state-in-effect` violations by deriving state instead of sync setState in effects), `jest` — 6 suites / **36 tests** ✓, `next build` ✓ (21 routes; `/explore`, `/explore/technology/[name]`, `/compare` all prerender/PPR correctly under Cache Components).
+- Backend `tsc`/`eslint`/`npm test` — 92 tests ✓ (previous commit).
+
+#### Still outstanding
+
+- Live browser verification against running backend/frontend.
+- Manual related-project override in admin (optional per spec — not implemented; scoring is automatic).

@@ -5,9 +5,14 @@ const PUBLIC_CACHE_LIFE: { stale: number; revalidate: number; expire: number } =
     ? { stale: 300, revalidate: 60, expire: 3600 }
     : { stale: 15, revalidate: 15, expire: 60 };
 import type {
+  CompareProject,
+  DiscoveryFacets,
+  ExploreResult,
   PublicProject,
   PublicProjectSummary,
   PublicTheme,
+  RelatedProject,
+  TechnologyDetail,
 } from "@/types/project";
 import { temporaryProjects } from "@/lib/project-fixtures";
 
@@ -121,4 +126,62 @@ export async function getActiveTheme(): Promise<PublicTheme | null> {
   cacheLife(PUBLIC_CACHE_LIFE);
 
   return apiGet<PublicTheme>("/themes/active");
+}
+
+export async function getExploreProjects(
+  apiQuery: string,
+): Promise<ExploreResult | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  return apiGet<ExploreResult>(`/projects/explore?${apiQuery}`);
+}
+
+export async function getDiscoveryFacets(): Promise<DiscoveryFacets | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  return apiGet<DiscoveryFacets>("/projects/filters");
+}
+
+export async function getTechnologyDetail(
+  name: string,
+  page = 1,
+): Promise<TechnologyDetail | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  const params = new URLSearchParams({ page: String(page), limit: "12" });
+  return apiGet<TechnologyDetail>(
+    `/projects/technology/${encodeURIComponent(name)}?${params.toString()}`,
+  );
+}
+
+export async function getRelatedProjects(
+  slug: string,
+  limit = 6,
+): Promise<RelatedProject[] | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  const data = await apiGet<{ items: RelatedProject[] }>(
+    `/projects/${encodeURIComponent(slug)}/related?limit=${limit}`,
+  );
+  return data?.items ?? null;
+}
+
+export async function getCompareProjects(
+  slugs: string[],
+): Promise<CompareProject[] | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  if (slugs.length < 2) {
+    return null;
+  }
+  const params = new URLSearchParams({ slugs: slugs.join(",") });
+  const data = await apiGet<{ items: CompareProject[] }>(
+    `/projects/compare?${params.toString()}`,
+  );
+  return data?.items ?? null;
 }
