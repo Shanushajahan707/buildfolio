@@ -1,0 +1,112 @@
+import type { ObjectId } from 'mongodb';
+
+export const ANALYTICS_EVENT_TYPES = [
+  'page_view',
+  'project_view',
+  'explore_visit',
+  'technology_visit',
+  'compare_visit',
+  'search_submitted',
+  'search_result_selected',
+  'technology_filter',
+  'category_filter',
+  'status_filter',
+  'sort_changed',
+  'pagination',
+  'project_card_clicked',
+  'project_details_opened',
+  'story_section_viewed',
+  'related_project_clicked',
+  'compare_add',
+  'compare_remove',
+  'github_link_clicked',
+  'demo_link_clicked',
+  'external_link_clicked',
+  'contact_link_clicked',
+  'cv_download_clicked',
+] as const;
+export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
+
+export const ANALYTICS_DEVICE_CATEGORIES = [
+  'desktop',
+  'mobile',
+  'tablet',
+  'unknown',
+] as const;
+export type AnalyticsDeviceCategory = (typeof ANALYTICS_DEVICE_CATEGORIES)[number];
+
+export const ANALYTICS_BROWSER_CATEGORIES = [
+  'chrome',
+  'firefox',
+  'safari',
+  'edge',
+  'opera',
+  'other',
+  'unknown',
+] as const;
+export type AnalyticsBrowserCategory = (typeof ANALYTICS_BROWSER_CATEGORIES)[number];
+
+export const ANALYTICS_METADATA_KEYS = [
+  'query',
+  'technology',
+  'category',
+  'value',
+  'sort',
+  'page',
+  'direction',
+  'resultCount',
+  'hasResults',
+  'targetSlug',
+  'sourceSlug',
+  'section',
+  'context',
+  'linkKind',
+] as const;
+export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
+
+export type AnalyticsMetadataValue = string | number | boolean;
+export type AnalyticsMetadata = Partial<
+  Record<AnalyticsMetadataKey, AnalyticsMetadataValue>
+>;
+
+export interface AnalyticsEventDocument {
+  _id?: ObjectId;
+  eventType: AnalyticsEventType;
+  projectId: string | null;
+  projectSlug: string | null;
+  pagePath: string;
+  referrerDomain: string | null;
+  source: 'direct' | 'referral' | 'internal';
+  deviceCategory: AnalyticsDeviceCategory;
+  browserCategory: AnalyticsBrowserCategory | null;
+  sessionId: string;
+  sessionIsNew: boolean;
+  metadata: AnalyticsMetadata;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface AnalyticsSessionDocument {
+  sessionId: string;
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+  eventCount: number;
+  pageViews: number;
+  deviceCategory: AnalyticsDeviceCategory;
+  browserCategory: AnalyticsBrowserCategory | null;
+  referrerDomain: string | null;
+  landingPath: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface AnalyticsDailyAggregateDocument {
+  key: string;
+  date: string;
+  eventType: AnalyticsEventType;
+  projectSlug: string | null;
+  pagePath: string | null;
+  totalEvents: number;
+  uniqueSessions: number;
+  updatedAt: Date;
+}

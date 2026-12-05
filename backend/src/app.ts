@@ -4,9 +4,11 @@ import express, { type Express } from 'express';
 import { healthRouter } from './routes/health.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
 import { createPublicRouter } from './routes/public.routes.js';
+import type { AnalyticsRepository } from './repositories/analytics.repository.js';
 import type { AdminRepositories, PublicRepositories } from './repositories/index.js';
 import {
   createLazyAdminRepositories,
+  createLazyAnalyticsRepository,
   createLazyPublicRepositories,
 } from './providers/index.js';
 import { getAllowedOrigins } from './config/allowed-origins.js';
@@ -17,9 +19,11 @@ import { errorHandler } from './middlewares/error.middleware.js';
 export function createApp(
   repositories?: PublicRepositories,
   adminRepositories?: AdminRepositories,
+  analytics?: AnalyticsRepository,
 ): Express {
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
+  const analyticsRepo = analytics ?? createLazyAnalyticsRepository();
   const app = express();
 
   app.disable('x-powered-by');
@@ -37,8 +41,11 @@ export function createApp(
     }),
   );
   app.use('/api/health', healthRouter);
-  app.use('/api/public', createPublicRouter(publicRepos));
-  app.use('/api/admin', createAdminRouter({ public: publicRepos, admin: adminRepos }));
+  app.use('/api/public', createPublicRouter(publicRepos, analyticsRepo));
+  app.use(
+    '/api/admin',
+    createAdminRouter({ public: publicRepos, admin: adminRepos, analytics: analyticsRepo }),
+  );
   app.use(notFoundHandler);
   app.use(errorHandler);
 

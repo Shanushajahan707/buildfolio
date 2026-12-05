@@ -1,5 +1,12 @@
 export { parseOrThrow } from './parse.js';
 export {
+  analyticsIngestSchema,
+  analyticsRangeQuerySchema,
+  type AnalyticsIngestEvent,
+  type AnalyticsIngestPayload,
+  type AnalyticsRangeQueryInput,
+} from './analytics.validator.js';
+export {
   compareQuerySchema,
   exploreQuerySchema,
   projectSlugSchema,

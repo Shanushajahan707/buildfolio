@@ -96,6 +96,30 @@ export async function ensureIndexes(): Promise<void> {
     { key: { adminId: 1 }, name: 'sessions_by_admin' },
     { key: { expiresAt: 1 }, name: 'session_ttl', expireAfterSeconds: 0 },
   ]);
+
+  await db.collection('analytics_events').createIndexes([
+    { key: { createdAt: 1 }, name: 'events_created' },
+    { key: { expiresAt: 1 }, name: 'events_ttl', expireAfterSeconds: 0 },
+    { key: { eventType: 1, createdAt: 1 }, name: 'events_type_created' },
+    { key: { sessionId: 1 }, name: 'events_session' },
+    { key: { projectSlug: 1, createdAt: 1 }, name: 'events_project', sparse: true },
+    { key: { pagePath: 1, createdAt: 1 }, name: 'events_path' },
+    { key: { referrerDomain: 1, createdAt: 1 }, name: 'events_referrer', sparse: true },
+  ]);
+
+  await db.collection('analytics_sessions').createIndexes([
+    { key: { sessionId: 1 }, name: 'session_id_unique', unique: true },
+    { key: { lastSeenAt: 1 }, name: 'sessions_activity' },
+    { key: { expiresAt: 1 }, name: 'sessions_ttl', expireAfterSeconds: 0 },
+    { key: { referrerDomain: 1 }, name: 'sessions_referrer', sparse: true },
+    { key: { landingPath: 1 }, name: 'sessions_landing', sparse: true },
+  ]);
+
+  await db.collection('analytics_daily').createIndexes([
+    { key: { key: 1 }, name: 'daily_key_unique', unique: true },
+    { key: { date: 1, eventType: 1 }, name: 'daily_date_type' },
+    { key: { projectSlug: 1, date: 1 }, name: 'daily_project', sparse: true },
+  ]);
 }
 
 export async function closeDatabase(): Promise<void> {

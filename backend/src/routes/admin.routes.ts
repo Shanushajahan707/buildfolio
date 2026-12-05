@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createAdminAnalyticsController } from '../controllers/admin-analytics.controller.js';
 import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
@@ -13,13 +14,20 @@ import {
   createMediaProvider,
   type MediaProvider,
 } from '../providers/cloudinary.provider.js';
+import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
+import {
+  createLazyAnalyticsRepository,
+  getAnalyticsRetentionDays,
+} from '../providers/index.js';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
+import type { AnalyticsReportDeps } from '../usecases/analytics-report.usecase.js';
 
 export interface AdminRouteDeps {
   public: PublicRepositories;
   admin: AdminRepositories;
   media?: MediaProvider;
+  analytics?: AnalyticsRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -39,6 +47,13 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   });
   const media = deps.media ?? createMediaProvider();
   const uploads = createAdminUploadsController(deps.public, media);
+  const analyticsRepo = deps.analytics ?? createLazyAnalyticsRepository();
+  const analyticsDeps: AnalyticsReportDeps = {
+    analytics: analyticsRepo,
+    projects: deps.public.projects,
+    retentionDays: getAnalyticsRetentionDays(),
+  };
+  const analytics = createAdminAnalyticsController(analyticsDeps);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -103,6 +118,16 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.post('/themes/:slug/default', themes.setDefault);
   router.post('/themes/:slug/activate', themes.setActive);
   router.post('/themes/:slug/duplicate', themes.duplicate);
+
+  router.get('/analytics/overview', analytics.overview);
+  router.get('/analytics/traffic', analytics.traffic);
+  router.get('/analytics/projects', analytics.projects);
+  router.get('/analytics/discovery', analytics.discovery);
+  router.get('/analytics/engagement', analytics.engagement);
+  router.get('/analytics/events', analytics.events);
+  router.get('/analytics/daily', analytics.daily);
+  router.get('/analytics/export', analytics.exportCsv);
+  router.post('/analytics/maintenance', analytics.maintenance);
 
   return router;
 }

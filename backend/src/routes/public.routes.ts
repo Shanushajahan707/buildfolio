@@ -1,10 +1,18 @@
 import { Router } from 'express';
+import { createAnalyticsController } from '../controllers/analytics.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
 import { createPublicQuestionsController } from '../controllers/public-questions.controller.js';
 import { createPublicThemesController } from '../controllers/public-themes.controller.js';
+import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
+import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
+import { getAnalyticsRetentionDays } from '../providers/index.js';
+import type { AnalyticsIngestDeps } from '../usecases/analytics-ingest.usecase.js';
 
-export function createPublicRouter(repos: PublicRepositories): Router {
+export function createPublicRouter(
+  repos: PublicRepositories,
+  analytics?: AnalyticsRepository,
+): Router {
   const router = Router();
   router.use((req, res, next) => {
     if (req.method === 'GET') {
@@ -32,6 +40,21 @@ export function createPublicRouter(repos: PublicRepositories): Router {
   router.get('/themes/:slug', themes.detail);
 
   router.get('/questions/templates', questions.listTemplates);
+
+  if (analytics) {
+    const ingestDeps: AnalyticsIngestDeps = {
+      analytics,
+      projects: repos.projects,
+      retentionDays: getAnalyticsRetentionDays(),
+    };
+    const analyticsController = createAnalyticsController(ingestDeps);
+    const analyticsLimiter = createRateLimit({
+      windowMs: 60 * 1000,
+      max: 60,
+      keyFn: (req) => req.ip ?? 'unknown',
+    });
+    router.post('/analytics/events', analyticsLimiter, analyticsController.ingest);
+  }
 
   return router;
 }
