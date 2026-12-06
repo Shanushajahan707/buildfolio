@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getProjectBySlug, getRelatedProjects } from "@/lib/projects";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import { ProjectAnswers, ProjectSections } from "@/components/projects/ProjectSections";
+import { ProjectCommunity } from "@/components/community/ProjectCommunity";
 import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
 import { AnalyticsSectionView } from "@/components/analytics/AnalyticsSectionView";
 import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink";
@@ -155,6 +156,8 @@ async function ProjectDetail({
       ) : null}
 
       <ProjectAnswers answers={project.answers} />
+
+      <ProjectCommunity slug={project.slug} />
 
       <RelatedProjects items={relatedProjects} sourceSlug={project.slug} />
 
