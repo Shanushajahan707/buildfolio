@@ -412,3 +412,31 @@ Acceptance criteria:
 - Admin endpoints authorization-protected; project references resolved server-side; published-visibility enforced.
 - Daily aggregates computed off the request path; raw-event TTL preserves history.
 - Existing discovery, comparison, storytelling, and admin flows keep working.
+
+## Phase 15 — SEO intelligence & search visibility engine
+
+Goal: centralized, optional SEO metadata with automatic fallbacks, structured data, sitemap/robots management, a deterministic audit engine, internal-link intelligence, and an admin SEO dashboard at `/console/seo`.
+
+Reference: branch `feature/phase-15-seo-intelligence`.
+
+Tasks:
+
+- [x] 15.1 SEO architecture: `ProjectSeo` entity (all fields optional), `seoSchema` Zod validation (length caps, http(s)/site-path URLs, keyword limits), `config/site.ts` origin helpers, canonical restricted to approved site origins.
+- [x] 15.2 Metadata engine: `seo-metadata.usecase.ts` resolves title/description/canonical/OG/Twitter/robots/keywords/image-alt with content fallbacks; public detail DTO exposes resolved SEO only; `lib/seo.ts` builds Next.js Metadata for project, technology, explore (filter-aware noindex), projects, and compare (noindex) pages.
+- [x] 15.3 Structured data: `projectJsonLd` emits WebPage + BreadcrumbList + CreativeWork (no invented ratings/reviews/pricing); site-wide WebSite + Person in public layout; `JsonLd` component escapes `<` as `\u003c`.
+- [x] 15.4 Sitemap + robots: `sitemap.ts` uses `updatedAt` lastmod, dedupes URLs, sitemap-index chunking at 5000 URLs, only published+public projects and valid technology pages; `robots.ts` allows public content, disallows `/console` and `/api-proxy`.
+- [x] 15.5 SEO audit engine: `seo-audit.usecase.ts` — 25 deterministic rules across metadata/content/technical/structured-data/social/internal-linking; weighted category scores → overall score; duplicate title/description detection; storytelling checks integrated with Phase 12 without penalizing optional omissions.
+- [x] 15.6 Admin SEO dashboard: `/console/seo` with overview stats, filterable/sortable project table, per-project detail (resolved metadata preview, audit issues, internal links), audit-run trigger, first-party insights tab; SEO section added to `ProjectEditorForm` with live `MetadataPreview`.
+- [x] 15.7 Internal linking: `seo-links.usecase.ts` deterministic related-project scoring (shared technologies/categories/approach/complexity) with explainable reasons; incoming-link counts; `/api/admin/seo/internal-links` report.
+- [x] 15.8 Analytics integration: `/api/admin/seo/insights` surfaces top projects and technology pages from Phase 14 first-party analytics with an explicit disclaimer — no Search Console claims. Search Console integration not implemented (optional per spec).
+- [x] 15.9 Tests + verification: backend `seo.test.ts` (27 cases), frontend `seo.test.tsx` (13 cases), full suites, lint, typecheck, production build.
+
+Acceptance criteria:
+
+- All SEO fields optional with sensible fallbacks; backward compatible.
+- Canonical URLs restricted to site-relative paths or approved origins; unsafe URLs rejected at validation and audit layers.
+- Public DTOs expose only resolved SEO — no admin-only config leakage.
+- Sitemap contains only eligible public pages; compare and filtered explore URLs are noindex.
+- JSON-LD generated from validated server data, injection-safe, no fabricated ratings/reviews/pricing.
+- Audit issues are explainable with severity, recommendation, and autofix flag; score methodology transparent.
+- Admin SEO endpoints require `requireAdmin`; all existing phases keep working.
