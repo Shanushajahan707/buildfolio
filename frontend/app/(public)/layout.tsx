@@ -5,6 +5,8 @@ import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 import { getActiveTheme } from "@/lib/public-api";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteJsonLd } from "@/lib/seo";
 
 async function ActiveThemeStyle() {
   const theme = await getActiveTheme();
@@ -24,6 +26,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <PublicEffects />
+      <JsonLd data={siteJsonLd()} />
       <Suspense fallback={null}>
         <AnalyticsTracker />
       </Suspense>

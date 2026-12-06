@@ -96,6 +96,24 @@ export type ProjectPublicationState = "draft" | "published" | "archived";
 export type AdminProjectSectionType = ProjectSectionType;
 export type AdminProjectSection = ProjectSection;
 
+export interface ProjectSeo {
+  metaTitle?: string;
+  metaDescription?: string;
+  canonicalUrl?: string;
+  robotsIndex?: boolean;
+  robotsFollow?: boolean;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+  twitterImage?: string;
+  focusKeywords?: string[];
+  secondaryKeywords?: string[];
+  imageAltText?: string;
+  structuredDataEnabled?: boolean;
+}
+
 export interface AdminProject {
   id: string;
   slug: string;
@@ -118,6 +136,7 @@ export interface AdminProject {
   links: ProjectLink[];
   sections: AdminProjectSection[];
   story: ProjectStory | null;
+  seo?: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -148,10 +167,142 @@ export interface AdminProjectWrite {
   links: ProjectLink[];
   sections: AdminProjectSection[];
   story?: ProjectStory | null;
+  seo?: ProjectSeo | null;
   internalNotes: string | null;
 }
 
 export type AdminProjectPatch = Partial<Omit<AdminProjectWrite, "slug">>;
+
+export type SeoIssueSeverity = "critical" | "warning" | "suggestion";
+export type SeoIssueCategory =
+  | "metadata"
+  | "content"
+  | "technical"
+  | "structured-data"
+  | "social"
+  | "internal-linking";
+
+export interface SeoIssue {
+  id: string;
+  severity: SeoIssueSeverity;
+  category: SeoIssueCategory;
+  message: string;
+  recommendation: string;
+  autofix: boolean;
+  suggestion?: string;
+}
+
+export interface SeoCategoryScore {
+  category: SeoIssueCategory;
+  label: string;
+  score: number;
+  weight: number;
+}
+
+export interface SeoAuditResult {
+  slug: string;
+  title: string;
+  eligible: boolean;
+  score: number;
+  categories: SeoCategoryScore[];
+  issues: SeoIssue[];
+}
+
+export interface SeoProjectRow {
+  slug: string;
+  title: string;
+  publication: string;
+  visibility: string;
+  eligible: boolean;
+  score: number;
+  critical: number;
+  warning: number;
+  suggestion: number;
+  hasCustomMeta: boolean;
+  canonicalStatus: "default" | "custom" | "invalid";
+  structuredDataEnabled: boolean;
+  metaTitle: string;
+  metaDescription: string | null;
+}
+
+export interface SeoOverview {
+  totalProjects: number;
+  eligibleProjects: number;
+  projectsWithCompleteMetadata: number;
+  projectsWithMissingMetadata: number;
+  criticalIssues: number;
+  warningIssues: number;
+  suggestionIssues: number;
+  averageScore: number;
+  categoryAverages: SeoCategoryScore[];
+}
+
+export interface SeoResolvedMeta {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  robotsIndex: boolean;
+  robotsFollow: boolean;
+  openGraph: {
+    title: string;
+    description: string;
+    image: string | null;
+    url: string;
+    type: "article";
+    siteName: string;
+  };
+  twitter: {
+    card: "summary" | "summary_large_image";
+    title: string;
+    description: string;
+    image: string | null;
+  };
+  keywords: string[];
+  imageAltText: string | null;
+  structuredDataEnabled: boolean;
+}
+
+export interface InternalLinkSuggestion {
+  targetSlug: string;
+  targetTitle: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface InternalLinkReport {
+  projectSlug: string;
+  outgoing: InternalLinkSuggestion[];
+  incomingCount: number;
+  incomingFrom: string[];
+}
+
+export interface SeoProjectDetail {
+  project: {
+    slug: string;
+    title: string;
+    publication: string;
+    visibility: string;
+    eligible: boolean;
+  };
+  seo: ProjectSeo | null;
+  resolved: SeoResolvedMeta;
+  audit: SeoAuditResult;
+  internalLinks: InternalLinkReport;
+}
+
+export interface SeoInsights {
+  available: boolean;
+  range: { from: string; to: string };
+  topProjects: Array<{
+    slug: string;
+    title: string | null;
+    views: number;
+    uniqueSessions: number;
+    externalClicks: number;
+  }>;
+  topTechnologyPages: Array<{ name: string; visits: number }>;
+  note: string;
+}
 
 export type QuestionInputType = "short-text" | "long-text" | "url" | "select";
 export type QuestionTemplateStatus = "draft" | "published" | "archived";

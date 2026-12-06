@@ -8,6 +8,7 @@ import { getPublicProjectsPage } from "@/lib/projects";
 export const metadata: Metadata = {
   title: "Projects",
   description: "Browse the Project Universe archive by project, technology, category, and status.",
+  alternates: { canonical: "/projects" },
 };
 
 function ProjectsFallback() {

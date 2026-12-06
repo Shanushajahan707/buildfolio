@@ -5,16 +5,37 @@ import { ProjectsGridSkeleton } from "@/components/public/ProjectListSkeleton";
 import { ExploreBrowser } from "@/components/public/explore/ExploreBrowser";
 import {
   exploreStateToApiQuery,
+  hasActiveExploreFilters,
   parseExploreState,
 } from "@/lib/explore-state";
 import { getDiscoveryFacets, getExploreProjects } from "@/lib/public-api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Explore projects",
-  description:
-    "Search and filter the Project Universe archive by technology, category, status, and more.",
-  alternates: { canonical: "/explore" },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (Array.isArray(value)) {
+      for (const entry of value) params.append(key, entry);
+    } else if (value !== undefined) {
+      params.set(key, value);
+    }
+  }
+  const state = parseExploreState(params);
+  // Filtered/sorted/paginated combinations are thin doorway pages — keep them
+  // crawlable but out of the index and canonicalized to the base explorer.
+  const filtered = hasActiveExploreFilters(state) || state.page > 1 || state.sort !== "latest";
+  return pageMetadata({
+    title: "Explore projects",
+    description:
+      "Search and filter the Project Universe archive by technology, category, status, and more.",
+    path: "/explore",
+    noindex: filtered,
+  });
+}
 
 function toURLSearchParams(
   searchParams: Record<string, string | string[] | undefined>,

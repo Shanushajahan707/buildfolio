@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Compare projects",
   description:
     "Compare up to three Project Universe projects side by side — technologies, status, links, and more.",
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 export default function ComparePage() {

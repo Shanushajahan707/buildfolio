@@ -263,6 +263,36 @@ export interface PublicProjectSummary {
   isFeatured: boolean;
   displayOrder: number;
   publishedAt: string;
+  updatedAt?: string | null;
+}
+
+export interface PublicProjectSeoOpenGraph {
+  title: string;
+  description: string;
+  image: string | null;
+  url: string;
+  type: "article";
+  siteName: string;
+}
+
+export interface PublicProjectSeoTwitter {
+  card: "summary" | "summary_large_image";
+  title: string;
+  description: string;
+  image: string | null;
+}
+
+export interface PublicProjectSeo {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  robotsIndex: boolean;
+  robotsFollow: boolean;
+  openGraph: PublicProjectSeoOpenGraph;
+  twitter: PublicProjectSeoTwitter;
+  keywords: string[];
+  imageAltText: string | null;
+  structuredDataEnabled: boolean;
 }
 
 export interface PublicProject extends PublicProjectSummary {
@@ -270,6 +300,7 @@ export interface PublicProject extends PublicProjectSummary {
   links: ProjectLink[];
   sections: ProjectSection[];
   story?: ProjectStory | null;
+  seo?: PublicProjectSeo | null;
   answers: PublicProjectAnswer[];
   theme: PublicTheme | null;
 }

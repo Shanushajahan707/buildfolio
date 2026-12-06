@@ -4,10 +4,14 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://shanubuildfolio.vercel.app";
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_PAGES = 20;
+// Well under Google's 50k URL / 50MB sitemap limits; splitting only kicks in
+// if the archive grows substantially.
+const SITEMAP_URL_LIMIT = 5000;
 
 interface ProjectSummary {
   slug: string;
   publishedAt: string | null;
+  updatedAt?: string | null;
 }
 
 interface ProjectsPage {
@@ -18,6 +22,13 @@ interface ProjectsPage {
 interface TechnologyFacet {
   name: string;
   count: number;
+}
+
+interface SitemapEntry {
+  url: string;
+  lastModified?: string;
+  changeFrequency: "weekly" | "monthly";
+  priority: number;
 }
 
 async function fetchTechnologyNames(): Promise<string[]> {
@@ -36,7 +47,7 @@ async function fetchTechnologyNames(): Promise<string[]> {
   }
 }
 
-async function fetchProjectSlugs(): Promise<ProjectSummary[]> {
+async function fetchProjects(): Promise<ProjectSummary[]> {
   const projects: ProjectSummary[] = [];
   let cursor: string | null = null;
 
@@ -45,17 +56,21 @@ async function fetchProjectSlugs(): Promise<ProjectSummary[]> {
     if (cursor) {
       params.set("cursor", cursor);
     }
-    const response = await fetch(`${API_URL}/api/public/projects?${params}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) {
-      break;
-    }
-    const data = (await response.json()) as ProjectsPage;
-    projects.push(...data.items);
-    cursor = data.nextCursor;
-    if (!cursor) {
+    try {
+      const response = await fetch(`${API_URL}/api/public/projects?${params}`, {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      });
+      if (!response.ok) {
+        break;
+      }
+      const data = (await response.json()) as ProjectsPage;
+      projects.push(...data.items);
+      cursor = data.nextCursor;
+      if (!cursor) {
+        break;
+      }
+    } catch {
       break;
     }
   }
@@ -63,31 +78,74 @@ async function fetchProjectSlugs(): Promise<ProjectSummary[]> {
   return projects;
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
-  ];
+const STATIC_ENTRIES: SitemapEntry[] = [
+  { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
+  { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
+  { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
+];
+
+/**
+ * Collect every indexable public URL. The public API only returns published +
+ * public projects, so drafts, unlisted, private, admin, and compare pages can
+ * never leak into the sitemap. URLs are deduplicated by canonical location.
+ */
+async function collectEntries(): Promise<SitemapEntry[]> {
+  const seen = new Set<string>();
+  const entries: SitemapEntry[] = [];
+  const push = (entry: SitemapEntry) => {
+    if (seen.has(entry.url)) return;
+    seen.add(entry.url);
+    entries.push(entry);
+  };
+
+  for (const entry of STATIC_ENTRIES) push(entry);
 
   try {
     const [projects, technologies] = await Promise.all([
-      fetchProjectSlugs(),
+      fetchProjects(),
       fetchTechnologyNames(),
     ]);
-    const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
-      url: `${SITE_URL}/projects/${project.slug}`,
-      lastModified: project.publishedAt ?? undefined,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    }));
-    const technologyRoutes: MetadataRoute.Sitemap = technologies.map((name) => ({
-      url: `${SITE_URL}/explore/technology/${encodeURIComponent(name)}`,
-      changeFrequency: "weekly",
-      priority: 0.5,
-    }));
-    return [...staticRoutes, ...projectRoutes, ...technologyRoutes];
+    for (const project of projects) {
+      push({
+        url: `${SITE_URL}/projects/${project.slug}`,
+        lastModified: project.updatedAt ?? project.publishedAt ?? undefined,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      });
+    }
+    for (const name of technologies) {
+      push({
+        url: `${SITE_URL}/explore/technology/${encodeURIComponent(name)}`,
+        changeFrequency: "weekly",
+        priority: 0.5,
+      });
+    }
   } catch {
-    return staticRoutes;
+    // API unavailable — static routes still produce a valid sitemap.
   }
+
+  return entries;
+}
+
+export async function generateSitemaps(): Promise<{ id: number }[]> {
+  const entries = await collectEntries();
+  const count = Math.max(1, Math.ceil(entries.length / SITEMAP_URL_LIMIT));
+  return Array.from({ length: count }, (_, id) => ({ id }));
+}
+
+export default async function sitemap({
+  id,
+}: {
+  id: Promise<number>;
+}): Promise<MetadataRoute.Sitemap> {
+  const entries = await collectEntries();
+  const sitemapId = await id;
+  return entries
+    .slice(sitemapId * SITEMAP_URL_LIMIT, (sitemapId + 1) * SITEMAP_URL_LIMIT)
+    .map((entry) => ({
+      url: entry.url,
+      lastModified: entry.lastModified,
+      changeFrequency: entry.changeFrequency,
+      priority: entry.priority,
+    }));
 }
