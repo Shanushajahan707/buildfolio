@@ -34,3 +34,25 @@ export function createRequireAdmin(tokens: TokenService) {
     }
   };
 }
+
+/**
+ * Populates req.admin when a valid admin token is present but never rejects —
+ * used on public community routes so admins can participate as themselves.
+ */
+export function createOptionalAdmin(tokens: TokenService) {
+  return function optionalAdmin(req: Request, _res: Response, next: NextFunction): void {
+    const header = req.headers.authorization;
+    const cookieToken = req.cookies?.[ACCESS_COOKIE];
+    const bearerToken = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
+    const token = cookieToken ?? bearerToken;
+
+    if (token) {
+      try {
+        req.admin = tokens.verifyAccessToken(token);
+      } catch {
+        // Invalid/expired token — treat as a regular guest.
+      }
+    }
+    next();
+  };
+}

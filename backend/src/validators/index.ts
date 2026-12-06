@@ -19,6 +19,26 @@ export {
 } from './public.validator.js';
 export type { ExploreQuery, PublicProjectsQuery } from './public.validator.js';
 export {
+  adminDiscussionQuerySchema,
+  communityIdParamsSchema,
+  adminFeedbackQuerySchema,
+  adminReplySchema,
+  adminReportQuerySchema,
+  discussionAdminPatchSchema,
+  discussionCreateSchema,
+  discussionUpdateSchema,
+  feedbackAdminPatchSchema,
+  feedbackCreateSchema,
+  feedbackUpdateSchema,
+  publicDiscussionQuerySchema,
+  publicFeedbackQuerySchema,
+  replyAdminPatchSchema,
+  replyCreateSchema,
+  replyUpdateSchema,
+  reportAdminPatchSchema,
+  reportCreateSchema,
+} from './community.validator.js';
+export {
   adminProjectsQuerySchema,
   answerParamsSchema,
   changePasswordSchema,

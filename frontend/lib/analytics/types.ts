@@ -22,6 +22,12 @@ export const ANALYTICS_EVENT_TYPES = [
   "external_link_clicked",
   "contact_link_clicked",
   "cv_download_clicked",
+  "feedback_submitted",
+  "discussion_started",
+  "discussion_reply_submitted",
+  "project_appreciated",
+  "suggestion_voted",
+  "content_reported",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

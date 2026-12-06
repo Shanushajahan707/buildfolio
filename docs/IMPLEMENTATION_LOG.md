@@ -966,3 +966,36 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - "Broken internal link" audit rule not included — verifying link targets requires runtime fetches; canonical/metadata/structured-data checks cover the deterministic surface.
 - Canonical URLs are restricted to the configured site origin(s); cross-domain canonicals are rejected by design.
 - Audit score is an internal quality indicator, not a ranking prediction.
+
+### Deployment fix — Render free-tier `tsc` OOM (2026-12-06)
+
+- **Symptom**: after merging Phase 14–15, every Render deploy crash-looped: `npm run build` (`tsc`) died with `JavaScript heap out of memory` at ~256MB, before the API could start.
+- **Cause**: Render free instances cap V8's old-space at ~256MB; the backend's type-check now peaks at ~330MB (596 files / ~119k lines incl. dependency `.d.ts`). The codebase was already near the limit — Phase 14/15 additions tipped it over.
+- **Fix**: added `backend/tsconfig.build.json` extending `tsconfig.json` with `"types": ["node"]` (build-only; ~230 ambient `@types` packages no longer auto-included → 366 files, ~300MB peak). `package.json` `build` script points at it; `render.yaml` `buildCommand` sets `NODE_OPTIONS=--max-old-space-size=384`. Typecheck/tests/lint unchanged (full `tsconfig.json`).
+- **Verification**: `tsc -p tsconfig.build.json` compiles clean locally (the only errors seen were in uncommitted community-feature files, unrelated). Render deploy pending push.
+
+### Phase 16 — Developer community & project feedback engine (2026-12-06)
+
+#### What was built
+
+- **Domain model**: `entities/community.entity.ts` — `ProjectFeedback` (7 categories, 7 workflow statuses, moderation + pinned), `ProjectDiscussion` (categories, pinned/locked, one-level replies), `DiscussionReply` (admin replies flagged), `ProjectAppreciation`, `CommunityVote` (targetType/targetId), `ContentReport` (4 reasons, open/reviewed/resolved/dismissed), `CommunityAuditEntry`.
+- **Data layer**: `repositories/community.repository.ts` interfaces + `providers/community.repository.ts` Mongo implementation + `community.mapper.ts`. Collections: `project_feedback`, `project_discussions`, `discussion_replies`, `project_appreciations`, `community_votes`, `content_reports`, `community_audit` — 18 indexes incl. unique `(projectId, identityKey)` appreciation and `(targetType, targetId, identityKey)` vote constraints.
+- **Identity & anti-abuse**: `utils/identity.ts` derives a pseudonymous `identityKey` (hash of IP + UA + daily salt — no raw IPs stored); `utils/spam.ts` deterministic heuristics (link density, repeated chars, min length); per-IP rate limits (submissions 12/h per path, interactions 90/h, reports 10/h), duplicate-title detection per identity → 409.
+- **Public API** (`/api/public`): feedback list/submit, owner PATCH/DELETE, vote toggle; discussions list/detail/submit, replies submit, owner PATCH/DELETE on discussions+replies; appreciation GET/POST toggle; `POST /community/reports`. Optional-admin middleware lets signed-in admins act as owners; all mutations re-check ownership server-side. Public DTOs expose `viewerIsAuthor`, `viewerVoted`, `canVote` — never emails or identity keys.
+- **Admin API** (`/api/admin/community`, all `requireAdmin`): overview stats + recent activity, audit log, feedback/discussion/reply/report CRUD with moderation, status, pin, lock, admin response, reply-as-maintainer.
+- **Frontend public**: `ProjectCommunity` section on project pages — Appreciate button with count, Feedback & suggestions tab (filter, form, cards, vote, edit/delete, report, load-more) and Discussions tab (list, expandable threads, reply form, start-discussion form). All UGC rendered as plain text.
+- **Frontend admin**: `/console/community` dashboard — overview stat cards + moderation activity, three tabs with search/moderation filters, inline moderation selects, respond/pin/lock/delete/reply flows, report review; "Community" added to AdminShell nav.
+- **Analytics**: six new event types wired through `trackEvent` → ingest allowlist → `PROJECT_SCOPED_TYPES`; metadata limited to category/context — no content, emails, or identity.
+
+#### Verification (local)
+
+- Backend `tsc` ✓, `eslint` ✓, `npm test` — 12 suites / **150 tests** ✓ (15 new community cases: guest/admin submission, visibility enforcement, invalid categories, moderation gating, duplicates, discussion/reply validation, appreciation + vote uniqueness, reports, admin authz, email privacy, rate limiting).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 9 suites / **67 tests** ✓ (7 new: render, empty state, validation, submit, appreciate toggle, discussion expand, voting), `next build` ✓ (`/console/community` route generated).
+- **Live browser check** (frontend :3000 + backend :4000, project `orbit-saas`): Community section renders; feedback form submits → "received and will appear after review"; pending item hidden from public list; Appreciate toggles to "Appreciated · 1 appreciation"; Discussions tab empty state correct; `/console/community` shows overview (1 feedback, 1 pending), Feedback tab lists submission, moderation select → "Feedback updated." toast → item becomes publicly visible; Discussions tab lists pending thread → approved → publicly visible with `viewerIsAuthor` flag; analytics ingest confirmed `feedback_submitted` + `project_appreciated` events with `projectSlug=orbit-saas`.
+
+#### Known limitations
+
+- Email notifications not implemented — no mail provider infrastructure exists; deferred per spec.
+- Visitor identity is IP+UA hashed per day — clears on IP change; no accounts for guests (by design).
+- Discussions are not separately indexable (client-side expansion only) — avoids thin-content/UGC indexation per SEO rules.
+- Vote counts denormalized on feedback docs; suggestion "duplicate" detection is title-similarity per project, not semantic.

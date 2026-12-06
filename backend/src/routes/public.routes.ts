@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import { createAnalyticsController } from '../controllers/analytics.controller.js';
+import { createPublicCommunityController } from '../controllers/public-community.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
 import { createPublicQuestionsController } from '../controllers/public-questions.controller.js';
 import { createPublicThemesController } from '../controllers/public-themes.controller.js';
 import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
+import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
+import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import { getAnalyticsRetentionDays } from '../providers/index.js';
@@ -40,6 +43,64 @@ export function createPublicRouter(
   router.get('/themes/:slug', themes.detail);
 
   router.get('/questions/templates', questions.listTemplates);
+
+  const community = createPublicCommunityController(repos);
+  const optionalAdmin = createOptionalAdmin(tokenService);
+  const submitLimiter = createRateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 12,
+    keyFn: (req) => `${req.ip ?? 'unknown'}:${req.path}`,
+  });
+  const interactLimiter = createRateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 90,
+    keyFn: (req) => req.ip ?? 'unknown',
+  });
+  const reportLimiter = createRateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    keyFn: (req) => req.ip ?? 'unknown',
+  });
+
+  router.get('/projects/:slug/feedback', community.listFeedback);
+  router.post(
+    '/projects/:slug/feedback',
+    submitLimiter,
+    optionalAdmin,
+    community.submitFeedback,
+  );
+  router.patch('/feedback/:id', optionalAdmin, community.updateFeedback);
+  router.delete('/feedback/:id', optionalAdmin, community.removeFeedback);
+  router.post('/feedback/:id/vote', interactLimiter, optionalAdmin, community.toggleVote);
+
+  router.get('/projects/:slug/discussions', community.listDiscussions);
+  router.post(
+    '/projects/:slug/discussions',
+    submitLimiter,
+    optionalAdmin,
+    community.submitDiscussion,
+  );
+  router.get('/discussions/:id', community.getDiscussion);
+  router.patch('/discussions/:id', optionalAdmin, community.updateDiscussion);
+  router.delete('/discussions/:id', optionalAdmin, community.removeDiscussion);
+  router.post(
+    '/discussions/:id/replies',
+    submitLimiter,
+    optionalAdmin,
+    community.submitReply,
+  );
+  router.patch('/replies/:id', optionalAdmin, community.updateReply);
+  router.delete('/replies/:id', optionalAdmin, community.removeReply);
+
+  router.get('/projects/:slug/appreciation', community.getAppreciation);
+  router.post(
+    '/projects/:slug/appreciate',
+    interactLimiter,
+    optionalAdmin,
+    community.toggleAppreciation,
+  );
+
+  router.post('/community/reports', reportLimiter, optionalAdmin, community.createReport);
 
   if (analytics) {
     const ingestDeps: AnalyticsIngestDeps = {

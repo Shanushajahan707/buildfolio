@@ -1,5 +1,6 @@
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { CommunityRepository } from '../repositories/community.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
@@ -7,6 +8,7 @@ import { getDatabase } from './database.provider.js';
 import { createAdminRepository } from './admin.repository.js';
 import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
+import { createCommunityRepository } from './community.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
 import { createThemeRepository } from './theme.repository.js';
@@ -26,6 +28,7 @@ export function createLazyPublicRepositories(): PublicRepositories {
   const loadProjects = lazy(async () => createProjectRepository(await getDatabase()));
   const loadThemes = lazy(async () => createThemeRepository(await getDatabase()));
   const loadQuestions = lazy(async () => createQuestionRepository(await getDatabase()));
+  const loadCommunity = lazy(async () => createCommunityRepository(await getDatabase()));
 
   const projects: ProjectRepository = {
     listPublished: (query) => loadProjects().then((repo) => repo.listPublished(query)),
@@ -95,7 +98,65 @@ export function createLazyPublicRepositories(): PublicRepositories {
       loadQuestions().then((repo) => repo.deleteAnswer(projectSlug, templateKey)),
   };
 
-  return { projects, themes, questions };
+  const community: CommunityRepository = {
+    createFeedback: (write) => loadCommunity().then((repo) => repo.createFeedback(write)),
+    findFeedbackById: (id) => loadCommunity().then((repo) => repo.findFeedbackById(id)),
+    listApprovedFeedback: (projectSlug, query) =>
+      loadCommunity().then((repo) => repo.listApprovedFeedback(projectSlug, query)),
+    listFeedbackAdmin: (query) =>
+      loadCommunity().then((repo) => repo.listFeedbackAdmin(query)),
+    findDuplicateFeedback: (projectSlug, authorKey, titleKey) =>
+      loadCommunity().then((repo) => repo.findDuplicateFeedback(projectSlug, authorKey, titleKey)),
+    updateFeedback: (id, patch) =>
+      loadCommunity().then((repo) => repo.updateFeedback(id, patch)),
+    deleteFeedback: (id) => loadCommunity().then((repo) => repo.deleteFeedback(id)),
+    countFeedbackByProject: (projectSlug) =>
+      loadCommunity().then((repo) => repo.countFeedbackByProject(projectSlug)),
+    createDiscussion: (write) => loadCommunity().then((repo) => repo.createDiscussion(write)),
+    findDiscussionById: (id) => loadCommunity().then((repo) => repo.findDiscussionById(id)),
+    listApprovedDiscussions: (projectSlug, page, limit) =>
+      loadCommunity().then((repo) => repo.listApprovedDiscussions(projectSlug, page, limit)),
+    listDiscussionsAdmin: (query) =>
+      loadCommunity().then((repo) => repo.listDiscussionsAdmin(query)),
+    findDuplicateDiscussion: (projectSlug, authorKey, titleKey) =>
+      loadCommunity().then((repo) => repo.findDuplicateDiscussion(projectSlug, authorKey, titleKey)),
+    updateDiscussion: (id, patch) =>
+      loadCommunity().then((repo) => repo.updateDiscussion(id, patch)),
+    deleteDiscussion: (id) => loadCommunity().then((repo) => repo.deleteDiscussion(id)),
+    createReply: (write) => loadCommunity().then((repo) => repo.createReply(write)),
+    findReplyById: (id) => loadCommunity().then((repo) => repo.findReplyById(id)),
+    listApprovedReplies: (discussionId) =>
+      loadCommunity().then((repo) => repo.listApprovedReplies(discussionId)),
+    listRepliesForDiscussion: (discussionId) =>
+      loadCommunity().then((repo) => repo.listRepliesForDiscussion(discussionId)),
+    updateReply: (id, patch) => loadCommunity().then((repo) => repo.updateReply(id, patch)),
+    deleteReply: (id) => loadCommunity().then((repo) => repo.deleteReply(id)),
+    addAppreciation: (projectId, projectSlug, identityKey) =>
+      loadCommunity().then((repo) => repo.addAppreciation(projectId, projectSlug, identityKey)),
+    removeAppreciation: (projectId, identityKey) =>
+      loadCommunity().then((repo) => repo.removeAppreciation(projectId, identityKey)),
+    hasAppreciation: (projectId, identityKey) =>
+      loadCommunity().then((repo) => repo.hasAppreciation(projectId, identityKey)),
+    countAppreciations: (projectId) =>
+      loadCommunity().then((repo) => repo.countAppreciations(projectId)),
+    addVote: (targetType, targetId, identityKey) =>
+      loadCommunity().then((repo) => repo.addVote(targetType, targetId, identityKey)),
+    removeVote: (targetType, targetId, identityKey) =>
+      loadCommunity().then((repo) => repo.removeVote(targetType, targetId, identityKey)),
+    hasVote: (targetType, targetId, identityKey) =>
+      loadCommunity().then((repo) => repo.hasVote(targetType, targetId, identityKey)),
+    createReport: (write) => loadCommunity().then((repo) => repo.createReport(write)),
+    findOpenReport: (contentType, contentId, reporterKey) =>
+      loadCommunity().then((repo) => repo.findOpenReport(contentType, contentId, reporterKey)),
+    findReportById: (id) => loadCommunity().then((repo) => repo.findReportById(id)),
+    listReports: (query) => loadCommunity().then((repo) => repo.listReports(query)),
+    updateReport: (id, patch) => loadCommunity().then((repo) => repo.updateReport(id, patch)),
+    recordAudit: (entry) => loadCommunity().then((repo) => repo.recordAudit(entry)),
+    listAuditEntries: (limit) => loadCommunity().then((repo) => repo.listAuditEntries(limit)),
+    getOverview: () => loadCommunity().then((repo) => repo.getOverview()),
+  };
+
+  return { projects, themes, questions, community };
 }
 
 export function getAnalyticsRetentionDays(): number {

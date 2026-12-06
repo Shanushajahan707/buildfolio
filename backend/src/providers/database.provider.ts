@@ -87,6 +87,56 @@ export async function ensureIndexes(): Promise<void> {
     { key: { projectSlug: 1 }, name: 'answers_by_project' },
   ]);
 
+  await db.collection('project_feedback').createIndexes([
+    {
+      key: { projectSlug: 1, moderation: 1, pinned: -1, voteCount: -1, createdAt: -1 },
+      name: 'feedback_public',
+    },
+    { key: { projectSlug: 1, 'author.key': 1, titleKey: 1 }, name: 'feedback_author_title' },
+    { key: { moderation: 1, status: 1, createdAt: -1 }, name: 'feedback_admin' },
+    { key: { 'author.key': 1 }, name: 'feedback_owner' },
+  ]);
+
+  await db.collection('project_discussions').createIndexes([
+    {
+      key: { projectSlug: 1, moderation: 1, pinned: -1, createdAt: -1 },
+      name: 'discussions_public',
+    },
+    { key: { projectSlug: 1, 'author.key': 1, titleKey: 1 }, name: 'discussions_author_title' },
+    { key: { moderation: 1, createdAt: -1 }, name: 'discussions_admin' },
+    { key: { 'author.key': 1 }, name: 'discussions_owner' },
+  ]);
+
+  await db.collection('discussion_replies').createIndexes([
+    { key: { discussionId: 1, moderation: 1, createdAt: 1 }, name: 'replies_by_discussion' },
+    { key: { 'author.key': 1 }, name: 'replies_owner' },
+  ]);
+
+  await db.collection('project_appreciations').createIndexes([
+    { key: { projectId: 1, identityKey: 1 }, name: 'appreciation_unique', unique: true },
+    { key: { projectSlug: 1 }, name: 'appreciations_by_project' },
+  ]);
+
+  await db.collection('community_votes').createIndexes([
+    {
+      key: { targetType: 1, targetId: 1, identityKey: 1 },
+      name: 'vote_unique',
+      unique: true,
+    },
+    { key: { targetId: 1 }, name: 'votes_by_target' },
+  ]);
+
+  await db.collection('content_reports').createIndexes([
+    { key: { status: 1, createdAt: -1 }, name: 'reports_admin' },
+    { key: { contentType: 1, contentId: 1 }, name: 'reports_by_content' },
+    { key: { reporterKey: 1, status: 1 }, name: 'reports_by_reporter' },
+  ]);
+
+  await db.collection('community_audit').createIndexes([
+    { key: { createdAt: -1 }, name: 'audit_recent' },
+    { key: { contentId: 1 }, name: 'audit_by_content', sparse: true },
+  ]);
+
   await db.collection('admin_users').createIndexes([
     { key: { email: 1 }, name: 'email_unique', unique: true },
   ]);

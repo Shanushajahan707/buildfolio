@@ -11,6 +11,11 @@ import type { ProjectStory } from './story.entity.js';
 import type { ResolvedProjectSeo } from './seo.entity.js';
 import type { ThemeTokens } from './theme.entity.js';
 import type { QuestionInputType } from './question.entity.js';
+import type {
+  DiscussionCategory,
+  FeedbackCategory,
+  FeedbackStatus,
+} from './community.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -138,4 +143,72 @@ export interface PublicQuestionTemplateDto {
   inputType: QuestionInputType;
   options: string[];
   required: boolean;
+}
+
+export interface PublicFeedbackDto {
+  id: string;
+  projectSlug: string;
+  category: FeedbackCategory;
+  title: string;
+  content: string;
+  authorName: string;
+  status: FeedbackStatus;
+  adminResponse: string | null;
+  adminResponseAt: string | null;
+  voteCount: number;
+  viewerVoted: boolean;
+  canVote: boolean;
+  pinned: boolean;
+  viewerIsAuthor: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicFeedbackListDto {
+  items: PublicFeedbackDto[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface PublicDiscussionDto {
+  id: string;
+  projectSlug: string;
+  category: DiscussionCategory;
+  title: string;
+  content: string;
+  authorName: string;
+  pinned: boolean;
+  locked: boolean;
+  replyCount: number;
+  viewerIsAuthor: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDiscussionListDto {
+  items: PublicDiscussionDto[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface PublicReplyDto {
+  id: string;
+  discussionId: string;
+  content: string;
+  authorName: string;
+  isAdminReply: boolean;
+  viewerIsAuthor: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDiscussionDetailDto extends PublicDiscussionDto {
+  replies: PublicReplyDto[];
+}
+
+export interface PublicAppreciationDto {
+  count: number;
+  appreciated: boolean;
 }
