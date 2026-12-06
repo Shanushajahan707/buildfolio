@@ -32,6 +32,7 @@ export {
   questionTemplatePatchSchema,
   questionTemplateWriteSchema,
   questionTemplatesQuerySchema,
+  seoSchema,
   storySchema,
   themePatchSchema,
   themeSlugParamsSchema,

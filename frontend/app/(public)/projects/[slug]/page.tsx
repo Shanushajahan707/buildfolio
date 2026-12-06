@@ -11,6 +11,8 @@ import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink"
 import { RelatedProjects } from "@/components/public/RelatedProjects";
 import { AddToCompareButton } from "@/components/public/compare/AddToCompareButton";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { projectJsonLd, projectMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -24,10 +26,7 @@ export async function generateMetadata({
     return { title: "Project not found" };
   }
 
-  return {
-    title: project.title,
-    description: project.tagline,
-  };
+  return projectMetadata(project);
 }
 
 async function ProjectDetail({
@@ -43,9 +42,11 @@ async function ProjectDetail({
   }
 
   const relatedProjects = (await getRelatedProjects(project.slug)) ?? [];
+  const jsonLd = projectJsonLd(project);
 
   return (
     <article className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8">
+      {jsonLd.length > 0 ? <JsonLd data={{ "@context": "https://schema.org", "@graph": jsonLd }} /> : null}
       <ThemeStyle theme={project.theme} />
       <Link
         href="/projects"

@@ -21,6 +21,7 @@ import type {
   StoryTimelineItem,
 } from '../entities/story.entity.js';
 import { STORY_SECTION_KEYS } from '../entities/story.entity.js';
+import type { ProjectSeo } from '../entities/seo.entity.js';
 import type {
   Project,
   ProjectApproach,
@@ -525,6 +526,53 @@ function toStory(value: unknown): ProjectStory | null {
   return Object.keys(story).length > 0 ? story : null;
 }
 
+function toStringArray(value: unknown, max = 40): string[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const cleaned = value
+    .map((entry) => asString(entry).trim())
+    .filter((entry) => entry.length > 0)
+    .slice(0, max);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function toSeo(value: unknown): ProjectSeo | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const seo: ProjectSeo = {};
+  const textKeys = [
+    'metaTitle',
+    'metaDescription',
+    'canonicalUrl',
+    'ogTitle',
+    'ogDescription',
+    'ogImage',
+    'twitterTitle',
+    'twitterDescription',
+    'twitterImage',
+    'imageAltText',
+  ] as const;
+  for (const key of textKeys) {
+    const text = toOptionalString(record[key]);
+    if (text) {
+      seo[key] = text;
+    }
+  }
+  const focusKeywords = toStringArray(record.focusKeywords, 10);
+  if (focusKeywords) seo.focusKeywords = focusKeywords;
+  const secondaryKeywords = toStringArray(record.secondaryKeywords, 20);
+  if (secondaryKeywords) seo.secondaryKeywords = secondaryKeywords;
+  if (typeof record.robotsIndex === 'boolean') seo.robotsIndex = record.robotsIndex;
+  if (typeof record.robotsFollow === 'boolean') seo.robotsFollow = record.robotsFollow;
+  if (typeof record.structuredDataEnabled === 'boolean') {
+    seo.structuredDataEnabled = record.structuredDataEnabled;
+  }
+  return Object.keys(seo).length > 0 ? seo : null;
+}
+
 export function toProject(doc: Document): Project {
   const id = doc._id as ObjectId;
   return {
@@ -553,6 +601,7 @@ export function toProject(doc: Document): Project {
     links: asArray(doc.links, toLink),
     sections: asArray(doc.sections, toSection),
     story: toStory(doc.story),
+    seo: toSeo(doc.seo),
     internalNotes: typeof doc.internalNotes === 'string' ? doc.internalNotes : null,
     createdAt: asDate(doc.createdAt) ?? new Date(0),
     updatedAt: asDate(doc.updatedAt) ?? new Date(0),

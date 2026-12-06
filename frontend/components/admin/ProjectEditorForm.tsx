@@ -15,6 +15,7 @@ import type {
   AdminProjectPatch,
   AdminProjectSection,
   AdminProjectWrite,
+  ProjectSeo,
 } from "@/types/admin";
 import {
   ADMIN_PROJECT_APPROACHES,
@@ -32,6 +33,7 @@ import {
   updateProject,
 } from "@/lib/admin/client";
 import { CheckboxField, Field, SelectInput, TextArea, TextInput } from "./editor/fields";
+import { MetadataPreview } from "./seo/MetadataPreview";
 import { useToast } from "./toast";
 import {
   LinksEditor,
@@ -117,6 +119,21 @@ interface FormState {
   links: ProjectLink[];
   sections: AdminProjectSection[];
   internalNotes: string;
+  seoMetaTitle: string;
+  seoMetaDescription: string;
+  seoCanonicalUrl: string;
+  seoRobotsIndex: boolean;
+  seoRobotsFollow: boolean;
+  seoOgTitle: string;
+  seoOgDescription: string;
+  seoOgImage: string;
+  seoTwitterTitle: string;
+  seoTwitterDescription: string;
+  seoTwitterImage: string;
+  seoFocusKeywords: string;
+  seoSecondaryKeywords: string;
+  seoImageAltText: string;
+  seoStructuredDataEnabled: boolean;
 }
 
 function initialState(project?: AdminProject): FormState {
@@ -141,7 +158,57 @@ function initialState(project?: AdminProject): FormState {
     links: project?.links ?? [],
     sections: project?.sections ?? [],
     internalNotes: project?.internalNotes ?? "",
+    seoMetaTitle: project?.seo?.metaTitle ?? "",
+    seoMetaDescription: project?.seo?.metaDescription ?? "",
+    seoCanonicalUrl: project?.seo?.canonicalUrl ?? "",
+    seoRobotsIndex: project?.seo?.robotsIndex !== false,
+    seoRobotsFollow: project?.seo?.robotsFollow !== false,
+    seoOgTitle: project?.seo?.ogTitle ?? "",
+    seoOgDescription: project?.seo?.ogDescription ?? "",
+    seoOgImage: project?.seo?.ogImage ?? "",
+    seoTwitterTitle: project?.seo?.twitterTitle ?? "",
+    seoTwitterDescription: project?.seo?.twitterDescription ?? "",
+    seoTwitterImage: project?.seo?.twitterImage ?? "",
+    seoFocusKeywords: (project?.seo?.focusKeywords ?? []).join(", "),
+    seoSecondaryKeywords: (project?.seo?.secondaryKeywords ?? []).join(", "),
+    seoImageAltText: project?.seo?.imageAltText ?? "",
+    seoStructuredDataEnabled: project?.seo?.structuredDataEnabled !== false,
   };
+}
+
+function keywordList(value: string): string[] | undefined {
+  const items = value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .slice(0, 20);
+  return items.length > 0 ? items : undefined;
+}
+
+function buildSeo(form: FormState): ProjectSeo | null {
+  const seo: ProjectSeo = {};
+  if (form.seoMetaTitle.trim()) seo.metaTitle = form.seoMetaTitle.trim();
+  if (form.seoMetaDescription.trim()) {
+    seo.metaDescription = form.seoMetaDescription.trim();
+  }
+  if (form.seoCanonicalUrl.trim()) seo.canonicalUrl = form.seoCanonicalUrl.trim();
+  if (!form.seoRobotsIndex) seo.robotsIndex = false;
+  if (!form.seoRobotsFollow) seo.robotsFollow = false;
+  if (form.seoOgTitle.trim()) seo.ogTitle = form.seoOgTitle.trim();
+  if (form.seoOgDescription.trim()) seo.ogDescription = form.seoOgDescription.trim();
+  if (form.seoOgImage.trim()) seo.ogImage = form.seoOgImage.trim();
+  if (form.seoTwitterTitle.trim()) seo.twitterTitle = form.seoTwitterTitle.trim();
+  if (form.seoTwitterDescription.trim()) {
+    seo.twitterDescription = form.seoTwitterDescription.trim();
+  }
+  if (form.seoTwitterImage.trim()) seo.twitterImage = form.seoTwitterImage.trim();
+  const focus = keywordList(form.seoFocusKeywords);
+  if (focus) seo.focusKeywords = focus;
+  const secondary = keywordList(form.seoSecondaryKeywords);
+  if (secondary) seo.secondaryKeywords = secondary;
+  if (form.seoImageAltText.trim()) seo.imageAltText = form.seoImageAltText.trim();
+  if (!form.seoStructuredDataEnabled) seo.structuredDataEnabled = false;
+  return Object.keys(seo).length > 0 ? seo : null;
 }
 
 function toPayload(form: FormState, includeSlug: boolean): AdminProjectWrite | AdminProjectPatch {
@@ -164,6 +231,7 @@ function toPayload(form: FormState, includeSlug: boolean): AdminProjectWrite | A
     themeSlug: form.themeSlug.trim() || null,
     links: cleanLinks(form.links),
     sections: cleanSections(form.sections),
+    seo: buildSeo(form),
     internalNotes: form.internalNotes.trim() || null,
   };
   return includeSlug ? { ...base, slug: form.slug.trim() } : base;
@@ -446,6 +514,137 @@ export const ProjectEditorForm = forwardRef<
             onChange={(sections) => set("sections", sections)}
             projectSlug={form.slug.trim() || undefined}
             onMediaBusyChange={setMediaBusy}
+          />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-surface p-6">
+        <h2 className="font-display text-xl text-foreground">Search &amp; social (SEO)</h2>
+        <p className="mt-1 text-sm text-muted">
+          Optional overrides — leave empty to use automatically generated metadata from the
+          project content. Canonical URLs must stay on this site (path or full URL).
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field label="Meta title" hint="Recommended 20–60 characters. Empty uses the project title.">
+            <TextInput
+              maxLength={70}
+              value={form.seoMetaTitle}
+              onChange={(e) => set("seoMetaTitle", e.target.value)}
+              placeholder={form.title || "Project title"}
+            />
+          </Field>
+          <Field label="Meta description" hint="Recommended 70–160 characters, max 200.">
+            <TextArea
+              rows={2}
+              maxLength={200}
+              value={form.seoMetaDescription}
+              onChange={(e) => set("seoMetaDescription", e.target.value)}
+              placeholder={form.tagline || "Project tagline"}
+            />
+          </Field>
+          <Field label="Canonical URL" hint="Site path like /projects/my-project, or a full URL on this domain.">
+            <TextInput
+              value={form.seoCanonicalUrl}
+              onChange={(e) => set("seoCanonicalUrl", e.target.value)}
+              placeholder="/projects/my-project"
+            />
+          </Field>
+          <Field label="Focus keywords" hint="Comma-separated, max 10.">
+            <TextInput
+              value={form.seoFocusKeywords}
+              onChange={(e) => set("seoFocusKeywords", e.target.value)}
+              placeholder="react, saas, dashboard"
+            />
+          </Field>
+          <Field label="Secondary keywords" hint="Comma-separated, max 20.">
+            <TextInput
+              value={form.seoSecondaryKeywords}
+              onChange={(e) => set("seoSecondaryKeywords", e.target.value)}
+            />
+          </Field>
+          <Field label="Image alt text" hint="Alt text applied to the primary project image.">
+            <TextInput
+              maxLength={300}
+              value={form.seoImageAltText}
+              onChange={(e) => set("seoImageAltText", e.target.value)}
+            />
+          </Field>
+          <Field label="Open Graph title">
+            <TextInput
+              maxLength={70}
+              value={form.seoOgTitle}
+              onChange={(e) => set("seoOgTitle", e.target.value)}
+            />
+          </Field>
+          <Field label="Open Graph description">
+            <TextArea
+              rows={2}
+              maxLength={200}
+              value={form.seoOgDescription}
+              onChange={(e) => set("seoOgDescription", e.target.value)}
+            />
+          </Field>
+          <Field label="Open Graph image URL" hint="Absolute https URL or site path. Reuses existing media — no duplicate uploads.">
+            <TextInput
+              value={form.seoOgImage}
+              onChange={(e) => set("seoOgImage", e.target.value)}
+              placeholder="https://…"
+            />
+          </Field>
+          <Field label="Twitter/X title">
+            <TextInput
+              maxLength={70}
+              value={form.seoTwitterTitle}
+              onChange={(e) => set("seoTwitterTitle", e.target.value)}
+            />
+          </Field>
+          <Field label="Twitter/X description">
+            <TextArea
+              rows={2}
+              maxLength={200}
+              value={form.seoTwitterDescription}
+              onChange={(e) => set("seoTwitterDescription", e.target.value)}
+            />
+          </Field>
+          <Field label="Twitter/X image URL">
+            <TextInput
+              value={form.seoTwitterImage}
+              onChange={(e) => set("seoTwitterImage", e.target.value)}
+              placeholder="https://…"
+            />
+          </Field>
+          <div className="flex flex-col gap-3 pb-1 sm:col-span-2">
+            <CheckboxField
+              label="Allow search engines to index this page"
+              checked={form.seoRobotsIndex}
+              onChange={(e) => set("seoRobotsIndex", e.target.checked)}
+            />
+            <CheckboxField
+              label="Allow search engines to follow links on this page"
+              checked={form.seoRobotsFollow}
+              onChange={(e) => set("seoRobotsFollow", e.target.checked)}
+            />
+            <CheckboxField
+              label="Emit JSON-LD structured data"
+              checked={form.seoStructuredDataEnabled}
+              onChange={(e) => set("seoStructuredDataEnabled", e.target.checked)}
+            />
+          </div>
+        </div>
+        <div className="mt-6">
+          <MetadataPreview
+            title={
+              form.seoMetaTitle.trim() ||
+              (form.title.trim() ? `${form.title.trim()} — Project Universe` : "")
+            }
+            description={
+              form.seoMetaDescription.trim() || form.tagline.trim() || form.shortDescription.trim()
+            }
+            canonical={
+              form.seoCanonicalUrl.trim() ||
+              (form.slug.trim() ? `/projects/${form.slug.trim()}` : "/projects/…")
+            }
+            image={form.seoOgImage.trim() || null}
           />
         </div>
       </section>

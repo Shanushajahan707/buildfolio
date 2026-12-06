@@ -939,3 +939,30 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - `POST /api/admin/analytics/maintenance` → 7 daily aggregate docs upserted with correct per-type/project/unique-session counts; `aggregatesThrough` populated.
 - `/console/analytics` renders live: stat cards (5 views, 2 sessions, 1 project view, 1 external click), daily chart, direct/desktop/chrome distributions, landing page `/`, session quality (avg 35s), Orbit project row, correct empty states.
 - Footer "Analytics: on/off" toggle flips `pu-analytics-opt-out` in localStorage both directions.
+
+### Phase 15 — SEO intelligence & search visibility engine (2026-12-07)
+
+#### What was built
+
+- **SEO schema**: optional `Project.seo` (`ProjectSeo`) — meta/OG/Twitter title+description, canonical URL, robots index/follow, og/twitter images, focus+secondary keywords, image alt text, structured-data toggle. `seoSchema` (Zod) enforces length caps (title 70, description 200), keyword limits (10/20), http(s)-or-site-path URL validation; empty strings clear fields on PATCH. `config/site.ts` centralizes site origin (`PUBLIC_SITE_URL` → `FRONTEND_URL` fallback) and allowed canonical origins (`SEO_ALLOWED_ORIGINS` for extras).
+- **Metadata engine**: `seo-metadata.usecase.ts` resolves every public project field with content fallbacks (title → `"{title} — Project Universe"`, description → tagline/short/full truncated to ~160 chars, canonical → `/projects/{slug}`, OG image → first project image). Public detail DTO exposes only the resolved SEO object — raw admin config never leaves the API.
+- **Frontend metadata**: `lib/seo.ts` builds Next.js `Metadata` for project detail, technology pages (name + project count), explore (filtered/sorted/paginated URLs get `noindex, follow` + canonical to `/explore`), projects archive, and compare (`noindex, nofollow`). Root layout sets `metadataBase` + site-wide OG/Twitter defaults.
+- **Structured data**: `projectJsonLd` emits `WebPage` + `BreadcrumbList` + `CreativeWork` per project (respects `structuredDataEnabled`); site layout emits `WebSite` + `Person`. No ratings, reviews, pricing, or download claims. `JsonLd` escapes `<` → `\u003c`.
+- **Sitemap/robots**: `sitemap.ts` now uses `updatedAt` lastmod, dedupes URLs, chunks via `generateSitemaps` (5000 URLs/sitemap → `/sitemap/0.xml` index), and only includes published+public projects + technology pages. `robots.ts` allows public content, disallows `/console` + `/api-proxy`.
+- **Audit engine**: `seo-audit.usecase.ts` — 25 deterministic rules across six weighted categories (metadata .22, content .25, technical .20, structured-data .10, social .10, internal-linking .13). Checks cover title/description length + duplicates, thin content, missing technologies/headings/images/alt text, canonical validity, robots/JSON-LD toggles, OG image presence, incoming internal links, and Phase 12 storytelling depth (journey/architecture/timeline/blocks — optional sections only lightly weighted). Each issue carries id, severity, category, message, recommendation, autofix flag, and optional suggestion.
+- **Internal linking**: `seo-links.usecase.ts` scores candidate links by shared technologies (4 pts each), category (2), approach/complexity (1) with human-readable reasons; incoming-link counts derived from the same scoring; capped at 5 suggestions.
+- **Admin API** (all `requireAdmin`): `GET /api/admin/seo/overview`, `GET /api/admin/seo/projects` (q/severity/sort/eligibleOnly), `GET|PATCH /api/admin/seo/projects/:slug`, `POST /api/admin/seo/audit/run`, `GET /api/admin/seo/internal-links`, `GET /api/admin/seo/insights`.
+- **Admin UI**: `/console/seo` dashboard — overview stat cards + category averages, project table (score, severity counts, canonical/structured-data status, resolved meta), severity filter + sort + search, per-project detail drawer/page with `MetadataPreview`, `SeoIssueList`, internal-link report; insights tab surfaces Phase 14 first-party analytics (top projects, top technology pages) with an explicit "not search-engine data" disclaimer. SEO section added to `ProjectEditorForm` with live SERP/social preview; "SEO" added to AdminShell nav.
+- **Analytics integration**: insights endpoint reads Phase 14 `projectStats` + `pagePath` aggregates; explicitly labeled first-party only. Google Search Console integration investigated and deferred — it requires OAuth + secure token storage and is optional per spec; no simulated data.
+
+#### Verification (local)
+
+- Backend `tsc` ✓, `npm test` — 11 suites / **135 tests** ✓ (27 new SEO cases: schema validation, canonical safety, fallbacks, audit determinism/scoring/duplicates, link scoring, admin auth + CRUD + filtering).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 8 suites / **60 tests** ✓ (13 new: metadata builders, JSON-LD escaping/structure, MetadataPreview, SeoIssueList), `next build` ✓ (`/console/seo` + `/sitemap/[id]` routes generated).
+
+#### Known limitations
+
+- Search Console integration not implemented (optional; requires OAuth consent flow + encrypted token storage).
+- "Broken internal link" audit rule not included — verifying link targets requires runtime fetches; canonical/metadata/structured-data checks cover the deterministic surface.
+- Canonical URLs are restricted to the configured site origin(s); cross-domain canonicals are rejected by design.
+- Audit score is an internal quality indicator, not a ranking prediction.

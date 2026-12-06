@@ -205,6 +205,7 @@ function createProject(): Project {
     links: [],
     sections: [],
     story: null,
+    seo: null,
     internalNotes: null,
     createdAt: now,
     updatedAt: now,

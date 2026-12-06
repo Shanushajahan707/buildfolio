@@ -35,6 +35,7 @@ function buildProject(overrides: Partial<Project> = {}): Project {
     links: [],
     sections: [],
     story: null,
+    seo: null,
     internalNotes: null,
     createdAt: now,
     updatedAt: now,

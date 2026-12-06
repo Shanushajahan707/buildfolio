@@ -30,6 +30,7 @@ function toProjectWrite(body: z.infer<typeof projectWriteSchema>): ProjectWrite 
     publishedAt: body.publishedAt ?? null,
     themeSlug: body.themeSlug ?? null,
     story: body.story ?? null,
+    seo: body.seo ?? null,
     internalNotes: body.internalNotes ?? null,
   };
 }

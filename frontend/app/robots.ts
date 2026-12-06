@@ -7,7 +7,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: "/console",
+      // Admin console and the API proxy are not content. Note: robots.txt is
+      // not an access control — admin routes are also auth-protected and the
+      // console layout emits noindex/nofollow.
+      disallow: ["/console", "/api-proxy"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

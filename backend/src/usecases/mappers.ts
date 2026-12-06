@@ -26,6 +26,7 @@ export function toPublicProjectSummary(project: Project): PublicProjectSummaryDt
     isFeatured: project.isFeatured,
     displayOrder: project.displayOrder,
     publishedAt: toIso(project.publishedAt),
+    updatedAt: toIso(project.updatedAt),
   };
 }
 

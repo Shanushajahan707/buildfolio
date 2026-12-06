@@ -6,9 +6,7 @@ import { SectionHeading } from "@/components/public/SectionHeading";
 import { TechnologyProjectList } from "@/components/public/explore/TechnologyProjectList";
 import { projectCategoryLabel } from "@/lib/project-display";
 import { getTechnologyDetail } from "@/lib/public-api";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://shanubuildfolio.vercel.app";
+import { technologyMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -21,17 +19,11 @@ export async function generateMetadata({
   if (!detail) {
     return { title: "Technology not found" };
   }
-  const canonical = `/explore/technology/${encodeURIComponent(detail.name)}`;
-  return {
-    title: `${detail.name} projects`,
-    description: `Browse ${detail.count} ${detail.count === 1 ? "project" : "projects"} built with ${detail.name} in the Project Universe archive.`,
-    alternates: { canonical },
-    openGraph: {
-      title: `${detail.name} projects — Project Universe`,
-      description: `${detail.count} projects built with ${detail.name}.`,
-      url: `${SITE_URL}${canonical}`,
-    },
-  };
+  return technologyMetadata({
+    name: detail.name,
+    count: detail.count,
+    canonical: `/explore/technology/${encodeURIComponent(detail.name)}`,
+  });
 }
 
 async function TechnologyContent({
