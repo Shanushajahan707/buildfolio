@@ -16,7 +16,7 @@ Production: frontend `https://shanubuildfolio.vercel.app` (Vercel) · backend `h
   - `Failed to start` → env validation failure; check `Invalid environment configuration` message (names vars, never values).
   - `Unhandled request error:` → unexpected 500 (non-`AppError`); Phase 10 added logging for these — investigate stack + route.
   - `trust proxy` is enabled (`app.set('trust proxy', 1)`) so `req.ip` reflects the real client behind Render's proxy — rate-limit buckets key correctly. Do not raise the hop count.
-- Frontend: Vercel dashboard → deployment → runtime logs. Server fetch failures degrade to fixture/empty states by design.
+- Frontend: Vercel dashboard → deployment → runtime logs. Server fetch failures degrade to empty/error states by design (fixture fallback removed 2026-12-06 — public pages never serve fake project data).
 
 ## Cold starts (Render free tier)
 
