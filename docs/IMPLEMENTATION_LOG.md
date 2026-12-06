@@ -966,3 +966,10 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - "Broken internal link" audit rule not included — verifying link targets requires runtime fetches; canonical/metadata/structured-data checks cover the deterministic surface.
 - Canonical URLs are restricted to the configured site origin(s); cross-domain canonicals are rejected by design.
 - Audit score is an internal quality indicator, not a ranking prediction.
+
+### Deployment fix — Render free-tier `tsc` OOM (2026-12-06)
+
+- **Symptom**: after merging Phase 14–15, every Render deploy crash-looped: `npm run build` (`tsc`) died with `JavaScript heap out of memory` at ~256MB, before the API could start.
+- **Cause**: Render free instances cap V8's old-space at ~256MB; the backend's type-check now peaks at ~330MB (596 files / ~119k lines incl. dependency `.d.ts`). The codebase was already near the limit — Phase 14/15 additions tipped it over.
+- **Fix**: added `backend/tsconfig.build.json` extending `tsconfig.json` with `"types": ["node"]` (build-only; ~230 ambient `@types` packages no longer auto-included → 366 files, ~300MB peak). `package.json` `build` script points at it; `render.yaml` `buildCommand` sets `NODE_OPTIONS=--max-old-space-size=384`. Typecheck/tests/lint unchanged (full `tsconfig.json`).
+- **Verification**: `tsc -p tsconfig.build.json` compiles clean locally (the only errors seen were in uncommitted community-feature files, unrelated). Render deploy pending push.

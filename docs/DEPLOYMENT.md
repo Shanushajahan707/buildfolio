@@ -53,6 +53,8 @@ Browser ──► Vercel (frontend, NEXT_PUBLIC_API_URL) ──► Render API �
 3. Deploy. Verify: `https://<api>.onrender.com/api/health` → `{"status":"ok",...}` and `/api/public/projects` returns JSON.
 
 > `render.yaml` uses `plan: free` — the service sleeps after ~15 min idle (cold start ~30–60s observed). The frontend's 8s timeout + retry and `"use cache"` absorb this; upgrade to `starter` in the Render dashboard for production traffic.
+>
+> **Build memory (2026-12-06):** the free tier caps Node's default heap at ~256MB, which `tsc` exceeded after Phase 14–15 (~330MB peak). `buildCommand` now runs with `NODE_OPTIONS=--max-old-space-size=384`, and `npm run build` uses `backend/tsconfig.build.json` (`"types": ["node"]` only — drops ~230 unused ambient type packages, cutting peak to ~300MB). If the build is ever OOM-killed by the container rather than V8, upgrade the plan or disable `sourceMap` in `tsconfig.build.json`. `npm run typecheck`/tests still use the full `tsconfig.json`.
 
 ## 3. Frontend on Vercel
 

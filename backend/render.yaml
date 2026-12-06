@@ -8,7 +8,8 @@ services:
     runtime: node
     plan: free # spins down after ~15 min idle; upgrade to `starter` in the dashboard for production
     rootDir: backend
-    buildCommand: npm ci && npm run build
+    # tsc needs ~300MB heap; the free tier's default ~256MB old-space limit OOMs it.
+    buildCommand: npm ci && NODE_OPTIONS=--max-old-space-size=384 npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
