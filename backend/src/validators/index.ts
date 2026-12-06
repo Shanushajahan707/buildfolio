@@ -39,6 +39,12 @@ export {
   reportCreateSchema,
 } from './community.validator.js';
 export {
+  docPageParamsSchema,
+  docPageSlugSchema,
+  docsSearchQuerySchema,
+  documentationSchema,
+} from './documentation.validator.js';
+export {
   adminProjectsQuerySchema,
   answerParamsSchema,
   changePasswordSchema,

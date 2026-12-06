@@ -22,6 +22,26 @@ import type {
 } from '../entities/story.entity.js';
 import { STORY_SECTION_KEYS } from '../entities/story.entity.js';
 import type { ProjectSeo } from '../entities/seo.entity.js';
+import {
+  API_METHODS,
+  API_PARAMETER_TYPES,
+  DOC_BLOCK_TYPES,
+  DOC_PAGE_STATUSES,
+  DOC_VISIBILITIES,
+} from '../entities/documentation.entity.js';
+import type {
+  ApiDocumentation,
+  ApiEndpoint,
+  ApiEnvironment,
+  ApiParameter,
+  ApiResponseExample,
+  DocBlock,
+  DocTable,
+  DocumentationGroup,
+  DocumentationPage,
+  JsonValue,
+  ProjectDocumentation,
+} from '../entities/documentation.entity.js';
 import type {
   Project,
   ProjectApproach,
@@ -573,6 +593,418 @@ function toSeo(value: unknown): ProjectSeo | null {
   return Object.keys(seo).length > 0 ? seo : null;
 }
 
+const DOC_BLOCK_TYPE_SET = new Set<string>(DOC_BLOCK_TYPES);
+const DOC_STATUS_SET = new Set<string>(DOC_PAGE_STATUSES);
+const DOC_VISIBILITY_SET = new Set<string>(DOC_VISIBILITIES);
+const API_METHOD_SET = new Set<string>(API_METHODS);
+const API_PARAM_TYPE_SET = new Set<string>(API_PARAMETER_TYPES);
+const API_PARAM_LOCATION_SET = new Set<string>(['path', 'query', 'header']);
+
+function toJsonValue(value: unknown): JsonValue | undefined {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => toJsonValue(entry))
+      .filter((entry): entry is JsonValue => entry !== undefined);
+  }
+  if (typeof value === 'object') {
+    const result: { [key: string]: JsonValue } = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      const cleaned = toJsonValue(entry);
+      if (cleaned !== undefined) {
+        result[key] = cleaned;
+      }
+    }
+    return result;
+  }
+  return undefined;
+}
+
+function toDocTable(value: unknown): DocTable | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  if (!Array.isArray(record.headers) || !Array.isArray(record.rows)) {
+    return null;
+  }
+  const headers = record.headers
+    .map((entry) => asString(entry).trim())
+    .filter((entry) => entry.length > 0);
+  const rows = record.rows
+    .map((row) =>
+      Array.isArray(row)
+        ? row.map((cell) => asString(cell))
+        : [],
+    )
+    .filter((row) => row.length > 0);
+  return headers.length > 0 && rows.length > 0 ? { headers, rows } : null;
+}
+
+function toDocBlock(item: unknown): DocBlock | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const type = asString(record.type);
+  if (!id || !DOC_BLOCK_TYPE_SET.has(type)) {
+    return null;
+  }
+  const title = toOptionalString(record.title);
+  const base = { id, ...(title ? { title } : {}) };
+  const text = asString(record.text);
+  const url = asString(record.url);
+  switch (type) {
+    case 'heading': {
+      if (!text) return null;
+      const level = record.level;
+      return {
+        ...base,
+        type: 'heading',
+        text,
+        ...(level === 2 || level === 3 || level === 4 ? { level } : {}),
+      } as DocBlock;
+    }
+    case 'paragraph':
+      return text ? ({ ...base, type: 'paragraph', text } as DocBlock) : null;
+    case 'code': {
+      const code = asString(record.code);
+      if (!code) return null;
+      const language = toOptionalString(record.language);
+      const caption = toOptionalString(record.caption);
+      return {
+        ...base,
+        type: 'code',
+        code,
+        ...(language ? { language } : {}),
+        ...(caption ? { caption } : {}),
+      } as DocBlock;
+    }
+    case 'image': {
+      const image = toGalleryItem(record.image);
+      return image ? ({ ...base, type: 'image', image } as DocBlock) : null;
+    }
+    case 'gallery': {
+      if (!Array.isArray(record.images)) return null;
+      const images = asArray(record.images, toGalleryItem);
+      return images.length > 0
+        ? ({ ...base, type: 'gallery', images } as DocBlock)
+        : null;
+    }
+    case 'callout':
+      return text
+        ? ({
+            ...base,
+            type: 'callout',
+            text,
+            ...(record.tone === 'info' ||
+            record.tone === 'success' ||
+            record.tone === 'warning' ||
+            record.tone === 'danger'
+              ? { tone: record.tone as CalloutTone }
+              : {}),
+          } as DocBlock)
+        : null;
+    case 'list': {
+      if (!Array.isArray(record.items)) return null;
+      const items = (record.items as unknown[])
+        .map((entry) => asString(entry).trim())
+        .filter((entry) => entry.length > 0);
+      if (items.length === 0) return null;
+      return {
+        ...base,
+        type: 'list',
+        ...(record.ordered === true ? { ordered: true } : {}),
+        items,
+      } as DocBlock;
+    }
+    case 'table': {
+      const table = toDocTable(record.table);
+      return table ? ({ ...base, type: 'table', table } as DocBlock) : null;
+    }
+    case 'quote':
+      return text
+        ? ({
+            ...base,
+            type: 'quote',
+            text,
+            ...(toOptionalString(record.author)
+              ? { author: toOptionalString(record.author) }
+              : {}),
+            ...(toOptionalString(record.source)
+              ? { source: toOptionalString(record.source) }
+              : {}),
+          } as DocBlock)
+        : null;
+    case 'link': {
+      const label = asString(record.label);
+      return label && url
+        ? ({
+            ...base,
+            type: 'link',
+            label,
+            url,
+            ...(toOptionalString(record.description)
+              ? { description: toOptionalString(record.description) }
+              : {}),
+          } as DocBlock)
+        : null;
+    }
+    case 'divider':
+      return { ...base, type: 'divider' } as DocBlock;
+    case 'endpoint-reference': {
+      const endpointId = asString(record.endpointId);
+      return endpointId
+        ? ({ ...base, type: 'endpoint-reference', endpointId } as DocBlock)
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function toDocPage(item: unknown): DocumentationPage | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const slug = asString(record.slug);
+  const title = asString(record.title);
+  if (!id || !slug || !title) {
+    return null;
+  }
+  const status = DOC_STATUS_SET.has(asString(record.status))
+    ? (asString(record.status) as DocumentationPage['status'])
+    : 'draft';
+  const visibility = DOC_VISIBILITY_SET.has(asString(record.visibility))
+    ? (asString(record.visibility) as DocumentationPage['visibility'])
+    : 'public';
+  const order = typeof record.order === 'number' ? record.order : undefined;
+  const description = toOptionalString(record.description);
+  return {
+    id,
+    slug,
+    title,
+    ...(description ? { description } : {}),
+    ...(order !== undefined ? { order } : {}),
+    status,
+    visibility,
+    content: Array.isArray(record.content)
+      ? asArray(record.content, toDocBlock)
+      : [],
+  };
+}
+
+function toDocumentationGroup(item: unknown): DocumentationGroup | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const title = asString(record.title);
+  if (!id || !title || !Array.isArray(record.pages)) {
+    return null;
+  }
+  const order = typeof record.order === 'number' ? record.order : undefined;
+  const description = toOptionalString(record.description);
+  return {
+    id,
+    title,
+    ...(description ? { description } : {}),
+    ...(order !== undefined ? { order } : {}),
+    pages: asArray(record.pages, toDocPage),
+  };
+}
+
+function toApiParameter(item: unknown): ApiParameter | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const name = asString(record.name);
+  const location = asString(record.location);
+  if (!id || !name || !API_PARAM_LOCATION_SET.has(location)) {
+    return null;
+  }
+  const description = toOptionalString(record.description);
+  const example = toOptionalString(record.example);
+  return {
+    id,
+    name,
+    location: location as ApiParameter['location'],
+    ...(description ? { description } : {}),
+    ...(record.required === true ? { required: true } : {}),
+    ...(API_PARAM_TYPE_SET.has(asString(record.type))
+      ? { type: asString(record.type) as ApiParameter['type'] }
+      : {}),
+    ...(example ? { example } : {}),
+  };
+}
+
+function toApiResponse(item: unknown): ApiResponseExample | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const status = typeof record.status === 'number' ? record.status : NaN;
+  if (!Number.isInteger(status) || status < 100 || status > 599) {
+    return null;
+  }
+  const description = toOptionalString(record.description);
+  const body = toJsonValue(record.body);
+  return {
+    status,
+    ...(description ? { description } : {}),
+    ...(body !== undefined ? { body } : {}),
+  };
+}
+
+function toApiEndpoint(item: unknown): ApiEndpoint | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const group = asString(record.group);
+  const name = asString(record.name);
+  const method = asString(record.method);
+  const path = asString(record.path);
+  if (!id || !group || !name || !path || !API_METHOD_SET.has(method)) {
+    return null;
+  }
+  const description = toOptionalString(record.description);
+  const exampleRequest = toJsonValue(record.exampleRequest);
+  const exampleResponse = toJsonValue(record.exampleResponse);
+  const requestBodyDescription = toOptionalString(record.requestBodyDescription);
+  return {
+    id,
+    group,
+    name,
+    ...(description ? { description } : {}),
+    method: method as ApiEndpoint['method'],
+    path,
+    authenticationRequired: record.authenticationRequired === true,
+    deprecated: record.deprecated === true,
+    tags: toStringArray(record.tags, 20) ?? [],
+    parameters: Array.isArray(record.parameters)
+      ? asArray(record.parameters, toApiParameter)
+      : [],
+    ...(requestBodyDescription ? { requestBodyDescription } : {}),
+    ...(exampleRequest !== undefined ? { exampleRequest } : {}),
+    ...(exampleResponse !== undefined ? { exampleResponse } : {}),
+    responses: Array.isArray(record.responses)
+      ? asArray(record.responses, toApiResponse)
+      : [],
+    executable: record.executable === true,
+  };
+}
+
+function toApiEnvironment(item: unknown): ApiEnvironment | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const name = asString(record.name);
+  const baseUrl = asString(record.baseUrl);
+  if (!id || !name || !baseUrl) {
+    return null;
+  }
+  const description = toOptionalString(record.description);
+  return {
+    id,
+    name,
+    baseUrl,
+    ...(description ? { description } : {}),
+    ...(record.isDefault === true ? { isDefault: true } : {}),
+  };
+}
+
+function toApiDocumentation(value: unknown): ApiDocumentation | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const globalHeaders = Array.isArray(record.globalHeaders)
+    ? record.globalHeaders
+        .map((entry) => {
+          if (typeof entry !== 'object' || entry === null) return null;
+          const header = entry as Record<string, unknown>;
+          const name = asString(header.name).trim();
+          const headerValue = asString(header.value);
+          return name ? { name, value: headerValue } : null;
+        })
+        .filter((entry): entry is { name: string; value: string } => entry !== null)
+    : [];
+  const title = toOptionalString(record.title);
+  const description = toOptionalString(record.description);
+  const baseUrl = toOptionalString(record.baseUrl);
+  const authentication = toOptionalString(record.authentication);
+  const securityNotes = toOptionalString(record.securityNotes);
+  const api: ApiDocumentation = {
+    enabled: record.enabled === true,
+    globalHeaders,
+    environments: Array.isArray(record.environments)
+      ? asArray(record.environments, toApiEnvironment)
+      : [],
+    endpoints: Array.isArray(record.endpoints)
+      ? asArray(record.endpoints, toApiEndpoint)
+      : [],
+  };
+  if (title) api.title = title;
+  if (description) api.description = description;
+  if (baseUrl) api.baseUrl = baseUrl;
+  if (authentication) api.authentication = authentication;
+  if (securityNotes) api.securityNotes = securityNotes;
+  return api;
+}
+
+function toDocumentation(value: unknown): ProjectDocumentation | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const visibility = DOC_VISIBILITY_SET.has(asString(record.visibility))
+    ? (asString(record.visibility) as ProjectDocumentation['visibility'])
+    : 'public';
+  const groups = Array.isArray(record.groups)
+    ? asArray(record.groups, toDocumentationGroup)
+    : [];
+  const title = toOptionalString(record.title);
+  const description = toOptionalString(record.description);
+  const introduction = toOptionalString(record.introduction);
+  const version = toOptionalString(record.version);
+  const lastUpdated = toOptionalString(record.lastUpdated);
+  const estimatedReadingTime =
+    typeof record.estimatedReadingTime === 'number' &&
+    Number.isFinite(record.estimatedReadingTime)
+      ? Math.max(0, Math.round(record.estimatedReadingTime))
+      : undefined;
+  const api = toApiDocumentation(record.api);
+  return {
+    enabled: record.enabled === true,
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(introduction ? { introduction } : {}),
+    ...(version ? { version } : {}),
+    ...(lastUpdated ? { lastUpdated } : {}),
+    ...(estimatedReadingTime !== undefined ? { estimatedReadingTime } : {}),
+    visibility,
+    groups,
+    ...(api ? { api } : {}),
+  };
+}
+
 export function toProject(doc: Document): Project {
   const id = doc._id as ObjectId;
   return {
@@ -601,6 +1033,7 @@ export function toProject(doc: Document): Project {
     links: asArray(doc.links, toLink),
     sections: asArray(doc.sections, toSection),
     story: toStory(doc.story),
+    documentation: toDocumentation(doc.documentation),
     seo: toSeo(doc.seo),
     internalNotes: typeof doc.internalNotes === 'string' ? doc.internalNotes : null,
     createdAt: asDate(doc.createdAt) ?? new Date(0),
