@@ -999,3 +999,14 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Visitor identity is IP+UA hashed per day — clears on IP change; no accounts for guests (by design).
 - Discussions are not separately indexable (client-side expansion only) — avoids thin-content/UGC indexation per SEO rules.
 - Vote counts denormalized on feedback docs; suggestion "duplicate" detection is title-similarity per project, not semantic.
+
+### Post-Phase-16 fixes — scroll resync + fixture fallback removal (2026-12-06)
+
+#### What changed
+
+- **Smooth scroll resync** (`frontend/components/animations/SmoothScroll.tsx`): Lenis caches the scrollable limit at init; streamed/lazy content (Suspense sections, images, client islands) grows the page afterwards and can leave the limit stale, clamping downward scrolling. Added resync (`lenis.resize()` + `ScrollTrigger.refresh()`) triggered by a `ResizeObserver` on `documentElement`/`body`, window `resize`, window `load` (or immediately if already complete), and late timers at 400/1500/4000 ms to catch post-`load` streaming. All listeners/observers/timers cleaned up on unmount.
+- **Fixture fallback removed** (`frontend/lib/public-api.ts`): `getPublicProjectsPage`, `getFeaturedProjects`, and `getProjectBySlug` no longer fall back to `temporaryProjects` when the public API is unreachable — they return empty results (`{ items: [], nextCursor: null }`, `[]`, `null`) so public pages show honest empty/error states instead of fake content. `lib/project-fixtures.ts` is retained for test fixtures only.
+
+#### Verification (local)
+
+- Live browser check on frontend :3000 + backend :4000 — pages render API data; scroll no longer clamps on content growth.

@@ -14,9 +14,6 @@ import type {
   RelatedProject,
   TechnologyDetail,
 } from "@/types/project";
-import { temporaryProjects } from "@/lib/project-fixtures";
-
-const FALLBACK_PROJECTS = temporaryProjects.slice(0, 3);
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const PUBLIC_BASE = `${API_URL}/api/public`;
@@ -82,7 +79,7 @@ export async function getPublicProjectsPage(
     `/projects?${params.toString()}`,
   );
   if (!data) {
-    return { items: FALLBACK_PROJECTS, nextCursor: null };
+    return { items: [], nextCursor: null };
   }
   return {
     items: data.items.map(normalizeSummary),
@@ -100,7 +97,7 @@ export async function getFeaturedProjects(
     `/projects/featured?limit=${limit}`,
   );
   if (!data) {
-    return FALLBACK_PROJECTS.filter((project) => project.isFeatured).slice(0, limit);
+    return [];
   }
   return data.items.map(normalizeSummary);
 }
@@ -115,7 +112,7 @@ export async function getProjectBySlug(
     `/projects/${encodeURIComponent(slug)}`,
   );
   if (!project) {
-    return FALLBACK_PROJECTS.find((fallback) => fallback.slug === slug) ?? null;
+    return null;
   }
   const { publishedAt, ...rest } = project;
   return { ...rest, publishedAt: publishedAt ?? "" };
