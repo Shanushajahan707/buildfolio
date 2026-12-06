@@ -9,7 +9,6 @@ import {
 } from '../entities/seo.entity.js';
 import { isAllowedCanonicalUrl } from '../config/site.js';
 import {
-  findProjectImage,
   projectHasMeaningfulStory,
   projectHeadingCount,
   resolveProjectSeo,
