@@ -440,3 +440,29 @@ Acceptance criteria:
 - JSON-LD generated from validated server data, injection-safe, no fabricated ratings/reviews/pricing.
 - Audit issues are explainable with severity, recommendation, and autofix flag; score methodology transparent.
 - Admin SEO endpoints require `requireAdmin`; all existing phases keep working.
+
+## Phase 16 — Developer community & project feedback engine
+
+Goal: lightweight, moderated project feedback, technical discussions, appreciation, suggestion voting, and content reports — for guests and admins — integrated into project detail pages and the admin console.
+
+Reference: branch `feature/phase-16-developer-community`.
+
+Tasks:
+
+- [x] 16.1 Community architecture: `community.entity.ts` (feedback, discussions, replies, appreciations, votes, reports, audit), repository interfaces + Mongo provider + mappers, public/admin DTOs with `viewerIsAuthor`/`viewerVoted`/`canVote` flags.
+- [x] 16.2 Feedback backend: guest + admin submission, published-project enforcement, Zod validation, duplicate-title protection per identity, deterministic spam heuristics, moderation lifecycle (pending → approved/rejected/hidden) + workflow status, owner edit/delete with re-moderation, public approved-only listing with category/status filters and pagination.
+- [x] 16.3 Feedback frontend: `FeedbackPanel` — category filter, collapsible accessible form (client + server validation, loading/success/error states), cards with status badges, admin responses, owner edit/delete, report button, load-more.
+- [x] 16.4 Discussions: one-level reply threads, pinned/locked flags, owner edit/delete, admin replies marked as maintainer, public detail endpoint, `DiscussionsPanel` UI.
+- [x] 16.5 Appreciation & voting: pseudonymous server-side identity (hashed IP+UA, no raw IPs stored), unique indexes prevent duplicates, toggle appreciate per project, vote toggle on votable feedback categories, server-side counts only.
+- [x] 16.6 Admin dashboard `/console/community`: overview stats + recent moderation activity, feedback/discussion/report tabs with search + moderation filters, inline status/workflow updates, admin responses, pin/lock/delete, reply management, report review workflow; audit trail in `community_audit`.
+- [x] 16.7 Analytics & notifications: six new event types (`feedback_submitted`, `discussion_started`, `discussion_reply_submitted`, `project_appreciated`, `suggestion_voted`, `content_reported`) added to backend + frontend allowlists and project-scoped types; no PII in metadata. Email/in-app notifications deferred — no provider infrastructure exists.
+- [x] 16.8 SEO & security: community renders client-side inside the project page — no new indexable routes, pending content never public, `/console` already disallowed in robots/sitemap; rate limits on submissions/votes/appreciation/reports, input length caps, plain-text rendering (no HTML injection), private emails never in public DTOs.
+- [x] 16.9 Tests + verification: backend `community.test.ts` (15 cases), frontend `community.test.tsx` (7 cases), full suites, lint, typecheck, production builds, live browser verification.
+
+Acceptance criteria:
+
+- Guests can submit feedback/discussions without accounts; emails optional, private, never exposed.
+- Only approved content is publicly visible; pending/rejected/hidden never leak.
+- One appreciation and one vote per identity per target enforced by unique indexes.
+- All moderation actions admin-only (`requireAdmin`); audit trail recorded.
+- Existing discovery, storytelling, analytics, and SEO functionality keep working.
