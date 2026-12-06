@@ -16,6 +16,7 @@ import {
   MILESTONE_STATUSES,
   STORY_SECTION_KEYS,
 } from '../entities/story.entity.js';
+import { SEO_LIMITS } from '../entities/seo.entity.js';
 import {
   QUESTION_INPUT_TYPES,
   QUESTION_TEMPLATE_STATUSES,
@@ -234,6 +235,62 @@ export const storySchema = z.object({
   blocks: z.array(storyBlockSchema).max(200).optional(),
 });
 
+const seoPathSchema = z
+  .string()
+  .trim()
+  .regex(/^\/(?!\/)[^\s]*$/, 'Expected a site-relative path starting with /')
+  .max(500);
+
+const seoHttpUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .max(2000)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Expected an http(s) URL');
+
+const seoCanonicalSchema = z.union([seoPathSchema, seoHttpUrlSchema]);
+
+const seoImageSchema = z.union([seoPathSchema, seoHttpUrlSchema]);
+
+const seoKeywordSchema = z.string().trim().min(1).max(SEO_LIMITS.keywordMaxLength);
+
+// Empty strings are allowed so admins can clear a previously set field;
+// consumers treat blank values as unset.
+const seoText = (max: number) => z.string().trim().max(max).optional();
+const seoClearable = <T extends z.ZodTypeAny>(schema: T) =>
+  z.union([z.literal(''), schema]).optional();
+
+export const seoSchema = z.object({
+  metaTitle: seoText(SEO_LIMITS.metaTitle),
+  metaDescription: seoText(SEO_LIMITS.metaDescription),
+  canonicalUrl: seoClearable(seoCanonicalSchema),
+  robotsIndex: z.boolean().optional(),
+  robotsFollow: z.boolean().optional(),
+  ogTitle: seoText(SEO_LIMITS.metaTitle),
+  ogDescription: seoText(SEO_LIMITS.metaDescription),
+  ogImage: seoClearable(seoImageSchema),
+  twitterTitle: seoText(SEO_LIMITS.metaTitle),
+  twitterDescription: seoText(SEO_LIMITS.metaDescription),
+  twitterImage: seoClearable(seoImageSchema),
+  focusKeywords: z
+    .array(seoKeywordSchema)
+    .max(SEO_LIMITS.focusKeywordsMax)
+    .optional(),
+  secondaryKeywords: z
+    .array(seoKeywordSchema)
+    .max(SEO_LIMITS.secondaryKeywordsMax)
+    .optional(),
+  imageAltText: seoText(300),
+  structuredDataEnabled: z.boolean().optional(),
+});
+
 export const projectWriteSchema = z.object({
   slug: projectSlugSchema,
   title: z.string().trim().min(1).max(200),
@@ -255,6 +312,7 @@ export const projectWriteSchema = z.object({
   links: z.array(linkSchema).max(50),
   sections: z.array(sectionSchema).max(100),
   story: storySchema.nullish(),
+  seo: seoSchema.nullish(),
   internalNotes: z.string().max(5000).nullish(),
 });
 

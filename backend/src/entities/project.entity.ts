@@ -1,3 +1,4 @@
+import type { ProjectSeo } from './seo.entity.js';
 import type { ProjectStory } from './story.entity.js';
 
 export const PROJECT_CATEGORIES = [
@@ -110,6 +111,7 @@ export interface Project {
   links: ProjectLink[];
   sections: ProjectSection[];
   story: ProjectStory | null;
+  seo: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: Date;
   updatedAt: Date;

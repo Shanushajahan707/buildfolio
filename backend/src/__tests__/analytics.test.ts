@@ -49,6 +49,7 @@ const publishedProject: Project = {
   links: [],
   sections: [],
   story: null,
+  seo: null,
   internalNotes: '',
   createdAt: now,
   updatedAt: now,

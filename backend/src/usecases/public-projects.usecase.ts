@@ -7,6 +7,7 @@ import type {
 import type { PublicRepositories } from '../repositories/index.js';
 import type { ProjectListQuery } from '../repositories/project.repository.js';
 import { AppError } from '../utils/app-error.js';
+import { resolveProjectSeo } from './seo-metadata.usecase.js';
 import {
   toPublicProjectAnswer,
   toPublicProjectSummary,
@@ -82,6 +83,7 @@ export async function getPublicProjectBySlug(
     links: project.links,
     sections: project.sections,
     story: project.story,
+    seo: resolveProjectSeo(project),
     answers: answers.map((answer) =>
       toPublicProjectAnswer(answer, labelByKey.get(answer.templateKey) ?? answer.templateKey),
     ),

@@ -8,6 +8,7 @@ import type {
   ProjectTechnology,
 } from './project.entity.js';
 import type { ProjectStory } from './story.entity.js';
+import type { ResolvedProjectSeo } from './seo.entity.js';
 import type { ThemeTokens } from './theme.entity.js';
 import type { QuestionInputType } from './question.entity.js';
 
@@ -24,6 +25,7 @@ export interface PublicProjectSummaryDto {
   isFeatured: boolean;
   displayOrder: number;
   publishedAt: string | null;
+  updatedAt: string | null;
 }
 
 export interface PublicProjectAnswerDto {
@@ -37,6 +39,7 @@ export interface PublicProjectDetailDto extends PublicProjectSummaryDto {
   links: ProjectLink[];
   sections: ProjectSection[];
   story: ProjectStory | null;
+  seo: ResolvedProjectSeo;
   answers: PublicProjectAnswerDto[];
   theme: PublicThemeDto | null;
 }

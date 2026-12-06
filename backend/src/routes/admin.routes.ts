@@ -4,6 +4,7 @@ import { createAdminAuthController } from '../controllers/admin-auth.controller.
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
+import { createAdminSeoController } from '../controllers/admin-seo.controller.js';
 import { createAdminThemesController } from '../controllers/admin-themes.controller.js';
 import { createAdminUploadsController } from '../controllers/admin-uploads.controller.js';
 import { createRequireAdmin } from '../middlewares/auth.middleware.js';
@@ -54,6 +55,10 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     retentionDays: getAnalyticsRetentionDays(),
   };
   const analytics = createAdminAnalyticsController(analyticsDeps);
+  const seo = createAdminSeoController({
+    public: deps.public,
+    analytics: analyticsRepo,
+  });
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -128,6 +133,14 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.get('/analytics/daily', analytics.daily);
   router.get('/analytics/export', analytics.exportCsv);
   router.post('/analytics/maintenance', analytics.maintenance);
+
+  router.get('/seo/overview', seo.overview);
+  router.get('/seo/projects', seo.list);
+  router.get('/seo/projects/:slug', seo.detail);
+  router.patch('/seo/projects/:slug', seo.update);
+  router.post('/seo/audit/run', seo.runAudit);
+  router.get('/seo/internal-links', seo.internalLinks);
+  router.get('/seo/insights', seo.insights);
 
   return router;
 }
