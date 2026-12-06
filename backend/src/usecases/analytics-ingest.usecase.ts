@@ -39,6 +39,11 @@ const PROJECT_SCOPED_TYPES = new Set<AnalyticsEventDocument['eventType']>([
   'external_link_clicked',
   'contact_link_clicked',
   'cv_download_clicked',
+  'feedback_submitted',
+  'discussion_started',
+  'discussion_reply_submitted',
+  'project_appreciated',
+  'suggestion_voted',
 ]);
 
 const PROJECT_PATH_PATTERN = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)/;

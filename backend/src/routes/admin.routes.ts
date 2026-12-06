@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { createAdminAnalyticsController } from '../controllers/admin-analytics.controller.js';
 import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
+import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
@@ -59,6 +60,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     public: deps.public,
     analytics: analyticsRepo,
   });
+  const community = createAdminCommunityController(deps.public);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -141,6 +143,22 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.post('/seo/audit/run', seo.runAudit);
   router.get('/seo/internal-links', seo.internalLinks);
   router.get('/seo/insights', seo.insights);
+
+  router.get('/community/overview', community.overview);
+  router.get('/community/audit', community.audit);
+  router.get('/community/feedback', community.listFeedback);
+  router.get('/community/feedback/:id', community.getFeedback);
+  router.patch('/community/feedback/:id', community.updateFeedback);
+  router.delete('/community/feedback/:id', community.removeFeedback);
+  router.get('/community/discussions', community.listDiscussions);
+  router.get('/community/discussions/:id', community.getDiscussion);
+  router.patch('/community/discussions/:id', community.updateDiscussion);
+  router.delete('/community/discussions/:id', community.removeDiscussion);
+  router.post('/community/discussions/:id/replies', community.createReply);
+  router.patch('/community/replies/:id', community.updateReply);
+  router.delete('/community/replies/:id', community.removeReply);
+  router.get('/community/reports', community.listReports);
+  router.patch('/community/reports/:id', community.updateReport);
 
   return router;
 }
