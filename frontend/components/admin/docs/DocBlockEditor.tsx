@@ -48,6 +48,8 @@ export function emptyDocBlock(type: DocBlockType): DocBlock {
       return { ...base, type: "divider" };
     case "endpoint-reference":
       return { ...base, type: "endpoint-reference", endpointId: "" };
+    case "architecture-diagram":
+      return { ...base, type: "architecture-diagram", diagramSlug: "" };
   }
 }
 
@@ -85,11 +87,13 @@ function DocBlockFields({
   block,
   onChange,
   endpoints,
+  diagrams = [],
   projectSlug,
 }: {
   block: DocBlock;
   onChange: (next: DocBlock) => void;
   endpoints: ApiEndpoint[];
+  diagrams?: { slug: string; title: string }[];
   projectSlug: string;
 }) {
   const patch = (next: Partial<DocBlock>) => onChange({ ...block, ...next } as DocBlock);
@@ -333,6 +337,29 @@ function DocBlockFields({
           ) : null}
         </Field>
       );
+    case "architecture-diagram":
+      return (
+        <Field label="Architecture diagram">
+          <select
+            value={block.diagramSlug}
+            onChange={(event) => patch({ diagramSlug: event.target.value })}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent"
+          >
+            <option value="">Select a diagram…</option>
+            {diagrams.map((diagram) => (
+              <option key={diagram.slug} value={diagram.slug}>
+                {diagram.title} ({diagram.slug})
+              </option>
+            ))}
+          </select>
+          {diagrams.length === 0 ? (
+            <span className="text-xs text-muted/70">
+              No architecture diagrams configured yet — add them under the
+              project&apos;s Architecture section.
+            </span>
+          ) : null}
+        </Field>
+      );
     case "divider":
       return <p className="text-sm text-muted">No settings for a divider.</p>;
     default:
@@ -348,6 +375,7 @@ export function DocBlockEditor({
   onRemove,
   onMove,
   endpoints,
+  diagrams = [],
   projectSlug,
 }: {
   block: DocBlock;
@@ -357,6 +385,7 @@ export function DocBlockEditor({
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
   endpoints: ApiEndpoint[];
+  diagrams?: { slug: string; title: string }[];
   projectSlug: string;
 }) {
   return (
@@ -408,6 +437,7 @@ export function DocBlockEditor({
           block={block}
           onChange={onChange}
           endpoints={endpoints}
+          diagrams={diagrams}
           projectSlug={projectSlug}
         />
       </div>

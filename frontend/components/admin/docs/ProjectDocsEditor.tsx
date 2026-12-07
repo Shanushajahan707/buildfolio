@@ -18,6 +18,7 @@ import {
   getProjectDocumentation,
   updateProjectDocumentation,
 } from "@/lib/admin/documentation";
+import { getProjectArchitecture } from "@/lib/admin/architecture";
 import { ApiError } from "@/lib/admin/client";
 import {
   CheckboxField,
@@ -77,6 +78,7 @@ function PageEditor({
   pageIndex,
   totalPages,
   endpoints,
+  diagrams,
   projectSlug,
   onChange,
   onRemove,
@@ -86,6 +88,7 @@ function PageEditor({
   pageIndex: number;
   totalPages: number;
   endpoints: ApiEndpoint[];
+  diagrams: { slug: string; title: string }[];
   projectSlug: string;
   onChange: (next: DocumentationPage) => void;
   onRemove: () => void;
@@ -207,6 +210,7 @@ function PageEditor({
                   index={blockIndex}
                   total={page.content.length}
                   endpoints={endpoints}
+                  diagrams={diagrams}
                   projectSlug={projectSlug}
                   onChange={(next) =>
                     patch({
@@ -262,6 +266,7 @@ function PageEditor({
                       "link",
                       "divider",
                       "endpoint-reference",
+                      "architecture-diagram",
                     ] as const
                   ).map((type) => (
                     <option key={type} value={type}>
@@ -291,7 +296,29 @@ export function ProjectDocsEditor({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [diagrams, setDiagrams] = useState<{ slug: string; title: string }[]>([]);
   const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await getProjectArchitecture(slug);
+        if (cancelled || !response.architecture) return;
+        setDiagrams(
+          response.architecture.diagrams.map((diagram) => ({
+            slug: diagram.slug,
+            title: diagram.title,
+          })),
+        );
+      } catch {
+        // Diagram options are best-effort; docs editing works without them.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -572,6 +599,7 @@ export function ProjectDocsEditor({
                       pageIndex={pageIndex}
                       totalPages={group.pages.length}
                       endpoints={endpoints}
+                      diagrams={diagrams}
                       projectSlug={slug}
                       onChange={(next) =>
                         update({
