@@ -12,7 +12,14 @@ export interface ArchitectureTemplate {
   description: string;
   build: () => Pick<
     ArchitectureDiagram,
-    "title" | "description" | "type" | "nodes" | "edges" | "legend" | "templateId"
+    | "title"
+    | "description"
+    | "type"
+    | "nodes"
+    | "edges"
+    | "legend"
+    | "flows"
+    | "templateId"
   >;
 }
 
