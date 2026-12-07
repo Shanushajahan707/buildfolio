@@ -32,5 +32,5 @@ export async function updateProjectDocumentation(
   const project = await requireProject(repos, slug);
   assertDocumentationDiagramReferences(documentation, project.architecture);
   const updated = await updateProject(repos, slug, { documentation });
-  return project.documentation as ProjectDocumentation;
+  return updated.documentation as ProjectDocumentation;
 }

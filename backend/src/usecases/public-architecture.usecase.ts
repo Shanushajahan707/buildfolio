@@ -123,7 +123,7 @@ function publicPageSlugs(docs: ProjectDocumentation | null | undefined): Set<str
 }
 
 function publicEndpointIds(docs: ProjectDocumentation | null | undefined): Set<string> {
-  if (!docs?.api?.enabled) {
+  if (!docs?.enabled || docs.visibility === 'private' || !docs.api?.enabled) {
     return new Set();
   }
   return new Set(docs.api.endpoints.map((endpoint) => endpoint.id));
