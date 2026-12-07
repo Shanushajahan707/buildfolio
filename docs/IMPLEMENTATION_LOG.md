@@ -1091,3 +1091,29 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - API explorer section enabled with 6 endpoints across Metrics/Subscriptions/Briefs/Webhooks groups; 5 executable GETs, webhook POST non-executable.
 - Playground environments point at the real public API gateway (`/api/public` on Render prod, `localhost:4000` sandbox) because the viewer calls the API directly from the browser — fictional `*.example.com` bases produced CORS/failed-fetch errors. Orbit endpoint paths still 404 against the gateway, which correctly demonstrates request/response handling.
 - Linked 5 architecture nodes to doc pages/endpoints (`docPageSlug`/`apiEndpointId`) so the viewer's "Related docs →" / "API endpoint →" links render (verified on `render-api` node).
+
+### Phase 19 — Project health, deployment monitoring & live status engine (2026-12-08)
+
+#### What was built
+
+- **Domain model**: dedicated Mongo collections (not embedded in project docs) — `monitoring_configs` (per-project enabled/visibility/interval/alertThreshold/retentionDays/latencyThresholdMs), `monitoring_resources` (typed endpoints: live-demo, api-health, website, documentation, repository, external-dependency; runtime status/consecutiveFailures/lastCheckedAt/nextCheckAt on the resource doc), `monitoring_checks` (TTL via `expiresAt`; never stores bodies/headers/tokens), `monitoring_incidents` (investigating/identified/monitoring/resolved × minor/major/critical, public updates, `isAutomatic` flag so manual incidents are never auto-resolved), `monitoring_daily` (per-resource-day uptime/response aggregates), `monitoring_notifications` (internal audit records — no external provider exists; documented future integration).
+- **SSRF-hardened probe** (`utils/url-security.ts` + `monitoring-probe.usecase.ts`): HTTPS only by default (`MONITORING_ALLOW_HTTP` opt-in for dev), GET/HEAD only, no redirects followed, no credentials in URLs, ports restricted to 80/443 (+ `MONITORING_ALLOWED_PORTS`), hostname string checks never trusted — DNS resolved via custom `lookup` that rejects loopback/private/link-local/reserved IPv4+IPv6 and cloud metadata ranges at connect time (rebinding-resistant). Timeouts, DNS failures, connection resets and unexpected status codes classified into distinct error categories.
+- **Engine** (`monitoring-engine.usecase.ts`): `setInterval` cycle in `main.ts` (same pattern as analytics, overlap-guarded), due-check selection, bounded worker concurrency, in-flight dedupe per resource, deterministic classification (operational/degraded/down/unknown/maintenance), consecutive-failure threshold before "down", automatic incident create/resolve with recovery detection, maintenance mode bypass, manual-check endpoint with rate limiting. One failing resource never aborts the cycle.
+- **Metrics** (`monitoring-metrics.usecase.ts` + `monitoring-maintenance.usecase.ts`): 24h/7d/30d availability computed from real check intervals — unmeasured periods excluded from the denominator, missing checks never counted as success; daily rollups + aggregate purge (`MONITORING_AGGREGATE_RETENTION_DAYS`, default 365).
+- **Admin API/UI**: `/console/monitoring` dashboard (overview stats, resource search/filter, add/edit/delete, manual check, incident management with public updates, notification audit list) + per-project `/console/projects/[slug]/monitoring` (config form + resources) linked from project edit header and console nav. All mutations zod-validated server-side behind `requireAdmin`.
+- **Public status**: `/status` index + `/projects/[slug]/status` — overall + per-resource health badges (text labels, not color-only), last-checked, response time, 24h/7d/30d measured uptime, 30-day uptime bar chart (unmeasured days shown as gaps, never fabricated), incident history, breadcrumb JSON-LD, canonical URLs, `noindex` for unmonitored/empty pages, dynamic rendering via `connection()` for fresh relative times. Public DTO exposes only `visibility: "public"` + enabled resources — no URLs, config, or internal identifiers beyond resource id/name/type.
+- **Analytics/SEO**: `monitoring_status_viewed`, `monitoring_resource_viewed`, `monitoring_incident_viewed` events (privacy-safe metadata only; scheduled checks never emit analytics); sitemap emits `/status` + per-project status URLs only for monitored projects with public resources.
+- **Project deletion** cleans up all monitoring collections for the project.
+
+#### Verification (local)
+
+- Backend `tsc` ✓, `eslint` ✓, `npm run build` ✓, `npm test` — 15 suites / **221 tests** ✓ (30 new monitoring cases: URL/IPv4/IPv6/loopback/metadata rejection, redirect refusal, classification, thresholds, incident lifecycle, manual-incident isolation, duplicate-check prevention, public DTO privacy, availability math, retention).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 12 suites / **101 tests** ✓ (11 new status-page/formatting/chart tests), `next build` ✓ (`/status` dynamic, project status PPR).
+- Live verification against a running backend pending deploy (spec §14 checklist covered by unit/integration tests; manual smoke recommended post-deploy).
+
+#### Known limitations
+
+- No external notification delivery — `monitoring_notifications` are internal audit records only; email/webhook delivery is a documented future integration (never claims delivery).
+- DNS-rebinding protection validates at connect time via custom `lookup`; a hostname that re-resolves to a public IP after validation is still constrained by the same lookup on every connection attempt.
+- HTTP monitoring requires explicit `MONITORING_ALLOW_HTTP=true` (intended for dev/test only); production defaults to HTTPS-only.
+- Daily aggregates power the 30-day chart; sub-day granularity is available via admin check history, not the public chart.

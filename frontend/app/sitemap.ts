@@ -43,10 +43,15 @@ interface ArchitectureIndex {
   diagrams: { slug: string; visibility: string }[];
 }
 
+interface ProjectStatusIndex {
+  monitored: boolean;
+  resources: unknown[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
-  changeFrequency: "weekly" | "monthly";
+  changeFrequency: "hourly" | "weekly" | "monthly";
   priority: number;
 }
 
@@ -104,6 +109,24 @@ async function fetchArchitectureIndex(slug: string): Promise<ArchitectureIndex |
   }
 }
 
+async function fetchProjectStatus(slug: string): Promise<ProjectStatusIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/projects/${encodeURIComponent(slug)}/status`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as ProjectStatusIndex;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchProjects(): Promise<ProjectSummary[]> {
   const projects: ProjectSummary[] = [];
   let cursor: string | null = null;
@@ -139,6 +162,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
   { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
   { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
+  { url: `${SITE_URL}/status`, changeFrequency: "hourly", priority: 0.5 },
 ];
 
 /**
@@ -233,6 +257,22 @@ async function collectEntries(): Promise<SitemapEntry[]> {
           priority: 0.5,
         });
       }
+    }
+    // Status pages are only indexed when the project actually publishes
+    // monitored public resources — empty status pages stay out of the index.
+    const statusResults = await Promise.all(
+      projects.map((project) => fetchProjectStatus(project.slug)),
+    );
+    for (const [index, status] of statusResults.entries()) {
+      if (!status?.monitored || status.resources.length === 0) continue;
+      const project = projects[index];
+      if (!project) continue;
+      push({
+        url: `${SITE_URL}/projects/${project.slug}/status`,
+        lastModified: project.updatedAt ?? project.publishedAt ?? undefined,
+        changeFrequency: "hourly",
+        priority: 0.4,
+      });
     }
     for (const name of technologies) {
       push({
