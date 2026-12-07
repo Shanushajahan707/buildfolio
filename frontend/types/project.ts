@@ -301,6 +301,7 @@ export interface PublicProject extends PublicProjectSummary {
   sections: ProjectSection[];
   story?: ProjectStory | null;
   documentation?: { title: string | null } | null;
+  architecture?: { title: string | null } | null;
   seo?: PublicProjectSeo | null;
   answers: PublicProjectAnswer[];
   theme: PublicTheme | null;
