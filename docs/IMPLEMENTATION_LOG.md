@@ -1034,3 +1034,9 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Playground execution is browser-direct only — APIs without permissive CORS show an explanatory error rather than a proxy (per security requirements).
 - Docs pages share the app's PPR streaming, so missing docs render the not-found UI with a 200 status (same convention as project detail pages).
 - No syntax-highlighting library added — code blocks use labelled `<pre>` styling consistent with existing blocks.
+
+### Deploy fix — Render `tsc` OOM recurred (2026-12-06)
+
+- **Symptom**: post-Phase-17 merge deploy crash-looped again in `npm run build` (`tsc -p tsconfig.build.json`) at ~256MB heap.
+- **Root cause**: the earlier fix put `NODE_OPTIONS=--max-old-space-size=384` in `backend/render.yaml`'s `buildCommand`, but Render Blueprint YAML only applies at blueprint creation or manual dashboard sync — edits in git never reach the live service, so the flag was never active.
+- **Fix**: `backend/package.json` build script now invokes `node --max-old-space-size=384 node_modules/typescript/bin/tsc -p tsconfig.build.json` directly (cross-platform, independent of Render config); `NODE_OPTIONS` also added as a blueprint env var for future syncs.
