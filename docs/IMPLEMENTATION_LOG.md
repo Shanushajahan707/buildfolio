@@ -1064,3 +1064,30 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Diagram positions are absolute coordinates authored manually or via templates; no auto-layout engine.
 - `architecture-diagram` doc blocks render as link cards to the diagram page (not an embedded live viewer) to keep docs pages lightweight.
 - Unlisted diagrams reachable by direct link, `noindex`, excluded from sitemap (same convention as docs).
+
+### Phase 18.1 — Production enablement & editor save-button UX (2026-12-07)
+
+#### What happened
+
+- `orbit-saas` architecture was authored in the admin console but the public page 404'd. Root cause: the profile's `enabled` flag defaults to `false` in `emptyProfile()`/`ProjectArchitectureEditor`, and public routes return `ARCHITECTURE_NOT_FOUND` unless `enabled && visibility !== 'private'`. Content alone is not enough — the Overview "Enable architecture section" checkbox is the publish switch.
+- A full architecture profile was then authored and saved via `PATCH /api/admin/projects/:slug/architecture` (same endpoint the editor's Save button calls): overview (event-driven style, moderate complexity) + 4 public diagrams — `system-context` (5 nodes/4 edges/1 guided flow), `data-flow` (7 nodes/6 edges/1 guided flow), `deployment` (6 nodes/5 edges), `data-model` (4 nodes/3 edges, database-relationship with schema fields). Verified live: `GET /api/public/projects/orbit-saas/architecture` → 200; `/projects/orbit-saas/architecture` renders the index.
+
+#### Editor UX fix
+
+- **Symptom**: admins reported "no save button" after making changes; re-toggling the enable checkbox brought it back.
+- **Diagnosis**: the Save button was always rendered but `disabled` + `opacity-40` whenever `dirty` was false, so it read as absent. Dirty tracking itself (`JSON.stringify(profile) !== savedProfile`) was verified working on production for text, select, and checkbox edits — before and after save.
+- **Fix**: `ProjectArchitectureEditor` now renders the Save button only while `dirty || saving`; the "Unsaved changes" / "All changes saved" status text remains as the persistent indicator. No functional change to save/dirty logic.
+
+#### DiagramViewer blank-canvas fix
+
+- **Symptom**: public diagram pages (e.g. `/architecture/deployment`) rendered an apparently empty canvas — nodes existed in the DOM but were scaled to ~5%.
+- **Root cause**: the viewer container had no intrinsic height (all children are `position: absolute`), so `getBoundingClientRect().height ≈ 0`; `fitView()` then clamped zoom to its `0.05` minimum. jsdom tests couldn't catch it (no layout).
+- **Fix**: container now has `h-[70vh] min-h-[480px]` (`100vh` while fullscreen), and a `ResizeObserver` re-runs `fitView()` on container resizes so late layout shifts no longer strand the view at the clamp.
+- **Note**: node detail panel "API endpoint →" / "Related docs →" links only render when the project documentation defines API endpoints/pages to link — `orbit-saas` docs currently have none, so those links are absent by design.
+
+#### orbit-saas docs + API explorer content (2026-12-07)
+
+- Populated `project.documentation` for `orbit-saas` via admin PATCH: 3 groups / 6 published pages (overview, quickstart, core-concepts, reading-your-brief, webhooks, api-reference) including `architecture-diagram` embeds (`system-context`, `data-flow`) and `endpoint-reference` blocks.
+- API explorer section enabled with 6 endpoints across Metrics/Subscriptions/Briefs/Webhooks groups; 5 executable GETs, webhook POST non-executable.
+- Playground environments point at the real public API gateway (`/api/public` on Render prod, `localhost:4000` sandbox) because the viewer calls the API directly from the browser — fictional `*.example.com` bases produced CORS/failed-fetch errors. Orbit endpoint paths still 404 against the gateway, which correctly demonstrates request/response handling.
+- Linked 5 architecture nodes to doc pages/endpoints (`docPageSlug`/`apiEndpointId`) so the viewer's "Related docs →" / "API endpoint →" links render (verified on `render-api` node).
