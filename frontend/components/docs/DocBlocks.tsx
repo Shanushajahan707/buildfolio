@@ -1,4 +1,5 @@
 import type { DocBlock, PublicApiEndpoint } from "@/types/documentation";
+import type { PublicArchitectureDiagramSummary } from "@/types/architecture";
 import type { ProjectGalleryItem } from "@/types/project";
 import { CodeBlock } from "./CodeBlock";
 import { HeadingAnchor } from "./HeadingAnchor";
@@ -101,13 +102,60 @@ function EndpointReference({
   );
 }
 
+function ArchitectureDiagramCard({
+  diagramSlug,
+  diagrams,
+  projectSlug,
+}: {
+  diagramSlug: string;
+  diagrams: PublicArchitectureDiagramSummary[];
+  projectSlug: string;
+}) {
+  const diagram = diagrams.find((entry) => entry.slug === diagramSlug);
+  if (!diagram) {
+    return (
+      <p className="rounded-2xl border border-dashed border-border px-5 py-4 text-sm text-muted">
+        Architecture diagram reference unavailable.
+      </p>
+    );
+  }
+  return (
+    <a
+      href={`/projects/${projectSlug}/architecture/${diagram.slug}`}
+      className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface/70 p-5 transition-colors hover:border-accent"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+          diagram
+        </span>
+        <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
+          {diagram.type.replace(/-/g, " ")}
+        </span>
+      </div>
+      <div>
+        <p className="text-base font-medium text-foreground transition-colors group-hover:text-accent">
+          {diagram.title}
+        </p>
+        {diagram.description ? (
+          <p className="mt-1 text-sm leading-7 text-muted">{diagram.description}</p>
+        ) : null}
+      </div>
+      <span className="font-mono text-xs text-muted transition-colors group-hover:text-accent">
+        {diagram.nodeCount} nodes · {diagram.edgeCount} edges →
+      </span>
+    </a>
+  );
+}
+
 function DocBlockView({
   block,
   endpoints,
+  diagrams,
   projectSlug,
 }: {
   block: DocBlock;
   endpoints: PublicApiEndpoint[];
+  diagrams: PublicArchitectureDiagramSummary[];
   projectSlug: string;
 }) {
   switch (block.type) {
@@ -275,6 +323,14 @@ function DocBlockView({
       return (
         <EndpointReference endpointId={block.endpointId} endpoints={endpoints} />
       );
+    case "architecture-diagram":
+      return (
+        <ArchitectureDiagramCard
+          diagramSlug={block.diagramSlug}
+          diagrams={diagrams}
+          projectSlug={projectSlug}
+        />
+      );
     default:
       return null;
   }
@@ -283,10 +339,12 @@ function DocBlockView({
 export function DocBlocks({
   blocks,
   endpoints = [],
+  diagrams = [],
   projectSlug,
 }: {
   blocks: DocBlock[];
   endpoints?: PublicApiEndpoint[];
+  diagrams?: PublicArchitectureDiagramSummary[];
   projectSlug: string;
 }) {
   return (
@@ -296,6 +354,7 @@ export function DocBlocks({
           key={block.id}
           block={block}
           endpoints={endpoints}
+          diagrams={diagrams}
           projectSlug={projectSlug}
         />
       ))}

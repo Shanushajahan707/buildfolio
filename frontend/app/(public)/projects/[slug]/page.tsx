@@ -159,6 +159,30 @@ async function ProjectDetail({
 
       <ProjectCommunity slug={project.slug} />
 
+      {project.architecture ? (
+        <section className="mt-16">
+          <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+            Architecture
+          </h2>
+          <Link
+            href={`/projects/${project.slug}/architecture`}
+            className="group mt-4 inline-flex items-center gap-3 rounded-2xl border border-border bg-surface/70 px-6 py-4 transition-colors hover:border-accent"
+          >
+            <span>
+              <span className="block text-base font-medium text-foreground transition-colors group-hover:text-accent">
+                {project.architecture.title ?? "System architecture"}
+              </span>
+              <span className="mt-1 block text-sm text-muted">
+                Interactive diagrams, data flows, and system relationships.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-muted transition-colors group-hover:text-accent">
+              →
+            </span>
+          </Link>
+        </section>
+      ) : null}
+
       {project.documentation ? (
         <section className="mt-16">
           <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">

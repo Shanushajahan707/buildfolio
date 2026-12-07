@@ -4,6 +4,10 @@ import type {
   PublicDocsIndex,
   PublicDocsPage,
 } from "@/types/documentation";
+import type {
+  PublicArchitectureDiagramPage,
+  PublicArchitectureIndex,
+} from "@/types/architecture";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 
 export const SITE_URL =
@@ -315,6 +319,147 @@ export function docsJsonLd(
           item: canonical,
         },
       ],
+    },
+  ];
+}
+
+/** Metadata for a project architecture overview page. */
+export function architectureIndexMetadata(
+  index: PublicArchitectureIndex,
+): Metadata {
+  const title = index.overview.title
+    ? `${index.overview.title} — ${index.projectTitle}`
+    : `Architecture — ${index.projectTitle}`;
+  const description =
+    index.overview.summary ??
+    index.overview.description ??
+    `Interactive architecture diagrams for ${index.projectTitle}.`;
+  const canonical = `${SITE_URL}/projects/${index.projectSlug}/architecture`;
+  const indexable = index.overview.visibility === "public";
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** Metadata for a single architecture diagram page. */
+export function architectureDiagramMetadata(
+  page: PublicArchitectureDiagramPage,
+): Metadata {
+  const title = `${page.diagram.title} — ${page.overview.title ?? "Architecture"}`;
+  const description =
+    page.diagram.description ??
+    page.overview.summary ??
+    `Architecture diagram "${page.diagram.title}" for ${page.projectTitle}.`;
+  const canonical = `${SITE_URL}/projects/${page.projectSlug}/architecture/${page.diagram.slug}`;
+  const indexable =
+    page.overview.visibility === "public" && page.diagram.visibility === "public";
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** JSON-LD for architecture pages: WebPage + BreadcrumbList. */
+export function architectureJsonLd(
+  input:
+    | {
+        kind: "index";
+        projectSlug: string;
+        projectTitle: string;
+        title: string;
+        description: string | null;
+      }
+    | {
+        kind: "diagram";
+        projectSlug: string;
+        projectTitle: string;
+        diagramSlug: string;
+        diagramTitle: string;
+        description: string | null;
+        overviewTitle: string | null;
+      },
+): Record<string, unknown>[] {
+  const projectCanonical = `${SITE_URL}/projects/${input.projectSlug}`;
+  const architectureCanonical = `${SITE_URL}/projects/${input.projectSlug}/architecture`;
+  const canonical =
+    input.kind === "diagram"
+      ? `${architectureCanonical}/${input.diagramSlug}`
+      : architectureCanonical;
+  const name = input.kind === "diagram" ? input.diagramTitle : input.title;
+  const description =
+    input.description ??
+    (input.kind === "diagram"
+      ? `${input.diagramTitle} architecture diagram for ${input.projectTitle}`
+      : `Architecture documentation for ${input.projectTitle}`);
+
+  const crumbs: Record<string, unknown>[] = [
+    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Projects",
+      item: `${SITE_URL}/projects`,
+    },
+    {
+      "@type": "ListItem",
+      position: 3,
+      name: input.projectTitle,
+      item: projectCanonical,
+    },
+    {
+      "@type": "ListItem",
+      position: 4,
+      name: "Architecture",
+      item: architectureCanonical,
+    },
+  ];
+  if (input.kind === "diagram") {
+    crumbs.push({
+      "@type": "ListItem",
+      position: 5,
+      name: input.diagramTitle,
+      item: canonical,
+    });
+  }
+
+  return [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name,
+      description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": projectCanonical },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs,
     },
   ];
 }

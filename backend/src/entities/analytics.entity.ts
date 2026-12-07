@@ -38,6 +38,12 @@ export const ANALYTICS_EVENT_TYPES = [
   'api_playground_executed',
   'api_playground_error',
   'docs_code_copied',
+  'architecture_opened',
+  'architecture_diagram_viewed',
+  'architecture_node_selected',
+  'architecture_flow_started',
+  'architecture_flow_completed',
+  'architecture_documentation_clicked',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
@@ -79,6 +85,8 @@ export const ANALYTICS_METADATA_KEYS = [
   'method',
   'httpStatus',
   'environment',
+  'diagram',
+  'nodeCategory',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 

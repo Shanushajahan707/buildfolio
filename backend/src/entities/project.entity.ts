@@ -1,6 +1,7 @@
 import type { ProjectSeo } from './seo.entity.js';
 import type { ProjectStory } from './story.entity.js';
 import type { ProjectDocumentation } from './documentation.entity.js';
+import type { ArchitectureProfile } from './architecture.entity.js';
 
 export const PROJECT_CATEGORIES = [
   'personal',
@@ -113,6 +114,7 @@ export interface Project {
   sections: ProjectSection[];
   story: ProjectStory | null;
   documentation: ProjectDocumentation | null;
+  architecture: ArchitectureProfile | null;
   seo: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: Date;

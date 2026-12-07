@@ -20,6 +20,7 @@ export const DOC_BLOCK_TYPES = [
   'link',
   'divider',
   'endpoint-reference',
+  'architecture-diagram',
 ] as const;
 export type DocBlockType = (typeof DOC_BLOCK_TYPES)[number];
 
@@ -68,6 +69,7 @@ export type DocBlock = DocBlockBase &
     | { type: 'link'; label: string; url: string; description?: string | undefined }
     | { type: 'divider' }
     | { type: 'endpoint-reference'; endpointId: string }
+    | { type: 'architecture-diagram'; diagramSlug: string }
   );
 
 export interface DocumentationPage {

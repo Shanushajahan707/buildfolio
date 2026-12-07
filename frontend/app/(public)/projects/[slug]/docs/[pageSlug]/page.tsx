@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProjectDocsIndex, getProjectDocsPage } from "@/lib/docs-api";
+import { getProjectArchitectureIndex } from "@/lib/architecture-api";
 import { extractToc } from "@/lib/docs-utils";
 import { docsJsonLd, docsPageMetadata } from "@/lib/seo";
 import { DocsShell } from "@/components/docs/DocsShell";
@@ -36,6 +37,13 @@ async function DocsPage({
   if (!index || !page) {
     notFound();
   }
+
+  const architectureIndex = page.content.some(
+    (block) => block.type === "architecture-diagram",
+  )
+    ? await getProjectArchitectureIndex(slug)
+    : null;
+  const diagrams = architectureIndex?.diagrams ?? [];
 
   const toc = extractToc(page.content).map(({ id, label }) => ({ id, label }));
   const jsonLd = docsJsonLd({
@@ -76,6 +84,7 @@ async function DocsPage({
           <DocBlocks
             blocks={page.content}
             endpoints={page.api?.endpoints ?? []}
+            diagrams={diagrams}
             projectSlug={page.projectSlug}
           />
         ) : (

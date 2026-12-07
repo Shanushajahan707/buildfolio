@@ -38,6 +38,11 @@ interface DocsIndex {
   groups: DocsNavGroup[];
 }
 
+interface ArchitectureIndex {
+  overview: { visibility: string };
+  diagrams: { slug: string; visibility: string }[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
@@ -76,6 +81,24 @@ async function fetchDocsIndex(slug: string): Promise<DocsIndex | null> {
       return null;
     }
     return (await response.json()) as DocsIndex;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchArchitectureIndex(slug: string): Promise<ArchitectureIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/projects/${encodeURIComponent(slug)}/architecture`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as ArchitectureIndex;
   } catch {
     return null;
   }
@@ -178,6 +201,37 @@ async function collectEntries(): Promise<SitemapEntry[]> {
           priority: 0.5,
         });
         docsPagesAdded += 1;
+      }
+    }
+    // Architecture URLs are only emitted for public overview + public
+    // diagrams on published + public projects — unlisted/private content is
+    // reachable but never indexed.
+    const archResults = await Promise.all(
+      projects.map((project) => fetchArchitectureIndex(project.slug)),
+    );
+    for (const [index, arch] of archResults.entries()) {
+      if (!arch || arch.overview.visibility !== "public") continue;
+      const project = projects[index];
+      if (!project) continue;
+      const publicDiagrams = arch.diagrams.filter(
+        (diagram) => diagram.visibility === "public",
+      );
+      if (publicDiagrams.length === 0) continue;
+      const lastModified =
+        project.updatedAt ?? project.publishedAt ?? undefined;
+      push({
+        url: `${SITE_URL}/projects/${project.slug}/architecture`,
+        lastModified,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      });
+      for (const diagram of publicDiagrams) {
+        push({
+          url: `${SITE_URL}/projects/${project.slug}/architecture/${diagram.slug}`,
+          lastModified,
+          changeFrequency: "monthly",
+          priority: 0.5,
+        });
       }
     }
     for (const name of technologies) {

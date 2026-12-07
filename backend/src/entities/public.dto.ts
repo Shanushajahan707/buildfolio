@@ -24,6 +24,16 @@ import type {
   DocVisibility,
   JsonValue,
 } from './documentation.entity.js';
+import type {
+  ArchitectureCardinality,
+  ArchitectureDiagramType,
+  ArchitectureEdgeDirection,
+  ArchitectureNodeCategory,
+  ArchitectureNodeField,
+  ArchitectureRelationshipType,
+  ArchitectureStyle,
+  JsonMetadataValue,
+} from './architecture.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -51,12 +61,17 @@ export interface PublicProjectDocsSummaryDto {
   title: string | null;
 }
 
+export interface PublicProjectArchitectureSummaryDto {
+  title: string | null;
+}
+
 export interface PublicProjectDetailDto extends PublicProjectSummaryDto {
   fullDescription: string;
   links: ProjectLink[];
   sections: ProjectSection[];
   story: ProjectStory | null;
   documentation: PublicProjectDocsSummaryDto | null;
+  architecture: PublicProjectArchitectureSummaryDto | null;
   seo: ResolvedProjectSeo;
   answers: PublicProjectAnswerDto[];
   theme: PublicThemeDto | null;
@@ -338,4 +353,117 @@ export interface PublicDocsSearchResultDto {
 
 export interface PublicDocsSearchDto {
   items: PublicDocsSearchResultDto[];
+}
+
+export interface PublicArchitectureOverviewDto {
+  title: string | null;
+  summary: string | null;
+  description: string | null;
+  style: ArchitectureStyle | null;
+  complexity: ProjectComplexity | null;
+  lastUpdated: string | null;
+  visibility: DocVisibility;
+}
+
+export interface PublicArchitectureDiagramSummaryDto {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  type: ArchitectureDiagramType;
+  order: number | null;
+  visibility: DocVisibility;
+  nodeCount: number;
+  edgeCount: number;
+  flowCount: number;
+}
+
+export interface PublicArchitectureIndexDto {
+  projectSlug: string;
+  projectTitle: string;
+  overview: PublicArchitectureOverviewDto;
+  diagrams: PublicArchitectureDiagramSummaryDto[];
+}
+
+export interface PublicArchitectureNodeDto {
+  id: string;
+  label: string;
+  description: string | null;
+  category: ArchitectureNodeCategory;
+  technology: string | null;
+  icon: string | null;
+  image: {
+    url: string;
+    alt: string;
+    caption: string | null;
+    publicId: string | null;
+  } | null;
+  position: { x: number; y: number };
+  metadata: { [key: string]: JsonMetadataValue } | null;
+  docPageSlug: string | null;
+  apiEndpointId: string | null;
+  fields: ArchitectureNodeField[] | null;
+  visibility: DocVisibility;
+}
+
+export interface PublicArchitectureEdgeDto {
+  id: string;
+  source: string;
+  target: string;
+  label: string | null;
+  type: ArchitectureRelationshipType;
+  direction: ArchitectureEdgeDirection;
+  animated: boolean;
+  description: string | null;
+  cardinality: ArchitectureCardinality | null;
+}
+
+export interface PublicArchitectureLegendItemDto {
+  id: string;
+  label: string;
+  color: string | null;
+  description: string | null;
+}
+
+export interface PublicArchitectureAnnotationDto {
+  id: string;
+  text: string;
+  nodeId: string | null;
+}
+
+export interface PublicArchitectureFlowStepDto {
+  nodeId: string;
+  edgeId: string | null;
+  explanation: string;
+}
+
+export interface PublicArchitectureFlowDto {
+  id: string;
+  title: string;
+  description: string | null;
+  steps: PublicArchitectureFlowStepDto[];
+}
+
+export interface PublicArchitectureDiagramDto {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  type: ArchitectureDiagramType;
+  order: number | null;
+  visibility: DocVisibility;
+  nodes: PublicArchitectureNodeDto[];
+  edges: PublicArchitectureEdgeDto[];
+  legend: PublicArchitectureLegendItemDto[];
+  annotations: PublicArchitectureAnnotationDto[];
+  flows: PublicArchitectureFlowDto[];
+}
+
+export interface PublicArchitectureDiagramPageDto {
+  projectSlug: string;
+  projectTitle: string;
+  overview: PublicArchitectureOverviewDto;
+  diagram: PublicArchitectureDiagramDto;
+  previous: { slug: string; title: string } | null;
+  next: { slug: string; title: string } | null;
 }

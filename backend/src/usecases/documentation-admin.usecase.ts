@@ -3,6 +3,7 @@ import type { Project } from '../entities/project.entity.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import { AppError } from '../utils/app-error.js';
 import { updateProject } from './project-management.usecase.js';
+import { assertDocumentationDiagramReferences } from './architecture-admin.usecase.js';
 
 async function requireProject(
   repos: PublicRepositories,
@@ -28,7 +29,8 @@ export async function updateProjectDocumentation(
   slug: string,
   documentation: ProjectDocumentation,
 ): Promise<ProjectDocumentation> {
-  await requireProject(repos, slug);
-  const project = await updateProject(repos, slug, { documentation });
-  return project.documentation as ProjectDocumentation;
+  const project = await requireProject(repos, slug);
+  assertDocumentationDiagramReferences(documentation, project.architecture);
+  const updated = await updateProject(repos, slug, { documentation });
+  return updated.documentation as ProjectDocumentation;
 }

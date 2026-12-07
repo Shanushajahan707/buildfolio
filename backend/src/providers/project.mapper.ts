@@ -42,6 +42,25 @@ import type {
   JsonValue,
   ProjectDocumentation,
 } from '../entities/documentation.entity.js';
+import {
+  ARCHITECTURE_CARDINALITIES,
+  ARCHITECTURE_DIAGRAM_TYPES,
+  ARCHITECTURE_EDGE_DIRECTIONS,
+  ARCHITECTURE_NODE_CATEGORIES,
+  ARCHITECTURE_RELATIONSHIP_TYPES,
+  ARCHITECTURE_STYLES,
+} from '../entities/architecture.entity.js';
+import type {
+  ArchitectureAnnotation,
+  ArchitectureDiagram,
+  ArchitectureEdge,
+  ArchitectureFlow,
+  ArchitectureLegendItem,
+  ArchitectureNode,
+  ArchitectureNodeField,
+  ArchitectureProfile,
+  JsonMetadataValue,
+} from '../entities/architecture.entity.js';
 import type {
   Project,
   ProjectApproach,
@@ -766,6 +785,12 @@ function toDocBlock(item: unknown): DocBlock | null {
         ? ({ ...base, type: 'endpoint-reference', endpointId } as DocBlock)
         : null;
     }
+    case 'architecture-diagram': {
+      const diagramSlug = asString(record.diagramSlug);
+      return diagramSlug
+        ? ({ ...base, type: 'architecture-diagram', diagramSlug } as DocBlock)
+        : null;
+    }
     default:
       return null;
   }
@@ -1005,6 +1030,285 @@ function toDocumentation(value: unknown): ProjectDocumentation | null {
   };
 }
 
+const ARCH_STYLE_SET = new Set<string>(ARCHITECTURE_STYLES);
+const ARCH_DIAGRAM_TYPE_SET = new Set<string>(ARCHITECTURE_DIAGRAM_TYPES);
+const ARCH_NODE_CATEGORY_SET = new Set<string>(ARCHITECTURE_NODE_CATEGORIES);
+const ARCH_RELATIONSHIP_SET = new Set<string>(ARCHITECTURE_RELATIONSHIP_TYPES);
+const ARCH_DIRECTION_SET = new Set<string>(ARCHITECTURE_EDGE_DIRECTIONS);
+const ARCH_CARDINALITY_SET = new Set<string>(ARCHITECTURE_CARDINALITIES);
+
+function toMetadataValue(value: unknown): JsonMetadataValue | undefined {
+  const json = toJsonValue(value);
+  return json === undefined ? undefined : (json as JsonMetadataValue);
+}
+
+function toNodeField(item: unknown): ArchitectureNodeField | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const name = asString(record.name).trim();
+  const type = asString(record.type).trim();
+  if (!name || !type) {
+    return null;
+  }
+  const references = toOptionalString(record.references);
+  return {
+    name,
+    type,
+    ...(record.required === true ? { required: true } : {}),
+    ...(record.primaryKey === true ? { primaryKey: true } : {}),
+    ...(references ? { references } : {}),
+  };
+}
+
+function toArchitectureNode(item: unknown): ArchitectureNode | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const label = asString(record.label);
+  if (!id || !label) {
+    return null;
+  }
+  const category = ARCH_NODE_CATEGORY_SET.has(asString(record.category))
+    ? (asString(record.category) as ArchitectureNode['category'])
+    : 'custom';
+  const position =
+    typeof record.position === 'object' && record.position !== null
+      ? (record.position as Record<string, unknown>)
+      : {};
+  const x = typeof position.x === 'number' && Number.isFinite(position.x) ? position.x : 0;
+  const y = typeof position.y === 'number' && Number.isFinite(position.y) ? position.y : 0;
+  const metadata =
+    typeof record.metadata === 'object' && record.metadata !== null
+      ? (Object.fromEntries(
+          Object.entries(record.metadata as Record<string, unknown>)
+            .map(([key, value]) => [key, toMetadataValue(value)] as const)
+            .filter((entry): entry is readonly [string, JsonMetadataValue] => entry[1] !== undefined),
+        ) as { [key: string]: JsonMetadataValue })
+      : undefined;
+  const image = toGalleryItem(record.image);
+  const docPageSlug = toOptionalString(record.docPageSlug);
+  const apiEndpointId = toOptionalString(record.apiEndpointId);
+  const technology = toOptionalString(record.technology);
+  const icon = toOptionalString(record.icon);
+  const description = toOptionalString(record.description);
+  const visibility = DOC_VISIBILITY_SET.has(asString(record.visibility))
+    ? (asString(record.visibility) as ArchitectureNode['visibility'])
+    : 'public';
+  return {
+    id,
+    label,
+    category,
+    position: { x, y },
+    visibility,
+    ...(description ? { description } : {}),
+    ...(technology ? { technology } : {}),
+    ...(icon ? { icon } : {}),
+    ...(image ? { image } : {}),
+    ...(metadata && Object.keys(metadata).length > 0 ? { metadata } : {}),
+    ...(docPageSlug ? { docPageSlug } : {}),
+    ...(apiEndpointId ? { apiEndpointId } : {}),
+    ...(Array.isArray(record.fields)
+      ? { fields: asArray(record.fields, toNodeField) }
+      : {}),
+  };
+}
+
+function toArchitectureEdge(item: unknown): ArchitectureEdge | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const source = asString(record.source);
+  const target = asString(record.target);
+  if (!id || !source || !target) {
+    return null;
+  }
+  const type = ARCH_RELATIONSHIP_SET.has(asString(record.type))
+    ? (asString(record.type) as ArchitectureEdge['type'])
+    : 'custom';
+  const direction = ARCH_DIRECTION_SET.has(asString(record.direction))
+    ? (asString(record.direction) as ArchitectureEdge['direction'])
+    : 'forward';
+  const label = toOptionalString(record.label);
+  const description = toOptionalString(record.description);
+  const cardinality = ARCH_CARDINALITY_SET.has(asString(record.cardinality))
+    ? (asString(record.cardinality) as ArchitectureEdge['cardinality'])
+    : undefined;
+  return {
+    id,
+    source,
+    target,
+    type,
+    direction,
+    ...(label ? { label } : {}),
+    ...(description ? { description } : {}),
+    ...(cardinality ? { cardinality } : {}),
+    ...(record.animated === true ? { animated: true } : {}),
+  };
+}
+
+function toArchitectureLegendItem(item: unknown): ArchitectureLegendItem | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const label = asString(record.label);
+  if (!id || !label) {
+    return null;
+  }
+  const color = toOptionalString(record.color);
+  const description = toOptionalString(record.description);
+  return {
+    id,
+    label,
+    ...(color ? { color } : {}),
+    ...(description ? { description } : {}),
+  };
+}
+
+function toArchitectureAnnotation(item: unknown): ArchitectureAnnotation | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const text = asString(record.text);
+  if (!id || !text) {
+    return null;
+  }
+  const nodeId = toOptionalString(record.nodeId);
+  return { id, text, ...(nodeId ? { nodeId } : {}) };
+}
+
+function toArchitectureFlow(item: unknown): ArchitectureFlow | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const title = asString(record.title);
+  if (!id || !title || !Array.isArray(record.steps)) {
+    return null;
+  }
+  const steps = record.steps
+    .map((step) => {
+      if (typeof step !== 'object' || step === null) {
+        return null;
+      }
+      const entry = step as Record<string, unknown>;
+      const nodeId = asString(entry.nodeId);
+      const explanation = asString(entry.explanation);
+      if (!nodeId || !explanation) {
+        return null;
+      }
+      const edgeId = toOptionalString(entry.edgeId);
+      return { nodeId, explanation, ...(edgeId ? { edgeId } : {}) };
+    })
+    .filter((step): step is NonNullable<typeof step> => step !== null);
+  if (steps.length === 0) {
+    return null;
+  }
+  const description = toOptionalString(record.description);
+  return {
+    id,
+    title,
+    steps,
+    ...(description ? { description } : {}),
+  };
+}
+
+function toArchitectureDiagram(item: unknown): ArchitectureDiagram | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  const slug = asString(record.slug);
+  const title = asString(record.title);
+  if (!id || !slug || !title) {
+    return null;
+  }
+  const type = ARCH_DIAGRAM_TYPE_SET.has(asString(record.type))
+    ? (asString(record.type) as ArchitectureDiagram['type'])
+    : 'custom';
+  const visibility = DOC_VISIBILITY_SET.has(asString(record.visibility))
+    ? (asString(record.visibility) as ArchitectureDiagram['visibility'])
+    : 'public';
+  const order = typeof record.order === 'number' ? record.order : undefined;
+  const description = toOptionalString(record.description);
+  const templateId = toOptionalString(record.templateId);
+  const legend = Array.isArray(record.legend)
+    ? asArray(record.legend, toArchitectureLegendItem)
+    : [];
+  const annotations = Array.isArray(record.annotations)
+    ? asArray(record.annotations, toArchitectureAnnotation)
+    : [];
+  const flows = Array.isArray(record.flows)
+    ? asArray(record.flows, toArchitectureFlow)
+    : [];
+  return {
+    id,
+    slug,
+    title,
+    type,
+    visibility,
+    nodes: Array.isArray(record.nodes)
+      ? asArray(record.nodes, toArchitectureNode)
+      : [],
+    edges: Array.isArray(record.edges)
+      ? asArray(record.edges, toArchitectureEdge)
+      : [],
+    ...(description ? { description } : {}),
+    ...(order !== undefined ? { order } : {}),
+    ...(templateId ? { templateId } : {}),
+    ...(legend.length > 0 ? { legend } : {}),
+    ...(annotations.length > 0 ? { annotations } : {}),
+    ...(flows.length > 0 ? { flows } : {}),
+  };
+}
+
+function toArchitectureProfile(value: unknown): ArchitectureProfile | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const visibility = DOC_VISIBILITY_SET.has(asString(record.visibility))
+    ? (asString(record.visibility) as ArchitectureProfile['visibility'])
+    : 'public';
+  const style = ARCH_STYLE_SET.has(asString(record.style))
+    ? (asString(record.style) as ArchitectureProfile['style'])
+    : undefined;
+  const complexity = PROJECT_COMPLEXITIES.includes(
+    record.complexity as ProjectComplexity,
+  )
+    ? (record.complexity as ArchitectureProfile['complexity'])
+    : undefined;
+  const title = toOptionalString(record.title);
+  const summary = toOptionalString(record.summary);
+  const description = toOptionalString(record.description);
+  const lastUpdated = toOptionalString(record.lastUpdated);
+  const diagrams = Array.isArray(record.diagrams)
+    ? asArray(record.diagrams, toArchitectureDiagram)
+    : [];
+  return {
+    enabled: record.enabled === true,
+    visibility,
+    diagrams,
+    ...(title ? { title } : {}),
+    ...(summary ? { summary } : {}),
+    ...(description ? { description } : {}),
+    ...(style ? { style } : {}),
+    ...(complexity ? { complexity } : {}),
+    ...(lastUpdated ? { lastUpdated } : {}),
+  };
+}
+
 export function toProject(doc: Document): Project {
   const id = doc._id as ObjectId;
   return {
@@ -1034,6 +1338,7 @@ export function toProject(doc: Document): Project {
     sections: asArray(doc.sections, toSection),
     story: toStory(doc.story),
     documentation: toDocumentation(doc.documentation),
+    architecture: toArchitectureProfile(doc.architecture),
     seo: toSeo(doc.seo),
     internalNotes: typeof doc.internalNotes === 'string' ? doc.internalNotes : null,
     createdAt: asDate(doc.createdAt) ?? new Date(0),

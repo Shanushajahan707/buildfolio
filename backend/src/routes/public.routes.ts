@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { createAnalyticsController } from '../controllers/analytics.controller.js';
+import { createPublicArchitectureController } from '../controllers/public-architecture.controller.js';
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
@@ -28,6 +29,7 @@ export function createPublicRouter(
   const themes = createPublicThemesController(repos);
   const questions = createPublicQuestionsController(repos);
   const documentation = createPublicDocumentationController(repos);
+  const architecture = createPublicArchitectureController(repos);
 
   router.get('/projects', projects.list);
   router.get('/projects/featured', projects.featured);
@@ -42,6 +44,8 @@ export function createPublicRouter(
   router.get('/projects/:slug/docs', documentation.index);
   router.get('/projects/:slug/docs/search', documentation.search);
   router.get('/projects/:slug/docs/:pageSlug', documentation.page);
+  router.get('/projects/:slug/architecture', architecture.index);
+  router.get('/projects/:slug/architecture/:diagramSlug', architecture.diagram);
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);

@@ -12,6 +12,7 @@ import type {
   TechnologyCategory,
 } from "@/types/project";
 import type { ProjectDocumentation } from "@/types/documentation";
+import type { ArchitectureProfile } from "@/types/architecture";
 
 export const ADMIN_PROJECT_CATEGORIES: readonly ProjectCategory[] = [
   "personal",
@@ -138,6 +139,7 @@ export interface AdminProject {
   sections: AdminProjectSection[];
   story: ProjectStory | null;
   documentation?: ProjectDocumentation | null;
+  architecture?: ArchitectureProfile | null;
   seo?: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: string;
@@ -170,6 +172,7 @@ export interface AdminProjectWrite {
   sections: AdminProjectSection[];
   story?: ProjectStory | null;
   documentation?: ProjectDocumentation | null;
+  architecture?: ArchitectureProfile | null;
   seo?: ProjectSeo | null;
   internalNotes: string | null;
 }

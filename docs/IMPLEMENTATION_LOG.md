@@ -1040,3 +1040,27 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - **Symptom**: post-Phase-17 merge deploy crash-looped again in `npm run build` (`tsc -p tsconfig.build.json`) at ~256MB heap.
 - **Root cause**: the earlier fix put `NODE_OPTIONS=--max-old-space-size=384` in `backend/render.yaml`'s `buildCommand`, but Render Blueprint YAML only applies at blueprint creation or manual dashboard sync — edits in git never reach the live service, so the flag was never active.
 - **Fix**: `backend/package.json` build script now invokes `node --max-old-space-size=384 node_modules/typescript/bin/tsc -p tsconfig.build.json` directly (cross-platform, independent of Render config); `NODE_OPTIONS` also added as a blueprint env var for future syncs.
+
+### Phase 18 — Interactive project architecture & system visualization (2026-12-07)
+
+#### What was built
+
+- **Domain model**: new top-level `project.architecture` module (parallel to `project.documentation`; Phase 12 `story.architecture` narrative untouched — migration-free). `entities/architecture.entity.ts` — overview (title/summary/description/style/complexity/lastUpdated/visibility), typed diagrams (system-context, container, component, sequence, data-flow, deployment, database-relationship, custom), nodes (category, technology, icon, image, position, metadata, doc-page/API-endpoint links, schema `fields` for DB diagrams), edges (9 relationship types, direction, animated, cardinality), legend, annotations, and guided `flows` (node/edge-referenced steps).
+- **Backend**: `architecture.validator.ts` (zod + superRefine — duplicate IDs, dangling edge/flow/doc/endpoint references, slug rules), `project.mapper.ts` `toArchitecture*` mappers, public usecase/controller/routes (`GET /api/public/projects/:slug/architecture`, `/architecture/:diagramSlug` — published+non-private filtering, prev/next nav), admin `GET|PATCH /api/admin/projects/:slug/architecture` behind `requireAdmin`. Cross-entity integrity both directions: node doc/endpoint references must exist in project docs; `architecture-diagram` doc blocks must reference existing diagram slugs (`assertArchitectureReferences` / `assertDocumentationDiagramReferences`). Doc block type `architecture-diagram` added to documentation entity/validator/usecases.
+- **Analytics**: 6 new event types (`architecture_opened`, `architecture_diagram_viewed`, `architecture_node_selected`, `architecture_flow_started`, `architecture_flow_completed`, `architecture_documentation_clicked`) in entity + ingest allowlist + frontend types; metadata limited to diagram id / node category.
+- **Public frontend**: `/projects/[slug]/architecture` index + `/architecture/[diagramSlug]` pages; custom SVG `DiagramViewer` (zero new deps — pan/zoom/fit/reset, HTML nodes over SVG edge layer with markers, node detail panel with connections + docs/API links, edge highlighting on selection, search dimming, legend toggle, fullscreen, DB schema rows, accessible `role="button"` nodes); `DiagramExperience` guided-flow player (step-through with highlight path, optional playback); `diagram-model.ts` normalization shared by admin/public payloads.
+- **Admin frontend**: `/console/projects/[slug]/architecture` — `ProjectArchitectureEditor` (overview fields, dirty tracking + beforeunload, per-diagram editors for nodes/edges/legend/annotations/flows/schema fields, inline validation warnings, live `DiagramViewer` preview) + 8 starter templates (`architecture-templates.ts`) clearly labelled as placeholders, defaulting to `unlisted` visibility; "Architecture" link added to project edit header; docs editor can embed `architecture-diagram` blocks via diagram-slug select.
+- **SEO**: `architectureIndexMetadata`/`architectureDiagramMetadata`/`architectureJsonLd`/`architectureIndexJsonLd` (canonical, OG, noindex for non-public, BreadcrumbList); sitemap emits architecture URLs only for public overview + public diagrams.
+
+#### Verification (local)
+
+- Backend `tsc` ✓, `eslint` ✓, `npm test` — 14 suites / **191 tests** ✓ (24 new architecture cases + docs regression fix: `updateProjectDocumentation` now returns the updated project).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 11 suites / **90 tests** ✓ (11 new: model normalization, adjacency, direction/DB sizing, viewer render/select/search/legend, template referential integrity, doc-block factory + card), `next build` ✓ (architecture + admin architecture routes generated).
+- **Live check** (backend :4000, project `orbit-saas`, seeded then reverted): admin login + PATCH persisted profile; invalid `docPageSlug` → 422 `ARCHITECTURE_REFERENCE_ERROR`; public index → 200 with diagram summary; `/architecture/system-context` → 200 with nodes/edges/flow; `project.architecture` present in project payload; `architecture` unset afterwards → public API 404 + frontend renders not-found UI. Projects without architecture unaffected (project page 200, no Architecture link).
+
+#### Known limitations
+
+- Editor is structured (form-based) with live preview rather than drag-and-drop canvas — positions edited numerically; deliberate reliability trade-off per spec.
+- Diagram positions are absolute coordinates authored manually or via templates; no auto-layout engine.
+- `architecture-diagram` doc blocks render as link cards to the diagram page (not an embedded live viewer) to keep docs pages lightweight.
+- Unlisted diagrams reachable by direct link, `noindex`, excluded from sitemap (same convention as docs).

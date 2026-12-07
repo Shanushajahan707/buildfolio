@@ -126,6 +126,11 @@ export const docBlockSchema = z.discriminatedUnion('type', [
     type: z.literal('endpoint-reference'),
     endpointId: docIdSchema,
   }),
+  z.object({
+    ...docBlockBase,
+    type: z.literal('architecture-diagram'),
+    diagramSlug: docPageSlugSchema,
+  }),
 ]);
 
 export const documentationPageSchema = z.object({

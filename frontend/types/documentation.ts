@@ -15,7 +15,8 @@ export type DocBlockType =
   | "quote"
   | "link"
   | "divider"
-  | "endpoint-reference";
+  | "endpoint-reference"
+  | "architecture-diagram";
 
 export interface DocTable {
   headers: string[];
@@ -41,6 +42,7 @@ export type DocBlock = DocBlockBase &
     | { type: "link"; label: string; url: string; description?: string }
     | { type: "divider" }
     | { type: "endpoint-reference"; endpointId: string }
+    | { type: "architecture-diagram"; diagramSlug: string }
   );
 
 export interface DocumentationPage {
@@ -269,6 +271,7 @@ export const DOC_BLOCK_TYPE_OPTIONS: { value: DocBlockType; label: string }[] = 
   { value: "link", label: "Link" },
   { value: "divider", label: "Divider" },
   { value: "endpoint-reference", label: "API endpoint reference" },
+  { value: "architecture-diagram", label: "Architecture diagram" },
 ];
 
 export const DOC_PAGE_STATUS_OPTIONS: DocPageStatus[] = ["draft", "published"];
