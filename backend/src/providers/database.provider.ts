@@ -170,6 +170,46 @@ export async function ensureIndexes(): Promise<void> {
     { key: { date: 1, eventType: 1 }, name: 'daily_date_type' },
     { key: { projectSlug: 1, date: 1 }, name: 'daily_project', sparse: true },
   ]);
+
+  await db.collection('monitoring_configs').createIndexes([
+    { key: { projectId: 1 }, name: 'config_project_unique', unique: true },
+    { key: { projectSlug: 1 }, name: 'config_slug' },
+    { key: { enabled: 1 }, name: 'config_enabled' },
+  ]);
+
+  await db.collection('monitoring_resources').createIndexes([
+    { key: { id: 1 }, name: 'resource_id_unique', unique: true },
+    { key: { projectId: 1, order: 1 }, name: 'resources_by_project' },
+    { key: { enabled: 1, nextCheckAt: 1 }, name: 'resources_due' },
+    { key: { projectSlug: 1 }, name: 'resources_by_slug' },
+  ]);
+
+  await db.collection('monitoring_checks').createIndexes([
+    { key: { resourceId: 1, checkedAt: -1 }, name: 'checks_by_resource' },
+    { key: { projectId: 1, checkedAt: -1 }, name: 'checks_by_project' },
+    { key: { checkedAt: 1 }, name: 'checks_recent' },
+    { key: { expiresAt: 1 }, name: 'checks_ttl', expireAfterSeconds: 0 },
+  ]);
+
+  await db.collection('monitoring_incidents').createIndexes([
+    { key: { id: 1 }, name: 'incident_id_unique', unique: true },
+    { key: { projectId: 1, createdAt: -1 }, name: 'incidents_by_project' },
+    { key: { resourceId: 1, status: 1 }, name: 'incidents_by_resource' },
+    { key: { status: 1, createdAt: -1 }, name: 'incidents_active' },
+  ]);
+
+  await db.collection('monitoring_notifications').createIndexes([
+    { key: { dedupeKey: 1, open: 1 }, name: 'notification_dedupe' },
+    { key: { projectId: 1, createdAt: -1 }, name: 'notifications_by_project' },
+    { key: { createdAt: -1 }, name: 'notifications_recent' },
+  ]);
+
+  await db.collection('monitoring_daily').createIndexes([
+    { key: { key: 1 }, name: 'monitoring_daily_key_unique', unique: true },
+    { key: { resourceId: 1, date: 1 }, name: 'monitoring_daily_resource' },
+    { key: { projectId: 1, date: 1 }, name: 'monitoring_daily_project' },
+    { key: { date: 1 }, name: 'monitoring_daily_date' },
+  ]);
 }
 
 export async function closeDatabase(): Promise<void> {

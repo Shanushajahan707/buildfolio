@@ -1,6 +1,7 @@
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { CommunityRepository } from '../repositories/community.repository.js';
+import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
@@ -9,6 +10,7 @@ import { createAdminRepository } from './admin.repository.js';
 import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createCommunityRepository } from './community.repository.js';
+import { createMonitoringRepository } from './monitoring.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
 import { createThemeRepository } from './theme.repository.js';
@@ -189,6 +191,93 @@ export function createLazyAnalyticsRepository(): AnalyticsRepository {
     purgeEventsBefore: (cutoff) =>
       load().then((repo) => repo.purgeEventsBefore(cutoff)),
     coverage: () => load().then((repo) => repo.coverage()),
+  };
+}
+
+export function getMonitoringAggregateRetentionDays(): number {
+  const value = Number(process.env.MONITORING_AGGREGATE_RETENTION_DAYS ?? 365);
+  return Number.isInteger(value) && value >= 30 && value <= 3650 ? value : 365;
+}
+
+export function createLazyMonitoringRepository(): MonitoringRepository {
+  const load = lazy(async () => createMonitoringRepository(await getDatabase()));
+  return {
+    getConfig: (projectId) => load().then((repo) => repo.getConfig(projectId)),
+    getConfigBySlug: (projectSlug) =>
+      load().then((repo) => repo.getConfigBySlug(projectSlug)),
+    upsertConfig: (projectId, projectSlug, write) =>
+      load().then((repo) => repo.upsertConfig(projectId, projectSlug, write)),
+    patchConfig: (projectId, patch) =>
+      load().then((repo) => repo.patchConfig(projectId, patch)),
+    listEnabledConfigs: () => load().then((repo) => repo.listEnabledConfigs()),
+    listResourcesForProject: (projectId) =>
+      load().then((repo) => repo.listResourcesForProject(projectId)),
+    findResource: (resourceId) =>
+      load().then((repo) => repo.findResource(resourceId)),
+    createResource: (projectId, projectSlug, write) =>
+      load().then((repo) => repo.createResource(projectId, projectSlug, write)),
+    updateResource: (resourceId, patch) =>
+      load().then((repo) => repo.updateResource(resourceId, patch)),
+    deleteResource: (resourceId) =>
+      load().then((repo) => repo.deleteResource(resourceId)),
+    listResourcesDue: (now, limit) =>
+      load().then((repo) => repo.listResourcesDue(now, limit)),
+    listResourcesByIds: (resourceIds) =>
+      load().then((repo) => repo.listResourcesByIds(resourceIds)),
+    updateResourceRuntime: (resourceId, patch) =>
+      load().then((repo) => repo.updateResourceRuntime(resourceId, patch)),
+    countResources: (filter) => load().then((repo) => repo.countResources(filter)),
+    listAllResources: (limit) =>
+      load().then((repo) => repo.listAllResources(limit)),
+    insertCheck: (check) => load().then((repo) => repo.insertCheck(check)),
+    listChecksForResource: (resourceId, since, until, limit) =>
+      load().then((repo) =>
+        repo.listChecksForResource(resourceId, since, until, limit),
+      ),
+    listChecksForResources: (resourceIds, since, until, limitPerResource) =>
+      load().then((repo) =>
+        repo.listChecksForResources(
+          resourceIds,
+          since,
+          until,
+          limitPerResource,
+        ),
+      ),
+    listRecentChecks: (limit) =>
+      load().then((repo) => repo.listRecentChecks(limit)),
+    createIncident: (write, options) =>
+      load().then((repo) => repo.createIncident(write, options)),
+    findIncident: (incidentId) =>
+      load().then((repo) => repo.findIncident(incidentId)),
+    findOpenAutomaticIncident: (resourceId) =>
+      load().then((repo) => repo.findOpenAutomaticIncident(resourceId)),
+    listIncidents: (query) => load().then((repo) => repo.listIncidents(query)),
+    countActiveIncidents: () =>
+      load().then((repo) => repo.countActiveIncidents()),
+    updateIncident: (incidentId, patch) =>
+      load().then((repo) => repo.updateIncident(incidentId, patch)),
+    addIncidentUpdate: (incidentId, update) =>
+      load().then((repo) => repo.addIncidentUpdate(incidentId, update)),
+    resolveAutomaticIncidentsForResource: (resourceId, resolvedAt) =>
+      load().then((repo) =>
+        repo.resolveAutomaticIncidentsForResource(resourceId, resolvedAt),
+      ),
+    createNotification: (input) =>
+      load().then((repo) => repo.createNotification(input)),
+    closeOpenNotifications: (dedupeKeys) =>
+      load().then((repo) => repo.closeOpenNotifications(dedupeKeys)),
+    listRecentNotifications: (limit) =>
+      load().then((repo) => repo.listRecentNotifications(limit)),
+    upsertDailyAggregate: (aggregate) =>
+      load().then((repo) => repo.upsertDailyAggregate(aggregate)),
+    listDailyAggregates: (resourceIds, sinceDate, untilDate) =>
+      load().then((repo) =>
+        repo.listDailyAggregates(resourceIds, sinceDate, untilDate),
+      ),
+    purgeDailyAggregatesBefore: (date) =>
+      load().then((repo) => repo.purgeDailyAggregatesBefore(date)),
+    deleteByProject: (projectId) =>
+      load().then((repo) => repo.deleteByProject(projectId)),
   };
 }
 

@@ -20,6 +20,17 @@ const envSchema = z.object({
     .min(1)
     .max(3650)
     .default(90),
+  MONITORING_ALLOW_HTTP: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  MONITORING_ALLOWED_PORTS: z.string().optional(),
+  MONITORING_AGGREGATE_RETENTION_DAYS: z.coerce
+    .number()
+    .int()
+    .min(30)
+    .max(3650)
+    .default(365),
 }).superRefine((env, ctx) => {
   if (env.NODE_ENV !== 'production') {
     return;

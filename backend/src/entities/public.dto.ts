@@ -467,3 +467,74 @@ export interface PublicArchitectureDiagramPageDto {
   previous: { slug: string; title: string } | null;
   next: { slug: string; title: string } | null;
 }
+
+// ----- Phase 19: public monitoring / status DTOs -----
+
+export type PublicMonitoringHealthStatus =
+  | 'operational'
+  | 'degraded'
+  | 'down'
+  | 'unknown'
+  | 'maintenance';
+
+export interface PublicMonitoringAvailabilityDto {
+  uptimePercent: number | null;
+  measuredDays: number;
+  totalDays: number;
+}
+
+export interface PublicMonitoringResourceDto {
+  id: string;
+  name: string;
+  type: string;
+  group: string | null;
+  status: PublicMonitoringHealthStatus;
+  lastCheckedAt: string | null;
+  lastResponseTimeMs: number | null;
+  availability: {
+    day: PublicMonitoringAvailabilityDto;
+    week: PublicMonitoringAvailabilityDto;
+    month: PublicMonitoringAvailabilityDto;
+  };
+  history: PublicMonitoringDayDto[];
+}
+
+export interface PublicMonitoringIncidentDto {
+  id: string;
+  title: string;
+  publicDescription: string;
+  status: 'investigating' | 'identified' | 'monitoring' | 'resolved';
+  severity: 'minor' | 'major' | 'critical';
+  startedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface PublicProjectStatusDto {
+  projectSlug: string;
+  projectTitle: string;
+  overallStatus: PublicMonitoringHealthStatus;
+  monitored: boolean;
+  generatedAt: string;
+  resources: PublicMonitoringResourceDto[];
+  incidents: PublicMonitoringIncidentDto[];
+}
+
+export interface PublicStatusProjectDto {
+  slug: string;
+  title: string;
+  overallStatus: PublicMonitoringHealthStatus;
+  lastCheckedAt: string | null;
+}
+
+export interface PublicStatusOverviewDto {
+  generatedAt: string;
+  projects: PublicStatusProjectDto[];
+}
+
+export interface PublicMonitoringDayDto {
+  date: string;
+  uptimePercent: number | null;
+  avgResponseTimeMs: number | null;
+  maxResponseTimeMs: number | null;
+  checks: number;
+}

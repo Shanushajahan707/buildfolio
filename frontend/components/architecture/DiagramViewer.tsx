@@ -197,6 +197,15 @@ export function DiagramViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagram.id]);
 
+  // Re-fit when the container resizes (fonts, layout shifts, fullscreen).
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => fitView());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [fitView]);
+
   useEffect(() => {
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
@@ -385,8 +394,8 @@ export function DiagramViewer({
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden rounded-2xl border border-border bg-[#0b1020] select-none"
-      style={{ touchAction: "none" }}
+      className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-2xl border border-border bg-[#0b1020] select-none"
+      style={{ touchAction: "none", height: isFullscreen ? "100vh" : undefined }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

@@ -50,6 +50,19 @@ export {
   documentationSchema,
 } from './documentation.validator.js';
 export {
+  monitoringChecksQuerySchema,
+  monitoringConfigPatchSchema,
+  monitoringConfigWriteSchema,
+  monitoringIncidentCreateSchema,
+  monitoringIncidentNoteSchema,
+  monitoringIncidentPatchSchema,
+  monitoringIncidentsQuerySchema,
+  monitoringResourceIdParamsSchema,
+  monitoringResourcesQuerySchema,
+  monitoredResourcePatchSchema,
+  monitoredResourceWriteSchema,
+} from './monitoring.validator.js';
+export {
   adminProjectsQuerySchema,
   answerParamsSchema,
   changePasswordSchema,

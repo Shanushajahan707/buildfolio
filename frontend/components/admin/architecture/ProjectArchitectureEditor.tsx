@@ -1259,14 +1259,16 @@ export function ProjectArchitectureEditor({
           >
             View public page ↗
           </a>
-          <button
-            type="button"
-            onClick={() => void save()}
-            disabled={!dirty || saving}
-            className="rounded-full bg-accent px-5 py-2 text-xs font-semibold text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {saving ? "Saving…" : "Save architecture"}
-          </button>
+          {dirty || saving ? (
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={saving}
+              className="rounded-full bg-accent px-5 py-2 text-xs font-semibold text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {saving ? "Saving…" : "Save architecture"}
+            </button>
+          ) : null}
         </div>
       </div>
 

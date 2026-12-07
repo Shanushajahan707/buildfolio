@@ -44,6 +44,9 @@ export const ANALYTICS_EVENT_TYPES = [
   'architecture_flow_started',
   'architecture_flow_completed',
   'architecture_documentation_clicked',
+  'monitoring_status_viewed',
+  'monitoring_resource_viewed',
+  'monitoring_incident_viewed',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
