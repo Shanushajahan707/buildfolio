@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { PublicRepositories } from '../repositories/index.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { TourRepository } from '../repositories/tour.repository.js';
 import type {
   AdminProjectListOptions,
   ProjectWrite,
@@ -41,6 +42,7 @@ function toProjectWrite(body: z.infer<typeof projectWriteSchema>): ProjectWrite 
 export function createAdminProjectsController(
   publicRepos: PublicRepositories,
   monitoring?: MonitoringRepository,
+  tours?: TourRepository,
 ) {
   return {
     async list(req: Request, res: Response): Promise<void> {
@@ -91,7 +93,7 @@ export function createAdminProjectsController(
 
     async remove(req: Request, res: Response): Promise<void> {
       const { slug } = parseOrThrow(slugParamsSchema, req.params);
-      await deleteProject(publicRepos, slug, monitoring);
+      await deleteProject(publicRepos, slug, monitoring, tours);
       res.status(204).end();
     },
   };

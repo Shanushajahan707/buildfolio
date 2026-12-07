@@ -63,6 +63,15 @@ export {
   monitoredResourceWriteSchema,
 } from './monitoring.validator.js';
 export {
+  tourIdParamsSchema,
+  tourParamsSchema,
+  tourPatchSchema,
+  tourReorderSchema,
+  tourStatusSchema,
+  tourStepSchema,
+  tourWriteSchema,
+} from './tour.validator.js';
+export {
   adminProjectsQuerySchema,
   answerParamsSchema,
   changePasswordSchema,

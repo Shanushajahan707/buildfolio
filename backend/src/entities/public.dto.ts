@@ -34,6 +34,14 @@ import type {
   ArchitectureStyle,
   JsonMetadataValue,
 } from './architecture.entity.js';
+import type { StoryBlockType, StorySectionKey } from './story.entity.js';
+import type {
+  TourAudience,
+  TourCompletionMode,
+  TourDifficulty,
+  TourStepContent,
+  TourTarget,
+} from './tour.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -537,4 +545,126 @@ export interface PublicMonitoringDayDto {
   avgResponseTimeMs: number | null;
   maxResponseTimeMs: number | null;
   checks: number;
+}
+
+// ----- Phase 20: guided project tours -----
+
+export interface PublicTourImageDto {
+  url: string;
+  alt: string;
+  caption: string | null;
+  publicId: string | null;
+}
+
+export interface PublicTourSummaryDto {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicTourImageDto | null;
+  estimatedDurationMinutes: number | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  stepCount: number;
+  featured: boolean;
+}
+
+export type PublicTourStepPreviewDto =
+  | { kind: 'project-overview' }
+  | { kind: 'story-section'; section: StorySectionKey }
+  | {
+      kind: 'story-block';
+      blockId: string;
+      blockType: StoryBlockType;
+      title: string | null;
+    }
+  | {
+      kind: 'documentation-page';
+      pageSlug: string;
+      pageTitle: string;
+      description: string | null;
+      excerpt: string | null;
+    }
+  | {
+      kind: 'documentation-block';
+      pageSlug: string;
+      pageTitle: string;
+      blockId: string;
+      blockTitle: string | null;
+      blockType: string;
+    }
+  | {
+      kind: 'architecture-diagram';
+      diagramSlug: string;
+      title: string;
+      description: string | null;
+      diagramType: ArchitectureDiagramType;
+    }
+  | {
+      kind: 'architecture-node';
+      diagramSlug: string;
+      nodeId: string;
+      label: string;
+      description: string | null;
+      technology: string | null;
+      category: ArchitectureNodeCategory;
+      relatedEdges: { id: string; direction: 'in' | 'out' | 'both'; type: ArchitectureRelationshipType }[];
+    }
+  | {
+      kind: 'architecture-flow';
+      diagramSlug: string;
+      flowId: string;
+      title: string;
+      description: string | null;
+      stepCount: number;
+    }
+  | {
+      kind: 'api-endpoint';
+      endpointId: string;
+      method: ApiMethod;
+      path: string;
+      name: string;
+      description: string | null;
+      group: string;
+    }
+  | {
+      kind: 'monitoring-status';
+      monitored: boolean;
+      overallStatus: PublicMonitoringHealthStatus;
+      resourceCount: number;
+    }
+  | { kind: 'external-link'; url: string }
+  | { kind: 'custom-content' };
+
+export interface PublicTourStepDto {
+  id: string;
+  title: string;
+  description: string | null;
+  estimatedDurationMinutes: number | null;
+  order: number;
+  content: TourStepContent[];
+  target: TourTarget;
+  completionMode: TourCompletionMode;
+  optional: boolean;
+  available: boolean;
+  unavailableReason: string | null;
+  preview: PublicTourStepPreviewDto | null;
+}
+
+export interface PublicTourDetailDto {
+  projectSlug: string;
+  projectTitle: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicTourImageDto | null;
+  estimatedDurationMinutes: number | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  visibility: 'public' | 'unlisted';
+  stepCount: number;
+  steps: PublicTourStepDto[];
 }

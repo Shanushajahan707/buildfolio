@@ -7,14 +7,17 @@ import { createPublicMonitoringController } from '../controllers/public-monitori
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
 import { createPublicQuestionsController } from '../controllers/public-questions.controller.js';
 import { createPublicThemesController } from '../controllers/public-themes.controller.js';
+import { createPublicToursController } from '../controllers/public-tours.controller.js';
 import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
 import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { TourRepository } from '../repositories/tour.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import {
   createLazyMonitoringRepository,
+  createLazyTourRepository,
   getAnalyticsRetentionDays,
 } from '../providers/index.js';
 import type { AnalyticsIngestDeps } from '../usecases/analytics-ingest.usecase.js';
@@ -23,6 +26,7 @@ export function createPublicRouter(
   repos: PublicRepositories,
   analytics?: AnalyticsRepository,
   monitoring?: MonitoringRepository,
+  tours?: TourRepository,
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -39,6 +43,11 @@ export function createPublicRouter(
   const status = createPublicMonitoringController(
     repos.projects,
     monitoring ?? createLazyMonitoringRepository(),
+  );
+  const projectTours = createPublicToursController(
+    repos.projects,
+    tours ?? createLazyTourRepository(),
+    monitoring,
   );
 
   router.get('/projects', projects.list);
@@ -58,6 +67,8 @@ export function createPublicRouter(
   router.get('/projects/:slug/architecture/:diagramSlug', architecture.diagram);
   router.get('/status', status.overview);
   router.get('/projects/:slug/status', status.projectStatus);
+  router.get('/projects/:slug/tours', projectTours.list);
+  router.get('/projects/:slug/tours/:tourSlug', projectTours.detail);
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);

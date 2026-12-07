@@ -204,6 +204,17 @@ export async function ensureIndexes(): Promise<void> {
     { key: { createdAt: -1 }, name: 'notifications_recent' },
   ]);
 
+  await db.collection('project_tours').createIndexes([
+    { key: { id: 1 }, name: 'tour_id_unique', unique: true },
+    { key: { projectId: 1, slug: 1 }, name: 'tour_slug_unique', unique: true },
+    { key: { projectId: 1, order: 1 }, name: 'tours_by_project' },
+    { key: { projectSlug: 1 }, name: 'tours_by_slug' },
+    {
+      key: { projectId: 1, status: 1, visibility: 1 },
+      name: 'tours_public',
+    },
+  ]);
+
   await db.collection('monitoring_daily').createIndexes([
     { key: { key: 1 }, name: 'monitoring_daily_key_unique', unique: true },
     { key: { resourceId: 1, date: 1 }, name: 'monitoring_daily_resource' },

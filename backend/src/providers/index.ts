@@ -5,6 +5,7 @@ import type { MonitoringRepository } from '../repositories/monitoring.repository
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
+import type { TourRepository } from '../repositories/tour.repository.js';
 import { getDatabase } from './database.provider.js';
 import { createAdminRepository } from './admin.repository.js';
 import { createAnalyticsRepository } from './analytics.repository.js';
@@ -14,6 +15,7 @@ import { createMonitoringRepository } from './monitoring.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
 import { createThemeRepository } from './theme.repository.js';
+import { createTourRepository } from './tour.repository.js';
 
 function lazy<T>(factory: () => Promise<T>): () => Promise<T> {
   let cached: Promise<T> | null = null;
@@ -278,6 +280,29 @@ export function createLazyMonitoringRepository(): MonitoringRepository {
       load().then((repo) => repo.purgeDailyAggregatesBefore(date)),
     deleteByProject: (projectId) =>
       load().then((repo) => repo.deleteByProject(projectId)),
+  };
+}
+
+export function createLazyTourRepository(): TourRepository {
+  const load = lazy(async () => createTourRepository(await getDatabase()));
+  return {
+    listForProject: (projectId) =>
+      load().then((repo) => repo.listForProject(projectId)),
+    listByProjectSlug: (projectSlug) =>
+      load().then((repo) => repo.listByProjectSlug(projectSlug)),
+    findById: (tourId) => load().then((repo) => repo.findById(tourId)),
+    findBySlug: (projectId, slug) =>
+      load().then((repo) => repo.findBySlug(projectId, slug)),
+    create: (projectId, projectSlug, write) =>
+      load().then((repo) => repo.create(projectId, projectSlug, write)),
+    update: (tourId, patch) => load().then((repo) => repo.update(tourId, patch)),
+    setStatus: (tourId, status, publishedAt) =>
+      load().then((repo) => repo.setStatus(tourId, status, publishedAt)),
+    delete: (tourId) => load().then((repo) => repo.delete(tourId)),
+    deleteByProject: (projectId) =>
+      load().then((repo) => repo.deleteByProject(projectId)),
+    listPublicForProject: (projectId, options) =>
+      load().then((repo) => repo.listPublicForProject(projectId, options)),
   };
 }
 
