@@ -7,12 +7,16 @@ import {
 import {
   createLazyAdminRepositories,
   createLazyAnalyticsRepository,
+  createLazyMonitoringRepository,
   createLazyPublicRepositories,
   getAnalyticsRetentionDays,
+  getMonitoringAggregateRetentionDays,
 } from './providers/index.js';
 import { tokenService } from './providers/token.provider.js';
 import { ensureInitialAdmin } from './usecases/admin-auth.usecase.js';
 import { runAnalyticsMaintenance } from './usecases/analytics-report.usecase.js';
+import { runMonitoringCycle } from './usecases/monitoring-engine.usecase.js';
+import { runMonitoringMaintenance } from './usecases/monitoring-maintenance.usecase.js';
 
 const env = loadEnv();
 const app = createApp();
@@ -63,6 +67,54 @@ function runAnalyticsJob(): void {
 
 runAnalyticsJob();
 setInterval(runAnalyticsJob, 60 * 60 * 1000).unref();
+
+const monitoringDeps = { monitoring: createLazyMonitoringRepository() };
+let monitoringCycleRunning = false;
+
+function runMonitoringJob(): void {
+  // In-process guard prevents overlapping cycles; per-resource in-flight
+  // guards inside the engine prevent duplicate checks for the same resource.
+  if (monitoringCycleRunning) return;
+  monitoringCycleRunning = true;
+  void runMonitoringCycle(monitoringDeps)
+    .then((result) => {
+      if (result.checked > 0 || result.failed > 0) {
+        console.log(
+          `Monitoring cycle: ${result.checked} checked, ${result.skipped} skipped, ${result.failed} failed (${result.due} due)`,
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      console.error('Monitoring cycle failed:', error);
+    })
+    .finally(() => {
+      monitoringCycleRunning = false;
+    });
+}
+
+function runMonitoringMaintenanceJob(): void {
+  void runMonitoringMaintenance({
+    monitoring: monitoringDeps.monitoring,
+    aggregateRetentionDays: getMonitoringAggregateRetentionDays(),
+  })
+    .then((result) => {
+      if (result.daysRolledUp > 0 || result.aggregatesPurged > 0) {
+        console.log(
+          `Monitoring maintenance: ${result.daysRolledUp} daily aggregates, ${result.aggregatesPurged} purged`,
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      console.error('Monitoring maintenance failed:', error);
+    });
+}
+
+// First cycle shortly after boot so freshly deployed instances do not wait a
+// full interval; subsequent cycles run every minute.
+setTimeout(runMonitoringJob, 15 * 1000).unref();
+setInterval(runMonitoringJob, 60 * 1000).unref();
+setTimeout(runMonitoringMaintenanceJob, 60 * 1000).unref();
+setInterval(runMonitoringMaintenanceJob, 60 * 60 * 1000).unref();
 
 server.on('error', (error) => {
   console.error('Failed to start Project Universe API:', error);

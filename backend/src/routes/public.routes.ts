@@ -3,6 +3,7 @@ import { createAnalyticsController } from '../controllers/analytics.controller.j
 import { createPublicArchitectureController } from '../controllers/public-architecture.controller.js';
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
+import { createPublicMonitoringController } from '../controllers/public-monitoring.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
 import { createPublicQuestionsController } from '../controllers/public-questions.controller.js';
 import { createPublicThemesController } from '../controllers/public-themes.controller.js';
@@ -10,13 +11,18 @@ import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
 import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
-import { getAnalyticsRetentionDays } from '../providers/index.js';
+import {
+  createLazyMonitoringRepository,
+  getAnalyticsRetentionDays,
+} from '../providers/index.js';
 import type { AnalyticsIngestDeps } from '../usecases/analytics-ingest.usecase.js';
 
 export function createPublicRouter(
   repos: PublicRepositories,
   analytics?: AnalyticsRepository,
+  monitoring?: MonitoringRepository,
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -30,6 +36,10 @@ export function createPublicRouter(
   const questions = createPublicQuestionsController(repos);
   const documentation = createPublicDocumentationController(repos);
   const architecture = createPublicArchitectureController(repos);
+  const status = createPublicMonitoringController(
+    repos.projects,
+    monitoring ?? createLazyMonitoringRepository(),
+  );
 
   router.get('/projects', projects.list);
   router.get('/projects/featured', projects.featured);
@@ -46,6 +56,8 @@ export function createPublicRouter(
   router.get('/projects/:slug/docs/:pageSlug', documentation.page);
   router.get('/projects/:slug/architecture', architecture.index);
   router.get('/projects/:slug/architecture/:diagramSlug', architecture.diagram);
+  router.get('/status', status.overview);
+  router.get('/projects/:slug/status', status.projectStatus);
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);

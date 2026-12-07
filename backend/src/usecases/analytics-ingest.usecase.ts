@@ -58,6 +58,9 @@ const PROJECT_SCOPED_TYPES = new Set<AnalyticsEventDocument['eventType']>([
   'architecture_flow_started',
   'architecture_flow_completed',
   'architecture_documentation_clicked',
+  'monitoring_status_viewed',
+  'monitoring_resource_viewed',
+  'monitoring_incident_viewed',
 ]);
 
 const PROJECT_PATH_PATTERN = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)/;

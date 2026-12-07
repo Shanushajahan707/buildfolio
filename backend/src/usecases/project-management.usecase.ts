@@ -1,5 +1,6 @@
 import type { Project, ProjectVisibility } from '../entities/project.entity.js';
 import type { PublicRepositories } from '../repositories/index.js';
+import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type {
   AdminProjectListOptions,
   ProjectPatch,
@@ -125,10 +126,18 @@ export async function updateProject(
 export async function deleteProject(
   repos: PublicRepositories,
   slug: string,
+  monitoring?: MonitoringRepository,
 ): Promise<void> {
-  await requireProject(repos, slug);
+  const project = await requireProject(repos, slug);
   const deleted = await repos.projects.deleteBySlug(slug);
   if (!deleted) {
     throw new AppError(404, 'Project not found', 'PROJECT_NOT_FOUND');
+  }
+  if (monitoring) {
+    try {
+      await monitoring.deleteByProject(project.id);
+    } catch {
+      // Monitoring cleanup is best-effort; the project is already deleted.
+    }
   }
 }

@@ -5,6 +5,7 @@ import { createAdminAuthController } from '../controllers/admin-auth.controller.
 import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
 import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
+import { createAdminMonitoringController } from '../controllers/admin-monitoring.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
 import { createAdminSeoController } from '../controllers/admin-seo.controller.js';
@@ -19,9 +20,11 @@ import {
   type MediaProvider,
 } from '../providers/cloudinary.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import {
   createLazyAnalyticsRepository,
+  createLazyMonitoringRepository,
   getAnalyticsRetentionDays,
 } from '../providers/index.js';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
@@ -32,6 +35,7 @@ export interface AdminRouteDeps {
   admin: AdminRepositories;
   media?: MediaProvider;
   analytics?: AnalyticsRepository;
+  monitoring?: MonitoringRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -42,7 +46,12 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     tokens: tokenService,
   };
   const auth = createAdminAuthController(authDeps);
-  const projects = createAdminProjectsController(deps.public);
+  const monitoringRepo = deps.monitoring ?? createLazyMonitoringRepository();
+  const projects = createAdminProjectsController(deps.public, monitoringRepo);
+  const monitoring = createAdminMonitoringController(
+    deps.public.projects,
+    monitoringRepo,
+  );
   const questions = createAdminQuestionsController(deps.public);
   const themes = createAdminThemesController(deps.public);
   const diagnostics = createAdminDiagnosticsController({
@@ -112,6 +121,10 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.patch('/projects/:slug/docs', documentation.update);
   router.get('/projects/:slug/architecture', architecture.detail);
   router.patch('/projects/:slug/architecture', architecture.update);
+  router.get('/projects/:slug/monitoring', monitoring.projectMonitoring);
+  router.put('/projects/:slug/monitoring', monitoring.updateConfig);
+  router.patch('/projects/:slug/monitoring', monitoring.patchConfig);
+  router.post('/projects/:slug/monitoring/resources', monitoring.createResource);
 
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);
@@ -151,6 +164,27 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.post('/seo/audit/run', seo.runAudit);
   router.get('/seo/internal-links', seo.internalLinks);
   router.get('/seo/insights', seo.insights);
+
+  const checkLimiter = createRateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 30,
+    keyFn: (req) => req.admin?.sub ?? req.ip ?? 'unknown',
+  });
+  router.get('/monitoring/overview', monitoring.overview);
+  router.get('/monitoring/resources', monitoring.listResources);
+  router.patch('/monitoring/resources/:id', monitoring.updateResource);
+  router.delete('/monitoring/resources/:id', monitoring.deleteResource);
+  router.post(
+    '/monitoring/resources/:id/check',
+    checkLimiter,
+    monitoring.triggerCheck,
+  );
+  router.get('/monitoring/resources/:id/checks', monitoring.listChecks);
+  router.get('/monitoring/notifications', monitoring.listNotifications);
+  router.get('/monitoring/incidents', monitoring.listIncidents);
+  router.post('/monitoring/incidents', monitoring.createIncident);
+  router.patch('/monitoring/incidents/:id', monitoring.updateIncident);
+  router.post('/monitoring/incidents/:id/updates', monitoring.addIncidentUpdate);
 
   router.get('/community/overview', community.overview);
   router.get('/community/audit', community.audit);
