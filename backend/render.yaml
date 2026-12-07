@@ -18,6 +18,11 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      # tsc peaks ~300MB; Render free tier defaults V8 old-space to ~256MB.
+      # Also baked into the package.json build script so it applies even if
+      # this blueprint is not re-synced to the live service.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
       - key: MONGODB_URI
         sync: false
       - key: FRONTEND_URL
