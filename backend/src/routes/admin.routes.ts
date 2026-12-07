@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { createAdminAnalyticsController } from '../controllers/admin-analytics.controller.js';
+import { createAdminArchitectureController } from '../controllers/admin-architecture.controller.js';
 import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
 import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
 import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
@@ -63,6 +64,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   });
   const community = createAdminCommunityController(deps.public);
   const documentation = createAdminDocumentationController(deps.public);
+  const architecture = createAdminArchitectureController(deps.public);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -108,6 +110,8 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.patch('/projects/:slug/visibility', projects.setVisibility);
   router.get('/projects/:slug/docs', documentation.detail);
   router.patch('/projects/:slug/docs', documentation.update);
+  router.get('/projects/:slug/architecture', architecture.detail);
+  router.patch('/projects/:slug/architecture', architecture.update);
 
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);

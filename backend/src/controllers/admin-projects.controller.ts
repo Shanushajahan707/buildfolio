@@ -31,6 +31,7 @@ function toProjectWrite(body: z.infer<typeof projectWriteSchema>): ProjectWrite 
     themeSlug: body.themeSlug ?? null,
     story: body.story ?? null,
     documentation: null,
+    architecture: null,
     seo: body.seo ?? null,
     internalNotes: body.internalNotes ?? null,
   };

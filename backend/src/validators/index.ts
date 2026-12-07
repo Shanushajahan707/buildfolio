@@ -39,6 +39,11 @@ export {
   reportCreateSchema,
 } from './community.validator.js';
 export {
+  architectureDiagramParamsSchema,
+  architectureSchema,
+  diagramSlugSchema,
+} from './architecture.validator.js';
+export {
   docPageParamsSchema,
   docPageSlugSchema,
   docsSearchQuerySchema,
