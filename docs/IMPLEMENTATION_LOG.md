@@ -1010,3 +1010,27 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 #### Verification (local)
 
 - Live browser check on frontend :3000 + backend :4000 — pages render API data; scroll no longer clamps on content growth.
+
+### Phase 17 — Interactive project documentation & API playground (2026-12-06)
+
+#### What was built
+
+- **Domain model**: `entities/documentation.entity.ts` — optional `Project.documentation` with config (enabled/title/description/introduction/version/lastUpdated/estimatedReadingTime/visibility), ordered groups → pages (slug, status draft|published, visibility public|unlisted|private) → 12 typed content blocks (heading, paragraph, code, image, gallery, callout, list, table, quote, link, divider, endpoint-reference), plus optional `api` config: environments, global headers, security notes, and typed endpoint definitions (method, path params, query/header params, JSON examples, response examples, `executable` flag). No secrets stored; JSON examples bounded to 50KB.
+- **Backend** (Clean Architecture, existing conventions): `documentation.validator.ts` (zod discriminated-union block schema, slug uniqueness, endpoint-reference integrity, http(s)-only URLs), `public-documentation.usecase.ts` (index/page/search — published + non-private only), `documentation-admin.usecase.ts`, controllers, routes. Public: `GET /api/public/projects/:slug/docs`, `/docs/:pageSlug`, `/docs/search?q=`. Admin: `GET|PATCH /api/admin/projects/:slug/docs` behind `requireAdmin` + ownership. Mappers in `project.mapper.ts`; public DTOs never expose draft/private pages or admin config.
+- **Public frontend**: `/projects/[slug]/docs` + `/docs/[pageSlug]` — DocsShell (sidebar nav, debounced search via `/api-proxy`, TOC column, reading progress, prev/next, mobile drawer), DocBlocks renderers (syntax-labelled CodeBlock with copy + heading anchors, tables, callouts, safe-link scheme filtering — no arbitrary HTML), ApiExplorer (endpoint groups, path/query/header params, JSON body editor, environment picker, 15s timeout, 512KB response cap, cURL copy, CORS-aware error messaging, `credentials: "omit"`, execution only when `executable`).
+- **Admin frontend**: `/console/projects/[slug]/docs` — ProjectDocsEditor (enable toggle, meta fields, dirty tracking + beforeunload guard, group/page/block reorder, two-step delete confirmations), DocBlockEditor (all 12 block types), ApiDocsEditor (environments, headers, full endpoint form with JSON fields that only commit valid JSON). "Docs" link added to project edit header.
+- **Analytics**: 8 new event types (`docs_opened`, `docs_page_viewed`, `docs_search_used`, `docs_search_result_clicked`, `api_endpoint_viewed`, `api_playground_executed`, `api_playground_error`, `docs_code_copied`) added to entity + ingest allowlist; metadata limited to method/status/environment/duration — never request/response bodies, headers, or keys.
+- **SEO**: `docsIndexMetadata`/`docsPageMetadata`/`docsJsonLd` (canonical, OG, robots noindex for non-public, WebPage + BreadcrumbList JSON-LD); sitemap emits docs URLs only for public-visibility pages on published projects.
+
+#### Verification (local)
+
+- Backend `tsc` ✓, `eslint` ✓, `tsc -p tsconfig.build.json` ✓, `npm test` — 13 suites / **167 tests** ✓ (17 new docs cases).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 10 suites / **79 tests** ✓ (12 new: block rendering, unsafe-URL filtering, code copy, TOC extraction, explorer param validation/execution/disabled/error states, block factory), `next build` ✓ (docs + admin docs routes generated).
+- **Live check** (frontend :3000 + backend :4000, project `orbit-saas`, seeded then reverted): admin PATCH persisted groups/pages/blocks/api; public index excluded the private page; `/docs/quickstart` rendered blocks + explorer; `/docs/internal-notes` → not-found; search returned only public pages; sitemap contained docs index + 2 public pages only; project page showed the Documentation link; CORS `Access-Control-Allow-Origin: http://localhost:3000` confirmed for direct browser execution; docs disabled afterwards → public API 404.
+
+#### Known limitations
+
+- Unlisted docs pages are reachable by direct link and appear in nav but are `noindex` and excluded from the sitemap (by design).
+- Playground execution is browser-direct only — APIs without permissive CORS show an explanatory error rather than a proxy (per security requirements).
+- Docs pages share the app's PPR streaming, so missing docs render the not-found UI with a 200 status (same convention as project detail pages).
+- No syntax-highlighting library added — code blocks use labelled `<pre>` styling consistent with existing blocks.

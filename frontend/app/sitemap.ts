@@ -24,6 +24,20 @@ interface TechnologyFacet {
   count: number;
 }
 
+interface DocsNavPage {
+  slug: string;
+  visibility: string;
+}
+
+interface DocsNavGroup {
+  pages: DocsNavPage[];
+}
+
+interface DocsIndex {
+  visibility: string;
+  groups: DocsNavGroup[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
@@ -44,6 +58,26 @@ async function fetchTechnologyNames(): Promise<string[]> {
     return data.items.map((item) => item.name);
   } catch {
     return [];
+  }
+}
+
+const MAX_DOCS_PAGES = 500;
+
+async function fetchDocsIndex(slug: string): Promise<DocsIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/projects/${encodeURIComponent(slug)}/docs`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as DocsIndex;
+  } catch {
+    return null;
   }
 }
 
@@ -112,6 +146,39 @@ async function collectEntries(): Promise<SitemapEntry[]> {
         changeFrequency: "monthly",
         priority: 0.6,
       });
+    }
+    // Documentation URLs are only emitted for indexable (public) docs on
+    // published + public projects — the public docs API never exposes
+    // drafts, private pages, or disabled documentation.
+    let docsPagesAdded = 0;
+    const docsResults = await Promise.all(
+      projects.map((project) => fetchDocsIndex(project.slug)),
+    );
+    for (const [index, docs] of docsResults.entries()) {
+      if (!docs || docs.visibility !== "public" || docsPagesAdded >= MAX_DOCS_PAGES) {
+        continue;
+      }
+      const project = projects[index];
+      if (!project) continue;
+      const pages = docs.groups.flatMap((group) => group.pages);
+      const publicPages = pages.filter((page) => page.visibility === "public");
+      if (publicPages.length === 0) continue;
+      push({
+        url: `${SITE_URL}/projects/${project.slug}/docs`,
+        lastModified: project.updatedAt ?? project.publishedAt ?? undefined,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      });
+      for (const page of publicPages) {
+        if (docsPagesAdded >= MAX_DOCS_PAGES) break;
+        push({
+          url: `${SITE_URL}/projects/${project.slug}/docs/${page.slug}`,
+          lastModified: project.updatedAt ?? project.publishedAt ?? undefined,
+          changeFrequency: "monthly",
+          priority: 0.5,
+        });
+        docsPagesAdded += 1;
+      }
     }
     for (const name of technologies) {
       push({

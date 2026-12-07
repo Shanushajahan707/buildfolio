@@ -17,7 +17,6 @@ import type {
   FeedbackStatus,
 } from './community.entity.js';
 import type {
-  ApiDocumentation,
   ApiMethod,
   ApiParameterType,
   DocBlock,
@@ -231,6 +230,7 @@ export interface PublicDocsNavPageDto {
   slug: string;
   title: string;
   description: string | null;
+  visibility: DocVisibility;
 }
 
 export interface PublicDocsNavGroupDto {

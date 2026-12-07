@@ -466,3 +466,30 @@ Acceptance criteria:
 - One appreciation and one vote per identity per target enforced by unique indexes.
 - All moderation actions admin-only (`requireAdmin`); audit trail recorded.
 - Existing discovery, storytelling, analytics, and SEO functionality keep working.
+
+## Phase 17 — Interactive project documentation & API playground
+
+Goal: let project owners publish structured technical documentation per project and let visitors explore supported API endpoints through a safe, browser-direct interactive playground — integrated with project detail pages, analytics, SEO, and the admin console.
+
+Reference: branch `feature/phase-17-project-documentation`.
+
+Tasks:
+
+- [x] 17.1 Architecture inspection & docs schema: `documentation.entity.ts` — config, ordered groups/pages (draft|published × public|unlisted|private), 12 typed content blocks, API config (environments, headers, typed endpoints with JSON examples + `executable` flag); optional `Project.documentation`.
+- [x] 17.2 Backend docs APIs & validation: zod schemas (block discriminated union, slug/id uniqueness, endpoint-reference integrity, http(s)-only URLs, 50KB JSON bound), public index/page/search usecases (published + non-private only), admin GET/PATCH behind `requireAdmin` + ownership, mappers + public DTOs.
+- [x] 17.3 Public docs renderer & navigation: `/projects/[slug]/docs` + `/docs/[pageSlug]`, DocsShell (nav, search, TOC, progress, prev/next, mobile drawer), DocBlocks renderers, safe URL handling, no arbitrary HTML.
+- [x] 17.4 Admin docs editor: `/console/projects/[slug]/docs` — enable toggle, meta, group/page/block CRUD + reorder, visibility/status per page, dirty tracking, two-step deletes, JSON fields validated before commit.
+- [x] 17.5 API playground data model: environments, global headers, parameters (path/query/header), request/response JSON examples, per-endpoint `executable`.
+- [x] 17.6 Interactive API explorer: browser-direct fetch (`credentials: "omit"`), env picker, param editing, JSON body, 15s timeout, 512KB cap, cURL copy, CORS-aware errors, execution gated on `executable`.
+- [x] 17.7 Documentation search: public search API + DocsShell search UI covering titles/descriptions/headings/paragraphs/code, visibility-respecting.
+- [x] 17.8 Analytics & SEO: 8 privacy-safe event types through existing ingest allowlist; docs metadata/canonical/OG/robots/JSON-LD; sitemap includes only public docs pages.
+- [x] 17.9 Accessibility, security & tests: semantic headings/anchors, keyboard-accessible controls, admin authz on all mutations, no secrets in DTOs/analytics; backend 17 + frontend 12 new tests.
+- [x] 17.10 Live verification & git review: seeded docs on `orbit-saas` verified end-to-end (public/private/search/sitemap/explorer config/CORS), then reverted; full suites + builds green.
+
+Acceptance criteria:
+
+- Visitors can browse, search, and read project documentation; private/draft/disabled content never leaks publicly.
+- Only explicitly `executable` endpoints run, directly from the visitor's browser — no server-side proxy, no credential forwarding, no secrets stored.
+- Admins manage docs + API config with validation, ordering, and unsaved-change protection.
+- Analytics carry no request/response content; only public docs pages are indexable/in-sitemap.
+- Phases 1–16 functionality preserved; all checks green.

@@ -146,6 +146,7 @@ export async function getPublicDocsIndex(
         slug: page.slug,
         title: page.title,
         description: page.description ?? null,
+        visibility: page.visibility,
       })),
     })),
     api: toPublicApi(docs.api),
