@@ -300,6 +300,7 @@ export interface PublicProject extends PublicProjectSummary {
   links: ProjectLink[];
   sections: ProjectSection[];
   story?: ProjectStory | null;
+  documentation?: { title: string | null } | null;
   seo?: PublicProjectSeo | null;
   answers: PublicProjectAnswer[];
   theme: PublicTheme | null;

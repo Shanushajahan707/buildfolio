@@ -39,7 +39,7 @@ const linkSchema = z.object({
   kind: z.enum(PROJECT_LINK_KINDS),
 });
 
-const galleryItemSchema = z.object({
+export const galleryItemSchema = z.object({
   url: z.string().url().max(2000),
   alt: z.string().max(300),
   caption: z.string().max(500).optional(),

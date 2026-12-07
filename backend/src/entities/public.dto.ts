@@ -16,6 +16,14 @@ import type {
   FeedbackCategory,
   FeedbackStatus,
 } from './community.entity.js';
+import type {
+  ApiMethod,
+  ApiParameterType,
+  DocBlock,
+  DocPageStatus,
+  DocVisibility,
+  JsonValue,
+} from './documentation.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -39,11 +47,16 @@ export interface PublicProjectAnswerDto {
   value: string;
 }
 
+export interface PublicProjectDocsSummaryDto {
+  title: string | null;
+}
+
 export interface PublicProjectDetailDto extends PublicProjectSummaryDto {
   fullDescription: string;
   links: ProjectLink[];
   sections: ProjectSection[];
   story: ProjectStory | null;
+  documentation: PublicProjectDocsSummaryDto | null;
   seo: ResolvedProjectSeo;
   answers: PublicProjectAnswerDto[];
   theme: PublicThemeDto | null;
@@ -211,4 +224,118 @@ export interface PublicDiscussionDetailDto extends PublicDiscussionDto {
 export interface PublicAppreciationDto {
   count: number;
   appreciated: boolean;
+}
+
+export interface PublicDocsNavPageDto {
+  slug: string;
+  title: string;
+  description: string | null;
+  visibility: DocVisibility;
+}
+
+export interface PublicDocsNavGroupDto {
+  id: string;
+  title: string;
+  description: string | null;
+  pages: PublicDocsNavPageDto[];
+}
+
+export interface PublicApiParameterDto {
+  id: string;
+  name: string;
+  location: 'path' | 'query' | 'header';
+  description: string | null;
+  required: boolean;
+  type: ApiParameterType | null;
+  example: string | null;
+}
+
+export interface PublicApiResponseDto {
+  status: number;
+  description: string | null;
+  body: JsonValue | null;
+}
+
+export interface PublicApiEndpointDto {
+  id: string;
+  group: string;
+  name: string;
+  description: string | null;
+  method: ApiMethod;
+  path: string;
+  authenticationRequired: boolean;
+  deprecated: boolean;
+  tags: string[];
+  parameters: PublicApiParameterDto[];
+  requestBodyDescription: string | null;
+  exampleRequest: JsonValue | null;
+  exampleResponse: JsonValue | null;
+  responses: PublicApiResponseDto[];
+  executable: boolean;
+}
+
+export interface PublicApiEnvironmentDto {
+  id: string;
+  name: string;
+  baseUrl: string;
+  description: string | null;
+  isDefault: boolean;
+}
+
+export interface PublicApiDocsDto {
+  enabled: boolean;
+  title: string | null;
+  description: string | null;
+  baseUrl: string | null;
+  authentication: string | null;
+  securityNotes: string | null;
+  globalHeaders: { name: string; value: string }[];
+  environments: PublicApiEnvironmentDto[];
+  endpoints: PublicApiEndpointDto[];
+}
+
+export interface PublicDocsIndexDto {
+  projectSlug: string;
+  projectTitle: string;
+  title: string;
+  description: string | null;
+  introduction: string | null;
+  version: string | null;
+  lastUpdated: string | null;
+  estimatedReadingTime: number | null;
+  visibility: DocVisibility;
+  groups: PublicDocsNavGroupDto[];
+  api: PublicApiDocsDto | null;
+}
+
+export interface PublicDocsPageDto {
+  projectSlug: string;
+  projectTitle: string;
+  groupId: string;
+  groupTitle: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  status: DocPageStatus;
+  visibility: DocVisibility;
+  content: DocBlock[];
+  previous: { slug: string; title: string } | null;
+  next: { slug: string; title: string } | null;
+  docs: {
+    title: string;
+    version: string | null;
+    visibility: DocVisibility;
+  };
+  api: PublicApiDocsDto | null;
+}
+
+export interface PublicDocsSearchResultDto {
+  pageSlug: string;
+  pageTitle: string;
+  groupTitle: string;
+  excerpt: string;
+}
+
+export interface PublicDocsSearchDto {
+  items: PublicDocsSearchResultDto[];
 }

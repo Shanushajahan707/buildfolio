@@ -30,6 +30,14 @@ export const ANALYTICS_EVENT_TYPES = [
   'project_appreciated',
   'suggestion_voted',
   'content_reported',
+  'docs_opened',
+  'docs_page_viewed',
+  'docs_search_used',
+  'docs_search_result_clicked',
+  'api_endpoint_viewed',
+  'api_playground_executed',
+  'api_playground_error',
+  'docs_code_copied',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
@@ -67,6 +75,10 @@ export const ANALYTICS_METADATA_KEYS = [
   'section',
   'context',
   'linkKind',
+  'docsPage',
+  'method',
+  'httpStatus',
+  'environment',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 

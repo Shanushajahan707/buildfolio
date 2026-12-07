@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import type { PublicProject, PublicProjectSummary } from "@/types/project";
+import type {
+  PublicDocsIndex,
+  PublicDocsPage,
+} from "@/types/documentation";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 
 export const SITE_URL =
@@ -205,6 +209,114 @@ export function pageMetadata(input: {
       description: input.description,
     },
   };
+}
+
+/** Metadata for a project documentation index page. */
+export function docsIndexMetadata(index: PublicDocsIndex): Metadata {
+  const title = `${index.title} — ${index.projectTitle}`;
+  const description =
+    index.description ??
+    `Documentation for ${index.projectTitle} in the Project Universe archive.`;
+  const canonical = `${SITE_URL}/projects/${index.projectSlug}/docs`;
+  const indexable = index.visibility === "public";
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** Metadata for a single documentation page. */
+export function docsPageMetadata(page: PublicDocsPage): Metadata {
+  const title = `${page.title} — ${page.docs.title}`;
+  const description =
+    page.description ??
+    `${page.title} in the ${page.docs.title} documentation for ${page.projectTitle}.`;
+  const canonical = `${SITE_URL}/projects/${page.projectSlug}/docs/${page.slug}`;
+  const indexable = page.visibility === "public" && page.docs.visibility === "public";
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** JSON-LD for documentation pages: WebPage + BreadcrumbList. */
+export function docsJsonLd(
+  page: Pick<
+    PublicDocsPage,
+    "projectSlug" | "projectTitle" | "slug" | "title" | "description" | "groupTitle"
+  > & { docsTitle: string },
+): Record<string, unknown>[] {
+  const canonical = `${SITE_URL}/projects/${page.projectSlug}/docs/${page.slug}`;
+  const docsCanonical = `${SITE_URL}/projects/${page.projectSlug}/docs`;
+  const projectCanonical = `${SITE_URL}/projects/${page.projectSlug}`;
+  const description =
+    page.description ?? `${page.title} — ${page.docsTitle} for ${page.projectTitle}`;
+
+  return [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: page.title,
+      description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": projectCanonical },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Projects",
+          item: `${SITE_URL}/projects`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: page.projectTitle,
+          item: projectCanonical,
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: page.docsTitle,
+          item: docsCanonical,
+        },
+        {
+          "@type": "ListItem",
+          position: 5,
+          name: page.title,
+          item: canonical,
+        },
+      ],
+    },
+  ];
 }
 
 export type { PublicProjectSummary };

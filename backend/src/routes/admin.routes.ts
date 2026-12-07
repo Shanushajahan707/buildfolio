@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createAdminAnalyticsController } from '../controllers/admin-analytics.controller.js';
 import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
 import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
+import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
@@ -61,6 +62,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     analytics: analyticsRepo,
   });
   const community = createAdminCommunityController(deps.public);
+  const documentation = createAdminDocumentationController(deps.public);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -104,6 +106,8 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.post('/projects/:slug/unpublish', projects.unpublish);
   router.post('/projects/:slug/archive', projects.archive);
   router.patch('/projects/:slug/visibility', projects.setVisibility);
+  router.get('/projects/:slug/docs', documentation.detail);
+  router.patch('/projects/:slug/docs', documentation.update);
 
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);

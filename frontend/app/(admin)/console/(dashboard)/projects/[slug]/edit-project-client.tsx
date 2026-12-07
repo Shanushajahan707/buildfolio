@@ -181,6 +181,12 @@ export default function EditProjectPage() {
           >
             Preview
           </Link>
+          <Link
+            href={`/console/projects/${project.slug}/docs`}
+            className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            Docs
+          </Link>
           <button
             type="button"
             onClick={() => router.push(`/console/projects/new?from=${project.slug}`)}

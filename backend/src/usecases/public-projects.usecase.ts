@@ -83,6 +83,10 @@ export async function getPublicProjectBySlug(
     links: project.links,
     sections: project.sections,
     story: project.story,
+    documentation:
+      project.documentation?.enabled && project.documentation.visibility !== 'private'
+        ? { title: project.documentation.title ?? null }
+        : null,
     seo: resolveProjectSeo(project),
     answers: answers.map((answer) =>
       toPublicProjectAnswer(answer, labelByKey.get(answer.templateKey) ?? answer.templateKey),

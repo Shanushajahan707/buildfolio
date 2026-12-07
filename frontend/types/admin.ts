@@ -11,6 +11,7 @@ import type {
   ProjectTechnology,
   TechnologyCategory,
 } from "@/types/project";
+import type { ProjectDocumentation } from "@/types/documentation";
 
 export const ADMIN_PROJECT_CATEGORIES: readonly ProjectCategory[] = [
   "personal",
@@ -136,6 +137,7 @@ export interface AdminProject {
   links: ProjectLink[];
   sections: AdminProjectSection[];
   story: ProjectStory | null;
+  documentation?: ProjectDocumentation | null;
   seo?: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: string;
@@ -167,6 +169,7 @@ export interface AdminProjectWrite {
   links: ProjectLink[];
   sections: AdminProjectSection[];
   story?: ProjectStory | null;
+  documentation?: ProjectDocumentation | null;
   seo?: ProjectSeo | null;
   internalNotes: string | null;
 }

@@ -1,5 +1,6 @@
 import type { ProjectSeo } from './seo.entity.js';
 import type { ProjectStory } from './story.entity.js';
+import type { ProjectDocumentation } from './documentation.entity.js';
 
 export const PROJECT_CATEGORIES = [
   'personal',
@@ -111,6 +112,7 @@ export interface Project {
   links: ProjectLink[];
   sections: ProjectSection[];
   story: ProjectStory | null;
+  documentation: ProjectDocumentation | null;
   seo: ProjectSeo | null;
   internalNotes: string | null;
   createdAt: Date;

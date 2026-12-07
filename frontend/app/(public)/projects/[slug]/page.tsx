@@ -159,6 +159,30 @@ async function ProjectDetail({
 
       <ProjectCommunity slug={project.slug} />
 
+      {project.documentation ? (
+        <section className="mt-16">
+          <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-primary">
+            Documentation
+          </h2>
+          <Link
+            href={`/projects/${project.slug}/docs`}
+            className="group mt-4 inline-flex items-center gap-3 rounded-2xl border border-border bg-surface/70 px-6 py-4 transition-colors hover:border-accent"
+          >
+            <span>
+              <span className="block text-base font-medium text-foreground transition-colors group-hover:text-accent">
+                {project.documentation.title ?? "Project documentation"}
+              </span>
+              <span className="mt-1 block text-sm text-muted">
+                Guides, references, and an interactive API explorer.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-muted transition-colors group-hover:text-accent">
+              →
+            </span>
+          </Link>
+        </section>
+      ) : null}
+
       <RelatedProjects items={relatedProjects} sourceSlug={project.slug} />
 
       <div className="mt-10">
