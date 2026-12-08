@@ -45,6 +45,14 @@ export const ANALYTICS_EVENT_TYPES = [
   "monitoring_status_viewed",
   "monitoring_resource_viewed",
   "monitoring_incident_viewed",
+  "tour_list_viewed",
+  "tour_started",
+  "tour_step_viewed",
+  "tour_step_completed",
+  "tour_completed",
+  "tour_abandoned",
+  "tour_resource_opened",
+  "tour_restarted",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

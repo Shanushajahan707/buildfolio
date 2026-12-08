@@ -10,6 +10,7 @@ import { createAdminProjectsController } from '../controllers/admin-projects.con
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
 import { createAdminSeoController } from '../controllers/admin-seo.controller.js';
 import { createAdminThemesController } from '../controllers/admin-themes.controller.js';
+import { createAdminToursController } from '../controllers/admin-tours.controller.js';
 import { createAdminUploadsController } from '../controllers/admin-uploads.controller.js';
 import { createRequireAdmin } from '../middlewares/auth.middleware.js';
 import { requireAllowedOrigin } from '../middlewares/origin-check.middleware.js';
@@ -21,10 +22,12 @@ import {
 } from '../providers/cloudinary.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { TourRepository } from '../repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import {
   createLazyAnalyticsRepository,
   createLazyMonitoringRepository,
+  createLazyTourRepository,
   getAnalyticsRetentionDays,
 } from '../providers/index.js';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
@@ -36,6 +39,7 @@ export interface AdminRouteDeps {
   media?: MediaProvider;
   analytics?: AnalyticsRepository;
   monitoring?: MonitoringRepository;
+  tours?: TourRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -47,7 +51,8 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   };
   const auth = createAdminAuthController(authDeps);
   const monitoringRepo = deps.monitoring ?? createLazyMonitoringRepository();
-  const projects = createAdminProjectsController(deps.public, monitoringRepo);
+  const toursRepo = deps.tours ?? createLazyTourRepository();
+  const projects = createAdminProjectsController(deps.public, monitoringRepo, toursRepo);
   const monitoring = createAdminMonitoringController(
     deps.public.projects,
     monitoringRepo,
@@ -74,6 +79,7 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   const community = createAdminCommunityController(deps.public);
   const documentation = createAdminDocumentationController(deps.public);
   const architecture = createAdminArchitectureController(deps.public);
+  const tours = createAdminToursController(deps.public.projects, toursRepo);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -125,6 +131,15 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.put('/projects/:slug/monitoring', monitoring.updateConfig);
   router.patch('/projects/:slug/monitoring', monitoring.patchConfig);
   router.post('/projects/:slug/monitoring/resources', monitoring.createResource);
+  router.get('/projects/:slug/tours', tours.list);
+  router.post('/projects/:slug/tours', tours.create);
+  router.patch('/projects/:slug/tours/order', tours.reorder);
+  router.get('/projects/:slug/tours/:tourId', tours.detail);
+  router.patch('/projects/:slug/tours/:tourId', tours.update);
+  router.delete('/projects/:slug/tours/:tourId', tours.remove);
+  router.post('/projects/:slug/tours/:tourId/publish', tours.publish);
+  router.post('/projects/:slug/tours/:tourId/unpublish', tours.unpublish);
+  router.post('/projects/:slug/tours/:tourId/archive', tours.archive);
 
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);

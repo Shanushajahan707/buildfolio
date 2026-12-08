@@ -6,12 +6,14 @@ import { createAdminRouter } from './routes/admin.routes.js';
 import { createPublicRouter } from './routes/public.routes.js';
 import type { AnalyticsRepository } from './repositories/analytics.repository.js';
 import type { MonitoringRepository } from './repositories/monitoring.repository.js';
+import type { TourRepository } from './repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from './repositories/index.js';
 import {
   createLazyAdminRepositories,
   createLazyAnalyticsRepository,
   createLazyMonitoringRepository,
   createLazyPublicRepositories,
+  createLazyTourRepository,
 } from './providers/index.js';
 import { getAllowedOrigins } from './config/allowed-origins.js';
 import { notFoundHandler } from './middlewares/not-found.middleware.js';
@@ -23,11 +25,13 @@ export function createApp(
   adminRepositories?: AdminRepositories,
   analytics?: AnalyticsRepository,
   monitoring?: MonitoringRepository,
+  tours?: TourRepository,
 ): Express {
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
   const analyticsRepo = analytics ?? createLazyAnalyticsRepository();
   const monitoringRepo = monitoring ?? createLazyMonitoringRepository();
+  const toursRepo = tours ?? createLazyTourRepository();
   const app = express();
 
   app.disable('x-powered-by');
@@ -45,7 +49,10 @@ export function createApp(
     }),
   );
   app.use('/api/health', healthRouter);
-  app.use('/api/public', createPublicRouter(publicRepos, analyticsRepo, monitoringRepo));
+  app.use(
+    '/api/public',
+    createPublicRouter(publicRepos, analyticsRepo, monitoringRepo, toursRepo),
+  );
   app.use(
     '/api/admin',
     createAdminRouter({
@@ -53,6 +60,7 @@ export function createApp(
       admin: adminRepos,
       analytics: analyticsRepo,
       monitoring: monitoringRepo,
+      tours: toursRepo,
     }),
   );
   app.use(notFoundHandler);

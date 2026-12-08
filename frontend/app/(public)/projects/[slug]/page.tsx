@@ -14,6 +14,12 @@ import { AddToCompareButton } from "@/components/public/compare/AddToCompareButt
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { projectJsonLd, projectMetadata } from "@/lib/seo";
+import { getProjectTours } from "@/lib/tours-api";
+import {
+  FeaturedTourCard,
+  ToursSection,
+} from "@/components/tours/TourCards";
+import type { PublicTourSummary } from "@/types/tour";
 
 export async function generateMetadata({
   params,
@@ -43,6 +49,9 @@ async function ProjectDetail({
   }
 
   const relatedProjects = (await getRelatedProjects(project.slug)) ?? [];
+  const toursResponse = await getProjectTours(project.slug);
+  const tours: PublicTourSummary[] = toursResponse?.tours ?? [];
+  const featuredTour = tours.find((tour) => tour.featured) ?? null;
   const jsonLd = projectJsonLd(project);
 
   return (
@@ -137,6 +146,10 @@ async function ProjectDetail({
         </aside>
       </section>
 
+      {featuredTour ? (
+        <FeaturedTourCard projectSlug={project.slug} tour={featuredTour} />
+      ) : null}
+
       <AnalyticsSectionView
         eventType="project_details_opened"
         projectSlug={project.slug}
@@ -205,6 +218,20 @@ async function ProjectDetail({
             </span>
           </Link>
         </section>
+      ) : null}
+
+      {tours.length > 0 ? (
+        <AnalyticsSectionView
+          eventType="tour_list_viewed"
+          projectSlug={project.slug}
+          metadata={{ section: "tours", count: tours.length }}
+        >
+          <ToursSection
+            projectSlug={project.slug}
+            tours={tours}
+            featuredTour={featuredTour ?? undefined}
+          />
+        </AnalyticsSectionView>
       ) : null}
 
       <RelatedProjects items={relatedProjects} sourceSlug={project.slug} />

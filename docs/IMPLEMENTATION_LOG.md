@@ -1117,3 +1117,31 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - DNS-rebinding protection validates at connect time via custom `lookup`; a hostname that re-resolves to a public IP after validation is still constrained by the same lookup on every connection attempt.
 - HTTP monitoring requires explicit `MONITORING_ALLOW_HTTP=true` (intended for dev/test only); production defaults to HTTPS-only.
 - Daily aggregates power the 30-day chart; sub-day granularity is available via admin check history, not the public chart.
+
+### Phase 20 — Guided project tours & interactive walkthrough engine (2026-12-09)
+
+#### What was built
+
+- **Domain model** (`entities/tour.entity.ts`): `ProjectTour` with slug/title/subtitle/description/cover/duration/difficulty/audience/visibility/status/featured/order/publishedAt plus ordered `TourStep`s. Steps carry structured `TourStepContent` blocks (text, image, video, code, callout, checklist, link — no raw HTML) and a strongly-typed `TourTarget` discriminated union covering all 12 resource types (project-overview, story-section/block, documentation-page/block, architecture-diagram/node/flow, api-endpoint, monitoring-status, external-link, custom-content).
+- **Backend**: dedicated `project_tours` Mongo collection (mapper + provider + indexes + lazy DI), zod validators (tour write/patch, step schema, target union, reorder), admin usecase (CRUD, publish/unpublish/archive, reorder, duplicate-safe validation) and public usecase (list = published+public only; detail = published non-private so `unlisted` works via direct link; per-step `available`/`unavailableReason`/`preview` resolution against live project data — monitoring previews expose only public resource status). Project deletion cleans up tours. Admin routes under `/api/admin/projects/:slug/tours` incl. `/order`, `/publish`, `/unpublish`, `/archive`; public routes `/api/public/projects/:slug/tours[/:tourSlug]`.
+- **Integrity**: strict validation on write (unique slugs/step ids/orders, target shapes, URL schemes, size/count/duration limits); drafts tolerate incomplete references while publish re-validates every target against the actual project (story sections/blocks, doc pages/blocks, architecture diagrams/nodes/flows, API endpoints, monitoring public config, external URLs).
+- **Public discovery**: Guided Tours section on `/projects/[slug]` — featured tour card near the top plus a card grid (cover, difficulty, audience, duration, step count); section renders only when public tours exist. Cards link to `/projects/[slug]/tours/[tourSlug]`.
+- **Tour player**: dedicated route with desktop 3-pane layout (step nav / step content / context preview) and mobile collapsible nav. Supports start/next/prev/jump/mark-complete/skip-optional/restart/exit/reset, progress bar + estimated remaining time, completed/skipped step states, keyboard arrows, `aria-live` step region, `role="progressbar"`, unavailable-step graceful notice.
+- **Contextual previews** (`components/tours/StepPreview.tsx`): lightweight cards per target type — docs page excerpt, architecture node tech/connections, API method+path (never executed), monitoring public status only, external links open in new tab with `noopener noreferrer`. No heavy viewers mounted until the visitor opens the linked page.
+- **Progress** (`lib/tours/progress.ts`): namespaced localStorage `pu-tour-progress:{project}:{tour}`, schema-versioned, safe recovery from corrupt JSON, removed step ids discarded, reordered steps keep completion by id, reset clears only that tour. No accounts, no PII.
+- **Admin editor** (`/console/projects/[slug]/tours`): tour list with status/visibility badges, up/down reorder (PATCH `/order`), duplicate, delete with confirm; editor with metadata form, dirty tracking + `beforeunload` guard, collapsible step cards with up/down/delete, structured content-block editor (all 7 types), and target pickers populated from the project's real docs pages/blocks, architecture diagrams/nodes/flows, API endpoints, story sections/blocks — never free-text IDs. Publish validates server-side and surfaces per-step reference issues; unpublish/archive/preview actions included.
+- **Analytics**: 8 privacy-safe events (`tour_list_viewed`, `tour_started`, `tour_step_viewed`, `tour_step_completed`, `tour_completed`, `tour_abandoned`, `tour_resource_opened`, `tour_restarted`) added to both frontend and backend whitelists; deduped step views, abandon fires once per mount on exit/pagehide only when incomplete, metadata limited to slugs/indexes/types/percentages.
+- **SEO**: `tourMetadata` (canonical, OG, index only when public+non-empty) + `tourJsonLd` (WebPage + BreadcrumbList); sitemap emits only public published tours with ≥1 step; unlisted tours render with `noindex` + "shared by direct link" badge.
+
+#### Verification
+
+- Backend `tsc`/`eslint`/`jest` (22 tour tests) /`build` ✓ (pre-existing `seo.test.ts` Atlas timeout unrelated).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓ on all new/changed files, `jest` — 13 suites / **114 tests** ✓ (13 new: progress storage round-trip/corrupt-JSON/removed-step isolation/reset, cards, player nav/jump/complete/skip/resume/unavailable/reset), `next build` ✓ (tour player + admin editor routes registered).
+- Live smoke against running backend: `GET /api/public/projects/orbit-saas/tours` → `{"tours":[]}`; unknown tour → 404 `TOUR_NOT_FOUND`; unknown project → 404.
+
+#### Known limitations
+
+- Cover image uses URL+alt inputs (no upload widget) — consistent with other admin forms that accept gallery URLs.
+- Step content blocks are form-edited rather than drag-and-drop; step reorder uses up/down buttons per spec fallback.
+- `tour_resource_opened` is emitted for preview link clicks; API endpoints are never executed during tours.
+- Admin live verification (create→publish→public render) covered by API tests; manual smoke recommended post-deploy.
