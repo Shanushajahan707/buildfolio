@@ -8,6 +8,7 @@ import type {
   PublicArchitectureDiagramPage,
   PublicArchitectureIndex,
 } from "@/types/architecture";
+import type { PublicTourDetail } from "@/types/tour";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 
 export const SITE_URL =
@@ -460,6 +461,86 @@ export function architectureJsonLd(
     {
       "@type": "BreadcrumbList",
       itemListElement: crumbs,
+    },
+  ];
+}
+
+/** Metadata for a guided project tour page. */
+export function tourMetadata(tour: PublicTourDetail): Metadata {
+  const title = `${tour.title} — Guided tour`;
+  const description =
+    tour.description ??
+    tour.subtitle ??
+    `A guided ${tour.difficulty} tour of ${tour.projectTitle} with ${tour.stepCount} steps.`;
+  const canonical = `${SITE_URL}/projects/${tour.projectSlug}/tours/${tour.slug}`;
+  const indexable =
+    tour.visibility === "public" && tour.stepCount > 0;
+  const image = tour.coverImage?.url ?? null;
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+      images: image ? [{ url: image, alt: tour.title }] : [DEFAULT_OG_IMAGE],
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** JSON-LD for a tour page: WebPage + BreadcrumbList. */
+export function tourJsonLd(tour: PublicTourDetail): Record<string, unknown>[] {
+  const projectCanonical = `${SITE_URL}/projects/${tour.projectSlug}`;
+  const canonical = `${projectCanonical}/tours/${tour.slug}`;
+  const description =
+    tour.description ??
+    `Guided tour of ${tour.projectTitle} with ${tour.stepCount} steps.`;
+  return [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: tour.title,
+      description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": projectCanonical },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Projects",
+          item: `${SITE_URL}/projects`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: tour.projectTitle,
+          item: projectCanonical,
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: "Guided tour",
+          item: canonical,
+        },
+        {
+          "@type": "ListItem",
+          position: 5,
+          name: tour.title,
+          item: canonical,
+        },
+      ],
     },
   ];
 }

@@ -48,6 +48,10 @@ interface ProjectStatusIndex {
   resources: unknown[];
 }
 
+interface ToursIndex {
+  tours: { slug: string; stepCount: number }[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
@@ -122,6 +126,24 @@ async function fetchProjectStatus(slug: string): Promise<ProjectStatusIndex | nu
       return null;
     }
     return (await response.json()) as ProjectStatusIndex;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchProjectTours(slug: string): Promise<ToursIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/projects/${encodeURIComponent(slug)}/tours`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as ToursIndex;
   } catch {
     return null;
   }
@@ -273,6 +295,28 @@ async function collectEntries(): Promise<SitemapEntry[]> {
         changeFrequency: "hourly",
         priority: 0.4,
       });
+    }
+    // Guided tour URLs are only emitted for published + public tours with at
+    // least one step — the public tours API never exposes drafts, private,
+    // archived, or unlisted tours.
+    const tourResults = await Promise.all(
+      projects.map((project) => fetchProjectTours(project.slug)),
+    );
+    for (const [index, tours] of tourResults.entries()) {
+      if (!tours || tours.tours.length === 0) continue;
+      const project = projects[index];
+      if (!project) continue;
+      const lastModified =
+        project.updatedAt ?? project.publishedAt ?? undefined;
+      for (const tour of tours.tours) {
+        if (tour.stepCount === 0) continue;
+        push({
+          url: `${SITE_URL}/projects/${project.slug}/tours/${tour.slug}`,
+          lastModified,
+          changeFrequency: "monthly",
+          priority: 0.5,
+        });
+      }
     }
     for (const name of technologies) {
       push({

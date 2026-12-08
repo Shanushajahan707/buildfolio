@@ -199,6 +199,12 @@ export default function EditProjectPage() {
           >
             Monitoring
           </Link>
+          <Link
+            href={`/console/projects/${project.slug}/tours`}
+            className="rounded-full border border-border px-4 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            Tours
+          </Link>
           <button
             type="button"
             onClick={() => router.push(`/console/projects/new?from=${project.slug}`)}
