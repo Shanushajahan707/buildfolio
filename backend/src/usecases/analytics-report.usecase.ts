@@ -49,7 +49,7 @@ function dateOnlyUTC(date: Date): Date {
 }
 
 export async function resolveAnalyticsRange(
-  deps: AnalyticsReportDeps,
+  deps: Pick<AnalyticsReportDeps, 'analytics'>,
   input: AnalyticsRangeQueryInput,
 ): Promise<ResolvedAnalyticsRange> {
   const now = new Date();

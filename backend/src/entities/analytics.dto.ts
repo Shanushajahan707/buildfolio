@@ -3,6 +3,7 @@ import type {
   AnalyticsDeviceCategory,
   AnalyticsEventType,
 } from './analytics.entity.js';
+import type { TourStatus } from './tour.entity.js';
 
 export interface AnalyticsRangeDto {
   from: string;
@@ -165,4 +166,172 @@ export interface AnalyticsMaintenanceDto {
   documentsUpserted: number;
   rawEventsPurged: number;
   retentionDays: number;
+}
+
+export interface TourPerformanceItemDto {
+  projectSlug: string;
+  tourSlug: string;
+  tourTitle: string | null;
+  projectTitle: string | null;
+  tourStatus: TourStatus | null;
+  views: number;
+  starts: number;
+  engagedSessions: number;
+  completions: number;
+  abandons: number;
+  restarts: number;
+  completionRate: number | null;
+  avgCompletionPercentage: number | null;
+  avgDurationSeconds: number | null;
+  resourceOpens: number;
+  trendPercent: number | null;
+}
+
+export interface TourAnalyticsTotalsDto {
+  tourViews: number;
+  starts: number;
+  engagedSessions: number;
+  completions: number;
+  abandons: number;
+  completionRate: number | null;
+  avgCompletionPercentage: number | null;
+  avgDurationSeconds: number | null;
+  resourceInteractions: number;
+}
+
+export interface TourAnalyticsOverviewDto {
+  range: AnalyticsRangeDto;
+  totals: TourAnalyticsTotalsDto;
+  previous: {
+    tourViews: number;
+    starts: number;
+    completions: number;
+  };
+  funnel: TourFunnelStageDto[];
+  topTours: TourPerformanceItemDto[];
+}
+
+export interface TourAnalyticsTimelineDto {
+  range: AnalyticsRangeDto;
+  daily: Array<{
+    date: string;
+    tourPageViews: number;
+    starts: number;
+    completions: number;
+    abandons: number;
+    stepViews: number;
+    resourceOpens: number;
+  }>;
+}
+
+export interface TourPerformanceDto {
+  range: AnalyticsRangeDto;
+  items: TourPerformanceItemDto[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface TourStepAnalyticsDto {
+  stepId: string;
+  title: string | null;
+  position: number | null;
+  existsInTour: boolean;
+  optional: boolean | null;
+  viewedSessions: number;
+  completedSessions: number;
+  skippedSessions: number;
+  dropOffSessions: number;
+  totalEvents: number;
+  avgDwellSeconds: number | null;
+  reachRate: number | null;
+  completionRate: number | null;
+  dropOffRate: number | null;
+}
+
+export interface TourFunnelStageDto {
+  key: 'discovered' | 'started' | 'first_step' | 'progress_25' | 'progress_50' | 'progress_75' | 'completed';
+  label: string;
+  sessions: number;
+  conversionFromPrevious: number | null;
+  dropOffFromPrevious: number | null;
+}
+
+export interface TourAnalyticsSummaryDto {
+  projectSlug: string;
+  tourSlug: string;
+  tourTitle: string | null;
+  projectTitle: string | null;
+  tourStatus: TourStatus | null;
+  stepCount: number;
+  views: number;
+  starts: number;
+  engagedSessions: number;
+  completions: number;
+  abandons: number;
+  restarts: number;
+  completionRate: number | null;
+  avgCompletionPercentage: number | null;
+  avgDurationSeconds: number | null;
+  resourceOpens: number;
+}
+
+export interface TourAnalyticsDetailDto {
+  range: AnalyticsRangeDto;
+  tour: {
+    slug: string;
+    title: string;
+    status: TourStatus;
+    projectSlug: string;
+    projectTitle: string;
+    stepCount: number;
+  } | null;
+  summary: TourAnalyticsSummaryDto;
+  steps: TourStepAnalyticsDto[];
+  funnel: TourFunnelStageDto[];
+  resources: Array<{
+    resourceType: string;
+    totalEvents: number;
+    uniqueSessions: number;
+  }>;
+}
+
+export interface TourCompareItemDto {
+  projectSlug: string;
+  tourSlug: string;
+  tourTitle: string | null;
+  projectTitle: string | null;
+  found: boolean;
+  views: number;
+  starts: number;
+  engagedSessions: number;
+  completions: number;
+  abandons: number;
+  restarts: number;
+  completionRate: number | null;
+  avgCompletionPercentage: number | null;
+  avgDurationSeconds: number | null;
+  resourceOpens: number;
+}
+
+export interface TourCompareDto {
+  range: AnalyticsRangeDto;
+  items: TourCompareItemDto[];
+}
+
+export interface TourResourceEngagementDto {
+  range: AnalyticsRangeDto;
+  byType: Array<{
+    resourceType: string;
+    totalEvents: number;
+    uniqueSessions: number;
+  }>;
+  byTour: Array<{
+    projectSlug: string;
+    tourSlug: string;
+    tourTitle: string | null;
+    resourceType: string;
+    totalEvents: number;
+    uniqueSessions: number;
+  }>;
 }

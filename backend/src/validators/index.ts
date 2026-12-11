@@ -2,9 +2,13 @@ export { parseOrThrow } from './parse.js';
 export {
   analyticsIngestSchema,
   analyticsRangeQuerySchema,
+  tourCompareQuerySchema,
+  tourPerformanceQuerySchema,
   type AnalyticsIngestEvent,
   type AnalyticsIngestPayload,
   type AnalyticsRangeQueryInput,
+  type TourCompareQueryInput,
+  type TourPerformanceQueryInput,
 } from './analytics.validator.js';
 export {
   compareQuerySchema,

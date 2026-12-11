@@ -10,6 +10,7 @@ import { createAdminProjectsController } from '../controllers/admin-projects.con
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
 import { createAdminSeoController } from '../controllers/admin-seo.controller.js';
 import { createAdminThemesController } from '../controllers/admin-themes.controller.js';
+import { createAdminTourAnalyticsController } from '../controllers/admin-tour-analytics.controller.js';
 import { createAdminToursController } from '../controllers/admin-tours.controller.js';
 import { createAdminUploadsController } from '../controllers/admin-uploads.controller.js';
 import { createRequireAdmin } from '../middlewares/auth.middleware.js';
@@ -32,6 +33,7 @@ import {
 } from '../providers/index.js';
 import type { AuthDeps } from '../usecases/admin-auth.usecase.js';
 import type { AnalyticsReportDeps } from '../usecases/analytics-report.usecase.js';
+import type { TourAnalyticsDeps } from '../usecases/tour-analytics.usecase.js';
 
 export interface AdminRouteDeps {
   public: PublicRepositories;
@@ -72,6 +74,11 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     retentionDays: getAnalyticsRetentionDays(),
   };
   const analytics = createAdminAnalyticsController(analyticsDeps);
+  const tourAnalytics = createAdminTourAnalyticsController({
+    analytics: analyticsRepo,
+    projects: deps.public.projects,
+    tours: toursRepo,
+  } satisfies TourAnalyticsDeps);
   const seo = createAdminSeoController({
     public: deps.public,
     analytics: analyticsRepo,
@@ -171,6 +178,15 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.get('/analytics/daily', analytics.daily);
   router.get('/analytics/export', analytics.exportCsv);
   router.post('/analytics/maintenance', analytics.maintenance);
+  router.get('/analytics/tours/overview', tourAnalytics.overview);
+  router.get('/analytics/tours/timeline', tourAnalytics.timeline);
+  router.get('/analytics/tours/performance', tourAnalytics.performance);
+  router.get('/analytics/tours/compare', tourAnalytics.compare);
+  router.get('/analytics/tours/resources', tourAnalytics.resources);
+  router.get(
+    '/analytics/projects/:slug/tours/:tourSlug',
+    tourAnalytics.detail,
+  );
 
   router.get('/seo/overview', seo.overview);
   router.get('/seo/projects', seo.list);

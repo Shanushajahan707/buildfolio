@@ -16,6 +16,11 @@ import type {
   AnalyticsRepository,
   AnalyticsSessionStats,
   AnalyticsSessionTouch,
+  TourDiscoveryRow,
+  TourResourceRow,
+  TourSessionEvent,
+  TourSessionRow,
+  TourTimelineRow,
 } from '../repositories/analytics.repository.js';
 
 const EVENTS = 'analytics_events';
@@ -49,6 +54,17 @@ const PROJECT_INTERACTION_TYPES = [
   'compare_add',
   'compare_remove',
   'search_result_selected',
+] as const;
+
+const TOUR_PATH_REGEX = '^/projects/[^/?#]+/tours/[^/?#]+';
+const TOUR_PLAYER_EVENT_TYPES = [
+  'tour_started',
+  'tour_step_viewed',
+  'tour_step_completed',
+  'tour_completed',
+  'tour_abandoned',
+  'tour_resource_opened',
+  'tour_restarted',
 ] as const;
 
 function rangeFilter(range: AnalyticsRangeQuery): Filter<Document> {
@@ -530,6 +546,229 @@ export function createAnalyticsRepository(db: Db): AnalyticsRepository {
         latestAggregateDate,
         totalEvents,
       };
+    },
+
+    async tourDiscovery(range: AnalyticsRangeQuery): Promise<TourDiscoveryRow[]> {
+      const rows = await events()
+        .aggregate<{
+          _id: { projectSlug: string; tourSlug: string };
+          views: number;
+          sessions: string[];
+        }>([
+          {
+            $match: {
+              createdAt: { $gte: range.from, $lt: range.to },
+              eventType: 'page_view',
+              pagePath: { $regex: TOUR_PATH_REGEX },
+            },
+          },
+          {
+            $project: {
+              sessionId: 1,
+              captures: {
+                $regexFind: {
+                  input: '$pagePath',
+                  regex: '^/projects/([^/?#]+)/tours/([^/?#]+)',
+                },
+              },
+            },
+          },
+          { $match: { 'captures.captures': { $ne: null } } },
+          {
+            $group: {
+              _id: {
+                projectSlug: { $arrayElemAt: ['$captures.captures', 0] },
+                tourSlug: { $arrayElemAt: ['$captures.captures', 1] },
+              },
+              views: { $sum: 1 },
+              sessions: { $addToSet: '$sessionId' },
+            },
+          },
+          { $sort: { views: -1 } },
+        ])
+        .toArray();
+      return rows.map((row) => ({
+        projectSlug: String(row._id.projectSlug),
+        tourSlug: String(row._id.tourSlug),
+        views: row.views,
+        uniqueSessions: row.sessions.length,
+      }));
+    },
+
+    async tourSessionEvents(
+      range: AnalyticsRangeQuery,
+      scope,
+    ): Promise<TourSessionRow[]> {
+      const match = mergeMatch(
+        rangeFilter(range),
+        { eventType: { $in: [...TOUR_PLAYER_EVENT_TYPES] } },
+        scope?.projectSlug ? { projectSlug: scope.projectSlug } : {},
+        scope?.tourSlug ? { 'metadata.tour': scope.tourSlug } : {},
+      );
+      const rows = await events()
+        .aggregate<{
+          _id: { projectSlug: string | null; tourSlug: string | null; sessionId: string };
+          events: Array<{
+            type: AnalyticsEventDocument['eventType'];
+            stepId: string | null;
+            stepIndex: number | null;
+            completionPercentage: number | null;
+            at: Date;
+          }>;
+        }>([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                projectSlug: '$projectSlug',
+                tourSlug: '$metadata.tour',
+                sessionId: '$sessionId',
+              },
+              events: {
+                $push: {
+                  type: '$eventType',
+                  stepId: { $ifNull: ['$metadata.stepId', null] },
+                  stepIndex: { $ifNull: ['$metadata.stepIndex', null] },
+                  completionPercentage: {
+                    $ifNull: ['$metadata.completionPercentage', null],
+                  },
+                  at: '$createdAt',
+                },
+              },
+            },
+          },
+        ])
+        .toArray();
+      return rows.map((row) => ({
+        projectSlug: row._id.projectSlug ?? null,
+        tourSlug: row._id.tourSlug ?? null,
+        sessionId: row._id.sessionId,
+        events: row.events.map(
+          (event): TourSessionEvent => ({
+            type: event.type,
+            stepId: event.stepId ?? null,
+            stepIndex:
+              typeof event.stepIndex === 'number' ? event.stepIndex : null,
+            completionPercentage:
+              typeof event.completionPercentage === 'number'
+                ? event.completionPercentage
+                : null,
+            at: event.at instanceof Date ? event.at : new Date(event.at),
+          }),
+        ),
+      }));
+    },
+
+    async tourResourceEngagement(
+      range: AnalyticsRangeQuery,
+      scope,
+    ): Promise<TourResourceRow[]> {
+      const match = mergeMatch(
+        rangeFilter(range),
+        { eventType: 'tour_resource_opened' },
+        { projectSlug: { $nin: [null, ''] }, 'metadata.tour': { $nin: [null, ''] } },
+        scope?.projectSlug ? { projectSlug: scope.projectSlug } : {},
+        scope?.tourSlug ? { 'metadata.tour': scope.tourSlug } : {},
+      );
+      const rows = await events()
+        .aggregate<{
+          _id: { projectSlug: string; tourSlug: string; resourceType: string | null };
+          totalEvents: number;
+          sessions: string[];
+        }>([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                projectSlug: '$projectSlug',
+                tourSlug: '$metadata.tour',
+                resourceType: {
+                  $ifNull: ['$metadata.resourceType', '$metadata.targetType'],
+                },
+              },
+              totalEvents: { $sum: 1 },
+              sessions: { $addToSet: '$sessionId' },
+            },
+          },
+          { $sort: { totalEvents: -1 } },
+        ])
+        .toArray();
+      return rows.map((row) => ({
+        projectSlug: row._id.projectSlug ?? null,
+        tourSlug: row._id.tourSlug ?? null,
+        resourceType: row._id.resourceType ?? null,
+        totalEvents: row.totalEvents,
+        uniqueSessions: row.sessions.length,
+      }));
+    },
+
+    async tourTimeline(range: AnalyticsRangeQuery): Promise<TourTimelineRow[]> {
+      const rows = await events()
+        .aggregate<{
+          _id: string;
+          tourPageViews: number;
+          starts: number;
+          completions: number;
+          abandons: number;
+          stepViews: number;
+          resourceOpens: number;
+        }>([
+          {
+            $match: mergeMatch(rangeFilter(range), {
+              $or: [
+                {
+                  eventType: 'page_view',
+                  pagePath: { $regex: TOUR_PATH_REGEX },
+                },
+                { eventType: { $in: [...TOUR_PLAYER_EVENT_TYPES] } },
+              ],
+            }),
+          },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+              },
+              tourPageViews: {
+                $sum: { $cond: [{ $eq: ['$eventType', 'page_view'] }, 1, 0] },
+              },
+              starts: {
+                $sum: { $cond: [{ $eq: ['$eventType', 'tour_started'] }, 1, 0] },
+              },
+              completions: {
+                $sum: { $cond: [{ $eq: ['$eventType', 'tour_completed'] }, 1, 0] },
+              },
+              abandons: {
+                $sum: { $cond: [{ $eq: ['$eventType', 'tour_abandoned'] }, 1, 0] },
+              },
+              stepViews: {
+                $sum: {
+                  $cond: [{ $eq: ['$eventType', 'tour_step_viewed'] }, 1, 0],
+                },
+              },
+              resourceOpens: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$eventType', 'tour_resource_opened'] },
+                    1,
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ])
+        .toArray();
+      return rows.map((row) => ({
+        date: row._id,
+        tourPageViews: row.tourPageViews,
+        starts: row.starts,
+        completions: row.completions,
+        abandons: row.abandons,
+        stepViews: row.stepViews,
+        resourceOpens: row.resourceOpens,
+      }));
     },
   };
 }

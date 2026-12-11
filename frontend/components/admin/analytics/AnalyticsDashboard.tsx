@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Download, RefreshCw, Wrench } from "lucide-react";
 import {
   downloadAnalyticsCsv,
@@ -194,6 +195,12 @@ export function AnalyticsDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/console/analytics/tours"
+            className="inline-flex items-center gap-2 rounded-full border border-accent/50 px-4 py-2 text-sm text-accent transition-colors hover:bg-accent hover:text-background"
+          >
+            Tour analytics
+          </Link>
           <button
             type="button"
             onClick={refresh}

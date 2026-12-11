@@ -316,6 +316,12 @@ export default function ToursClient() {
                     View
                   </Link>
                 ) : null}
+                <Link
+                  href={`/console/projects/${slug}/tours/${tour.slug}/analytics`}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+                >
+                  Analytics
+                </Link>
                 <button
                   type="button"
                   disabled={busyId === tour.id}
