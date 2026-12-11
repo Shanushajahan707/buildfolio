@@ -160,14 +160,16 @@ export function TourPlayer({
     };
     setProgress(next);
     persist(next, currentStep.id);
-    trackEvent({
-      eventType: "tour_step_completed",
-      projectSlug,
-      metadata: metadata({
-        stepIndex: currentIndex,
-        targetType: currentStep.target.type,
-      }),
-    });
+    if (!already) {
+      trackEvent({
+        eventType: "tour_step_completed",
+        projectSlug,
+        metadata: metadata({
+          stepIndex: currentIndex,
+          targetType: currentStep.target.type,
+        }),
+      });
+    }
     if (allDone && !completedSentRef.current) {
       completedSentRef.current = true;
       trackEvent({
@@ -204,7 +206,7 @@ export function TourPlayer({
 
   const next = useCallback(() => {
     startTour();
-    if (currentStep && progress && !progress.completedStepIds.includes(currentStep.id)) {
+    if (currentStep && progress) {
       markComplete();
     }
     if (currentIndex < steps.length - 1) goTo(currentIndex + 1);
@@ -256,6 +258,21 @@ export function TourPlayer({
     setConfirmReset(false);
     persist(fresh, steps[0]?.id ?? null);
   }, [projectSlug, tour.slug, persist, steps]);
+
+  // Auto-completion mode: steps marked "auto" complete as soon as they are
+  // viewed, without requiring an explicit mark-complete/next action.
+  useEffect(() => {
+    if (!hydrated || !currentStep || !progress) return;
+    if (currentStep.completionMode !== "auto") return;
+    if (
+      progress.completedStepIds.includes(currentStep.id) ||
+      progress.skippedStepIds.includes(currentStep.id)
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => markComplete(), 0);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, currentStep, progress, markComplete]);
 
   // Abandoned event on unmount/pagehide (once per mount, only if incomplete).
   useEffect(() => {
@@ -516,13 +533,40 @@ export function TourPlayer({
         </div>
 
         {allDone ? (
-          <div className="mt-8 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 px-5 py-4">
-            <h2 className="text-lg font-medium text-foreground">
-              Tour complete
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              You finished {tour.title}. Restart anytime to review a step.
-            </p>
+          <div className="mt-8 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 px-6 py-6">
+            <div className="flex items-start gap-4">
+              <span
+                aria-hidden="true"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-lg text-emerald-300"
+              >
+                ✓
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-lg font-medium text-foreground">
+                  Tour complete
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-muted">
+                  You finished {tour.title} — {completedCount} of{" "}
+                  {steps.length} steps completed
+                  {skippedCount > 0 ? `, ${skippedCount} skipped` : ""}.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={projectHref}
+                    className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                  >
+                    Back to project
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={restart}
+                    className="rounded-full border border-border px-5 py-2.5 text-sm text-muted transition-colors hover:border-foreground/40 hover:text-foreground"
+                  >
+                    Restart tour
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         ) : null}
 
