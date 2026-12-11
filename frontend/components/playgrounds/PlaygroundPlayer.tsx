@@ -268,8 +268,8 @@ export function PlaygroundPlayer({
 
   if (!hydrated || !currentModule || !progress) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <div className="hidden rounded-2xl border border-border bg-surface/60 p-4 lg:block">
+      <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
+        <div className="hidden rounded-2xl border border-border bg-surface/60 p-4 xl:block">
           <div className="h-4 w-24 animate-pulse rounded bg-raised" />
           <div className="mt-4 space-y-2">
             {modules.map((_, i) => (
@@ -327,8 +327,8 @@ export function PlaygroundPlayer({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
-      <nav aria-label="Playground modules" className="hidden lg:block">
+    <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
+      <nav aria-label="Playground modules" className="hidden xl:block">
         <div className="sticky top-24 rounded-2xl border border-border bg-surface/60 p-3">
           <p className="px-2 pb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
             {playground.title}
@@ -337,7 +337,7 @@ export function PlaygroundPlayer({
         </div>
       </nav>
 
-      <div className="lg:hidden">
+      <div className="xl:hidden">
         <button
           type="button"
           onClick={() => setNavOpen((v) => !v)}
@@ -497,7 +497,7 @@ export function PlaygroundPlayer({
         </p>
       </article>
 
-      <aside className="hidden lg:block">
+      <aside className="hidden xl:block">
         <div className="sticky top-24 rounded-2xl border border-border bg-surface/60 p-5">
           <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
             Instructions

@@ -132,7 +132,7 @@ export function InteractiveUiModule({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <div className="grid gap-6">
       <div className={modulePanelCls}>
         <div className="flex flex-wrap items-center gap-3">
           {showSearch ? (
@@ -196,7 +196,7 @@ export function InteractiveUiModule({
             No items match your filters. Try resetting the demo.
           </p>
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {visible.map((item) => {
               const quantity = state.cart[item.id] ?? 0;
               return (

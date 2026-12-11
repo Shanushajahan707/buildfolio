@@ -333,7 +333,7 @@ export function EcommerceModule({
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-6">
           <div className={modulePanelCls}>
             <div className="flex flex-wrap items-center gap-3">
               <input
