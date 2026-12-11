@@ -22,6 +22,7 @@ import {
 import type { PublicTourSummary } from "@/types/tour";
 import { getProjectPlaygrounds } from "@/lib/playgrounds-api";
 import {
+  FeaturedPlaygroundCard,
   PlaygroundsSection,
 } from "@/components/playgrounds/PlaygroundCards";
 import type { PublicPlaygroundSummary } from "@/types/playground";
@@ -158,6 +159,13 @@ async function ProjectDetail({
 
       {featuredTour ? (
         <FeaturedTourCard projectSlug={project.slug} tour={featuredTour} />
+      ) : null}
+
+      {featuredPlayground ? (
+        <FeaturedPlaygroundCard
+          projectSlug={project.slug}
+          playground={featuredPlayground}
+        />
       ) : null}
 
       <AnalyticsSectionView

@@ -119,6 +119,73 @@ export function PlaygroundCard({
   );
 }
 
+export function FeaturedPlaygroundCard({
+  projectSlug,
+  playground,
+}: {
+  projectSlug: string;
+  playground: PublicPlaygroundSummary;
+}) {
+  const href = `/projects/${projectSlug}/playgrounds/${playground.slug}`;
+  const duration = formatTourDuration(playground.estimatedDurationMinutes);
+  return (
+    <Link
+      href={href}
+      className="group mt-4 flex flex-col gap-5 rounded-2xl border border-accent/40 bg-surface/70 p-6 transition-colors hover:border-accent sm:flex-row sm:items-center"
+    >
+      {playground.coverImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={playground.coverImage.url}
+          alt={playground.coverImage.alt}
+          className="h-32 w-full shrink-0 rounded-xl object-cover sm:w-48"
+          loading="lazy"
+        />
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+          Featured playground
+        </p>
+        <h3 className="mt-2 text-xl font-medium text-foreground transition-colors group-hover:text-accent">
+          {playground.title}
+        </h3>
+        {playground.subtitle ? (
+          <p className="mt-1 text-sm text-muted">{playground.subtitle}</p>
+        ) : null}
+        {playground.description ? (
+          <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">
+            {playground.description}
+          </p>
+        ) : null}
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+          <span>{PLAYGROUND_TYPE_LABELS[playground.playgroundType]}</span>
+          <span aria-hidden="true">·</span>
+          <span>{TOUR_DIFFICULTY_LABELS[playground.difficulty]}</span>
+          <span aria-hidden="true">·</span>
+          <span>{playgroundAudienceLabel(playground)}</span>
+          {duration ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{duration}</span>
+            </>
+          ) : null}
+          <span aria-hidden="true">·</span>
+          <span>
+            {playground.moduleCount}{" "}
+            {playground.moduleCount === 1 ? "module" : "modules"}
+          </span>
+        </p>
+      </div>
+      <span
+        aria-hidden="true"
+        className="shrink-0 text-2xl text-muted transition-colors group-hover:text-accent"
+      >
+        →
+      </span>
+    </Link>
+  );
+}
+
 export function PlaygroundsSection({
   projectSlug,
   playgrounds,
