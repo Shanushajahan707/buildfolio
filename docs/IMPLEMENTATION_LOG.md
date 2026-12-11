@@ -1145,3 +1145,8 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Step content blocks are form-edited rather than drag-and-drop; step reorder uses up/down buttons per spec fallback.
 - `tour_resource_opened` is emitted for preview link clicks; API endpoints are never executed during tours.
 - Admin live verification (create→publish→public render) covered by API tests; manual smoke recommended post-deploy.
+
+### Phase 20 addendum — docs reconciliation & test re-verification (2026-12-11)
+
+- `IMPLEMENTATION_PLAN.md` had no sections for Phases 18–20 (plan previously ended at Phase 17); added completed Phase 18/18.1, 19, and 20 sections summarizing shipped scope and acceptance criteria.
+- Re-ran tour suites on `main` @ `539ac36`: backend `tours.test.ts` — 22/22 ✓; frontend `tours.test.tsx` — 13/13 ✓. Phase 20 scope confirmed complete per plan; no code gaps found.
