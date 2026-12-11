@@ -493,3 +493,72 @@ Acceptance criteria:
 - Admins manage docs + API config with validation, ordering, and unsaved-change protection.
 - Analytics carry no request/response content; only public docs pages are indexable/in-sitemap.
 - Phases 1–16 functionality preserved; all checks green.
+
+## Phase 18 — Interactive project architecture & system visualization
+
+Goal: let project owners publish structured architecture profiles (diagrams, nodes, edges, guided flows) per project and let visitors explore them through a custom interactive SVG viewer — integrated with docs, analytics, SEO, and the admin console.
+
+Reference: branch `feature/phase-18-architecture-visualization` (+ Phase 18.1 production-enablement addendum).
+
+Tasks:
+
+- [x] 18.1 Domain model: top-level `project.architecture` module — overview, typed diagrams (system-context/container/component/sequence/data-flow/deployment/database-relationship/custom), nodes, edges (9 relationship types), legend, annotations, guided flows; parallel to `project.documentation`, migration-free.
+- [x] 18.2 Backend: zod validators with cross-reference integrity (dangling edges/flows/doc/endpoint refs rejected), public index/diagram endpoints with published+non-private filtering, admin GET/PATCH behind `requireAdmin`, bidirectional docs↔architecture reference checks, `architecture-diagram` doc block type.
+- [x] 18.3 Public frontend: `/projects/[slug]/architecture` index + diagram pages; dependency-free SVG `DiagramViewer` (pan/zoom/fit/fullscreen, node detail panel, edge highlighting, search, legend, DB schema rows, keyboard-accessible); `DiagramExperience` guided-flow player.
+- [x] 18.4 Admin editor: `/console/projects/[slug]/architecture` — overview + per-diagram structured editors, 8 starter templates, live preview, dirty tracking; docs editor embeds `architecture-diagram` blocks via slug select.
+- [x] 18.5 Analytics, SEO & verification: 6 privacy-safe event types; canonical/OG/JSON-LD/sitemap rules (public only); backend 191 + frontend 90 tests green; live seed-verify-revert on `orbit-saas`.
+- [x] 18.6 Production enablement (18.1): enabled flag documented as publish switch; DiagramViewer blank-canvas fix (container `h-[70vh]` + `ResizeObserver` refit); Save button shown only while dirty.
+
+Acceptance criteria:
+
+- Visitors can browse architecture diagrams interactively; private/draft/disabled content never leaks.
+- Guided flows step through highlighted node/edge paths; node links to docs pages and API endpoints.
+- Admins edit diagrams with validation and unsaved-change protection; templates are clearly labelled placeholders.
+- Phases 1–17 functionality preserved; all checks green.
+
+## Phase 19 — Project health, deployment monitoring & live status engine
+
+Goal: per-project health monitoring of public resources (live demo, API health, website, docs, repo, external dependencies) with SSRF-hardened probing, incidents, uptime metrics, admin dashboards, and public status pages.
+
+Reference: branch `feature/phase-19-project-monitoring`.
+
+Tasks:
+
+- [x] 19.1 Domain model: dedicated collections — `monitoring_configs`, `monitoring_resources`, `monitoring_checks` (TTL, no bodies/headers/tokens), `monitoring_incidents`, `monitoring_daily`, `monitoring_notifications` (internal audit only — no external provider).
+- [x] 19.2 Probe hardening: HTTPS-only default, GET/HEAD, no redirects/credentials, port allowlist, DNS resolved via custom `lookup` rejecting loopback/private/link-local/metadata ranges at connect time.
+- [x] 19.3 Engine: interval cycle in `main.ts` (overlap-guarded), due-check selection, bounded concurrency, in-flight dedupe, deterministic classification, consecutive-failure threshold, auto incident create/resolve, maintenance bypass, rate-limited manual checks.
+- [x] 19.4 Metrics & admin: 24h/7d/30d availability from real check intervals (unmeasured excluded), daily rollups + retention purge; `/console/monitoring` dashboard + per-project config UI.
+- [x] 19.5 Public status: `/status` + `/projects/[slug]/status` — health badges, last-checked, response time, measured uptime, 30-day chart with gaps for unmeasured days, incident history, JSON-LD, `noindex` rules, dynamic rendering.
+- [x] 19.6 Analytics/SEO & cleanup: status-view events (privacy-safe); sitemap emits monitored public projects only; project deletion cleans all monitoring collections.
+
+Acceptance criteria:
+
+- Scheduled probes cannot reach internal/metadata addresses (SSRF-safe); failures classified distinctly.
+- Public status pages show only measured data — missing checks never counted as success, nothing fabricated.
+- Manual incidents are never auto-resolved; notification records are audit-only, no false delivery claims.
+- Backend 221 tests (30 new) + frontend 101 tests (11 new) green.
+
+## Phase 20 — Guided project tours & interactive walkthrough engine
+
+Goal: admin-authored, step-by-step guided tours per project with structured content blocks, typed targets resolved against live project data, a public player with local progress, contextual previews, admin editor, analytics, and SEO.
+
+Reference: branch `feature/phase-20-guided-project-tours`.
+
+Tasks:
+
+- [x] 20.1 Domain model: `entities/tour.entity.ts` — tour metadata (slug/title/cover/duration/difficulty/audience/visibility/status/featured/order) + ordered steps with `TourStepContent` blocks (text/image/video/code/callout/checklist/link, no raw HTML) and `TourTarget` union over 12 resource types.
+- [x] 20.2 Backend: `project_tours` collection (mapper/provider/indexes), zod validators, admin usecase (CRUD/publish/unpublish/archive/reorder), public usecase (published+public list; unlisted via direct link; per-step `available`/`unavailableReason`/`preview`), publish-time re-validation of every target via `tour-targets.usecase.ts`; admin + public routes; project deletion cleanup.
+- [x] 20.3 Public discovery & player: Guided Tours section on project page; `/projects/[slug]/tours/[tourSlug]` player — 3-pane desktop / collapsible mobile, start/next/prev/jump/complete/skip-optional/restart/exit/reset, progress bar + ETA, keyboard nav, `aria-live`, `role="progressbar"`, unavailable-step notice.
+- [x] 20.4 Contextual previews: lightweight per-target cards (docs excerpt, architecture node, API method+path never executed, monitoring public status only, external links `noopener noreferrer`); heavy viewers not mounted.
+- [x] 20.5 Progress: namespaced versioned localStorage (`pu-tour-progress:{project}:{tour}`), corrupt-JSON recovery, completion by step id survives reorder, reset per tour; no accounts/PII.
+- [x] 20.6 Admin editor: `/console/projects/[slug]/tours` — list with status/visibility badges, reorder, duplicate, delete-confirm; editor with metadata form, dirty tracking + `beforeunload`, collapsible step cards, 7 content-block types, target pickers populated from real project resources (never free-text IDs), publish surfaces per-step reference issues.
+- [x] 20.7 Analytics & SEO: 8 privacy-safe events both ends (deduped step views, abandon once per mount on exit/pagehide, metadata = slugs/indexes/types/percentages); `tourMetadata`/`tourJsonLd`; sitemap only public published tours with ≥1 step; unlisted → `noindex` + direct-link badge.
+- [x] 20.8 Tests & verification: backend 22 + frontend 13 new tests; full suites/builds green; live smoke (`GET /api/public/projects/orbit-saas/tours` → `[]`, unknown tour/project → 404); tour suites re-verified green 2026-12-11.
+
+Acceptance criteria:
+
+- Visitors can discover and complete guided tours; progress persists locally without accounts.
+- Publish is blocked while any step target fails validation against live project data; drafts tolerate incomplete references.
+- Unlisted tours work via direct link with `noindex`; private tours never appear publicly.
+- API endpoints and monitoring internals are never exposed or executed through tours.
+- Phases 1–19 functionality preserved; all checks green.
