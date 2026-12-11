@@ -69,3 +69,38 @@ export const analyticsRangeQuerySchema = z
   });
 
 export type AnalyticsRangeQueryInput = z.infer<typeof analyticsRangeQuerySchema>;
+
+const TOUR_SORTS = [
+  'views',
+  'starts',
+  'completions',
+  'abandons',
+  'completionRate',
+  'avgDuration',
+  'resourceOpens',
+] as const;
+
+export const tourPerformanceQuerySchema = analyticsRangeQuerySchema.extend({
+  q: z.string().trim().min(1).max(120).optional(),
+  sort: z.enum(TOUR_SORTS).default('starts'),
+  dir: z.enum(['asc', 'desc']).default('desc'),
+});
+export type TourPerformanceQueryInput = z.infer<typeof tourPerformanceQuerySchema>;
+
+const tourCompareRefSchema = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use project-slug/tour-slug');
+
+export const tourCompareQuerySchema = analyticsRangeQuerySchema.extend({
+  tours: z.preprocess(
+    (value) =>
+      typeof value === 'string'
+        ? value
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter((entry) => entry.length > 0)
+        : value,
+    z.array(tourCompareRefSchema).min(2).max(6),
+  ),
+});
+export type TourCompareQueryInput = z.infer<typeof tourCompareQuerySchema>;

@@ -122,6 +122,51 @@ export interface AnalyticsCoverage {
   totalEvents: number;
 }
 
+export interface TourAnalyticsScope {
+  projectSlug?: string;
+  tourSlug?: string;
+}
+
+export interface TourDiscoveryRow {
+  projectSlug: string;
+  tourSlug: string;
+  views: number;
+  uniqueSessions: number;
+}
+
+export interface TourSessionEvent {
+  type: AnalyticsEventDocument['eventType'];
+  stepId: string | null;
+  stepIndex: number | null;
+  completionPercentage: number | null;
+  at: Date;
+}
+
+export interface TourSessionRow {
+  projectSlug: string | null;
+  tourSlug: string | null;
+  sessionId: string;
+  events: TourSessionEvent[];
+}
+
+export interface TourResourceRow {
+  projectSlug: string | null;
+  tourSlug: string | null;
+  resourceType: string | null;
+  totalEvents: number;
+  uniqueSessions: number;
+}
+
+export interface TourTimelineRow {
+  date: string;
+  tourPageViews: number;
+  starts: number;
+  completions: number;
+  abandons: number;
+  stepViews: number;
+  resourceOpens: number;
+}
+
 export interface AnalyticsRepository {
   insertEvents(events: AnalyticsEventDocument[]): Promise<void>;
   touchSessions(touches: AnalyticsSessionTouch[]): Promise<Set<string>>;
@@ -150,4 +195,14 @@ export interface AnalyticsRepository {
   aggregateDays(dates: string[]): Promise<{ date: string; upserted: number }[]>;
   purgeEventsBefore(cutoff: Date): Promise<number>;
   coverage(): Promise<AnalyticsCoverage>;
+  tourDiscovery(range: AnalyticsRangeQuery): Promise<TourDiscoveryRow[]>;
+  tourSessionEvents(
+    range: AnalyticsRangeQuery,
+    scope?: TourAnalyticsScope,
+  ): Promise<TourSessionRow[]>;
+  tourResourceEngagement(
+    range: AnalyticsRangeQuery,
+    scope?: TourAnalyticsScope,
+  ): Promise<TourResourceRow[]>;
+  tourTimeline(range: AnalyticsRangeQuery): Promise<TourTimelineRow[]>;
 }

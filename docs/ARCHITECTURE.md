@@ -186,6 +186,43 @@ Publication state is separate from development status. A project can be live in 
 - API calls have timeouts, limited retries, and visible-but-subtle connection state only when needed.
 - Private/admin responses are never publicly cached.
 
+## Analytics architecture
+
+Phase 14 introduced a privacy-safe analytics pipeline; Phase 20 added eight tour events; Phase 21 added tour engagement intelligence on top of the same infrastructure. No new collections were introduced for tour analytics.
+
+### Pipeline
+
+```text
+Browser tracker (5s batching, consent-gated)
+    │  POST /api/public/analytics/events (public, rate-limited)
+    ▼
+analytics-ingest.usecase ── zod whitelist + metadata sanitization
+    │                       (ANALYTICS_METADATA_KEYS allowlist)
+    ├──► analytics_events    raw events, TTL via expiresAt
+    ├──► analytics_sessions  session rollups (touchSessions upsert)
+    └──► analytics_daily     pre-aggregated daily metrics (maintenance job)
+```
+
+- Events carry `eventType`, `projectSlug`, `pagePath`, `sessionId`, sanitized `metadata`, device/browser category, and `expiresAt`. No IPs, names, emails, or fingerprints are stored; `sessionId` is a random per-tab identifier held in `sessionStorage`/memory.
+- Admin reporting reads raw events through bounded MongoDB aggregations (`AnalyticsRepository`) plus `analytics_daily` where applicable — never visitor-level exports of raw sessions to the UI.
+- All analytics admin endpoints live under `/api/admin/analytics/*` behind `requireAdmin`; responses are aggregate DTOs only.
+
+### Tour analytics (Phase 21)
+
+Tour metrics reuse the Phase 20 event types plus metadata keys (`tour`, `stepId`, `stepIndex`, `stepType`, `targetType`, `stepCount`, `completedSteps`, `completionPercentage`, `resourceType`, `count`). Key derivations:
+
+- **Discovery**: `page_view` events with `pagePath = /projects/:slug/tours/:tourSlug` (no dedicated event).
+- **Engagement**: a session is "engaged" when it emits any tour-scoped event; "started" requires `tour_started`; "completed" requires `tour_completed`.
+- **Steps**: keyed by stable `stepId` metadata, so reordering never corrupts history; steps deleted from the tour still appear with `existsInTour: false`. Sessions passing a step position without a `tour_step_viewed` for it count as "skipped"; started sessions stalling at a step count as "drop-off".
+- **Funnel**: discovered → started → first step → 25/50/75% max-position progress → completed, all counted as unique sessions.
+- **Resources**: `tour_resource_opened` grouped by `resourceType` metadata and tour.
+
+Endpoints: `GET /api/admin/analytics/tours/{overview,timeline,performance,compare,resources}` and `GET /api/admin/analytics/projects/:slug/tours/:tourSlug`. Admin UI: `/console/analytics/tours` and `/console/projects/[slug]/tours/[tourSlug]/analytics`.
+
+### Retention and limitations
+
+Raw events and sessions expire via `expiresAt` (default `ANALYTICS_RETENTION_DAYS`); daily aggregates persist longer. "All time" tour analytics are therefore bounded by raw-event retention — there is intentionally no permanent per-session store.
+
 ## Deployment boundaries
 
 - Frontend deploys to Vercel.

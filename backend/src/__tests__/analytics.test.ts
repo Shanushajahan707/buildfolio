@@ -354,6 +354,18 @@ function createFakeAnalytics(): AnalyticsRepository & {
         totalEvents: 42,
       };
     },
+    async tourDiscovery() {
+      return [];
+    },
+    async tourSessionEvents() {
+      return [];
+    },
+    async tourResourceEngagement() {
+      return [];
+    },
+    async tourTimeline() {
+      return [];
+    },
   };
 }
 

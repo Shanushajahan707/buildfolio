@@ -193,6 +193,12 @@ export function createLazyAnalyticsRepository(): AnalyticsRepository {
     purgeEventsBefore: (cutoff) =>
       load().then((repo) => repo.purgeEventsBefore(cutoff)),
     coverage: () => load().then((repo) => repo.coverage()),
+    tourDiscovery: (range) => load().then((repo) => repo.tourDiscovery(range)),
+    tourSessionEvents: (range, scope) =>
+      load().then((repo) => repo.tourSessionEvents(range, scope)),
+    tourResourceEngagement: (range, scope) =>
+      load().then((repo) => repo.tourResourceEngagement(range, scope)),
+    tourTimeline: (range) => load().then((repo) => repo.tourTimeline(range)),
   };
 }
 

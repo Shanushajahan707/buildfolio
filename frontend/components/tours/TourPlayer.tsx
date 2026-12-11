@@ -106,6 +106,7 @@ export function TourPlayer({
       eventType: "tour_step_viewed",
       projectSlug,
       metadata: metadata({
+        stepId: currentStep.id,
         stepIndex: currentIndex,
         stepType: currentStep.target.type,
         targetType: currentStep.target.type,
@@ -165,6 +166,7 @@ export function TourPlayer({
         eventType: "tour_step_completed",
         projectSlug,
         metadata: metadata({
+          stepId: currentStep.id,
           stepIndex: currentIndex,
           targetType: currentStep.target.type,
         }),
@@ -240,6 +242,7 @@ export function TourPlayer({
         eventType: "tour_abandoned",
         projectSlug,
         metadata: metadata({
+          ...(currentStep ? { stepId: currentStep.id } : {}),
           stepIndex: currentIndex,
           completedSteps: completedCount,
           completionPercentage: Math.round(
@@ -248,7 +251,7 @@ export function TourPlayer({
         }),
       });
     }
-  }, [progress, projectSlug, metadata, currentIndex, steps.length]);
+  }, [progress, currentStep, projectSlug, metadata, currentIndex, steps.length]);
 
   const resetProgress = useCallback(() => {
     clearTourProgress(projectSlug, tour.slug);
@@ -288,6 +291,7 @@ export function TourPlayer({
           eventType: "tour_abandoned",
           projectSlug,
           metadata: metadata({
+            ...(steps[currentIndex] ? { stepId: steps[currentIndex]!.id } : {}),
             stepIndex: currentIndex,
             completedSteps: progress.completedStepIds.length,
             completionPercentage: Math.round(
@@ -462,7 +466,24 @@ export function TourPlayer({
         </header>
 
         {currentStep.available ? (
-          <TourStepContentBlocks step={currentStep} projectSlug={projectSlug} />
+          <div
+            onClickCapture={(event) => {
+              if ((event.target as HTMLElement).closest("a")) {
+                trackEvent({
+                  eventType: "tour_resource_opened",
+                  projectSlug,
+                  metadata: metadata({
+                    stepId: currentStep.id,
+                    stepIndex: currentIndex,
+                    targetType: currentStep.target.type,
+                    resourceType: "content-link",
+                  }),
+                });
+              }
+            }}
+          >
+            <TourStepContentBlocks step={currentStep} projectSlug={projectSlug} />
+          </div>
         ) : (
           <aside className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/5 px-5 py-4 text-sm leading-6 text-foreground/90">
             This step references content that is currently unavailable.
@@ -626,8 +647,10 @@ export function TourPlayer({
                     eventType: "tour_resource_opened",
                     projectSlug,
                     metadata: metadata({
+                      stepId: currentStep.id,
                       stepIndex: currentIndex,
                       targetType: currentStep.target.type,
+                      resourceType: currentStep.target.type,
                     }),
                   });
                 }

@@ -98,6 +98,16 @@ export const ANALYTICS_METADATA_KEYS = [
   'environment',
   'diagram',
   'nodeCategory',
+  'tour',
+  'stepId',
+  'stepIndex',
+  'stepType',
+  'targetType',
+  'stepCount',
+  'completedSteps',
+  'completionPercentage',
+  'resourceType',
+  'count',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 
