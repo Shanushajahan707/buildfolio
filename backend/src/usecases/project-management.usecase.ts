@@ -1,6 +1,7 @@
 import type { Project, ProjectVisibility } from '../entities/project.entity.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type {
   AdminProjectListOptions,
@@ -129,6 +130,7 @@ export async function deleteProject(
   slug: string,
   monitoring?: MonitoringRepository,
   tours?: TourRepository,
+  playgrounds?: PlaygroundRepository,
 ): Promise<void> {
   const project = await requireProject(repos, slug);
   const deleted = await repos.projects.deleteBySlug(slug);
@@ -147,6 +149,13 @@ export async function deleteProject(
       await tours.deleteByProject(project.id);
     } catch {
       // Tour cleanup is best-effort; the project is already deleted.
+    }
+  }
+  if (playgrounds) {
+    try {
+      await playgrounds.deleteByProject(project.id);
+    } catch {
+      // Playground cleanup is best-effort; the project is already deleted.
     }
   }
 }

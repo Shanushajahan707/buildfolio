@@ -9,6 +9,7 @@ import type {
   PublicArchitectureIndex,
 } from "@/types/architecture";
 import type { PublicTourDetail } from "@/types/tour";
+import type { PublicPlaygroundDetail } from "@/types/playground";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 
 export const SITE_URL =
@@ -538,6 +539,89 @@ export function tourJsonLd(tour: PublicTourDetail): Record<string, unknown>[] {
           "@type": "ListItem",
           position: 5,
           name: tour.title,
+          item: canonical,
+        },
+      ],
+    },
+  ];
+}
+
+/** Metadata for a project playground page. */
+export function playgroundMetadata(
+  playground: PublicPlaygroundDetail,
+): Metadata {
+  const title = `${playground.title} — Interactive playground`;
+  const description =
+    playground.description ??
+    playground.subtitle ??
+    `An interactive ${playground.playgroundType} demo for ${playground.projectTitle} with ${playground.moduleCount} modules.`;
+  const canonical = `${SITE_URL}/projects/${playground.projectSlug}/playgrounds/${playground.slug}`;
+  const indexable = playground.visibility === "public" && playground.moduleCount > 0;
+  const image = playground.coverImage?.url ?? null;
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+      images: image ? [{ url: image, alt: playground.title }] : [DEFAULT_OG_IMAGE],
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** JSON-LD for a playground page: WebPage + BreadcrumbList. */
+export function playgroundJsonLd(
+  playground: PublicPlaygroundDetail,
+): Record<string, unknown>[] {
+  const projectCanonical = `${SITE_URL}/projects/${playground.projectSlug}`;
+  const canonical = `${projectCanonical}/playgrounds/${playground.slug}`;
+  const description =
+    playground.description ??
+    `Interactive playground for ${playground.projectTitle} with ${playground.moduleCount} demo modules.`;
+  return [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: playground.title,
+      description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": projectCanonical },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Projects",
+          item: `${SITE_URL}/projects`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: playground.projectTitle,
+          item: projectCanonical,
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: "Playgrounds",
+          item: `${projectCanonical}/playgrounds`,
+        },
+        {
+          "@type": "ListItem",
+          position: 5,
+          name: playground.title,
           item: canonical,
         },
       ],

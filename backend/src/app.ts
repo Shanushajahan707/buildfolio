@@ -6,12 +6,14 @@ import { createAdminRouter } from './routes/admin.routes.js';
 import { createPublicRouter } from './routes/public.routes.js';
 import type { AnalyticsRepository } from './repositories/analytics.repository.js';
 import type { MonitoringRepository } from './repositories/monitoring.repository.js';
+import type { PlaygroundRepository } from './repositories/playground.repository.js';
 import type { TourRepository } from './repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from './repositories/index.js';
 import {
   createLazyAdminRepositories,
   createLazyAnalyticsRepository,
   createLazyMonitoringRepository,
+  createLazyPlaygroundRepository,
   createLazyPublicRepositories,
   createLazyTourRepository,
 } from './providers/index.js';
@@ -26,12 +28,14 @@ export function createApp(
   analytics?: AnalyticsRepository,
   monitoring?: MonitoringRepository,
   tours?: TourRepository,
+  playgrounds?: PlaygroundRepository,
 ): Express {
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
   const analyticsRepo = analytics ?? createLazyAnalyticsRepository();
   const monitoringRepo = monitoring ?? createLazyMonitoringRepository();
   const toursRepo = tours ?? createLazyTourRepository();
+  const playgroundsRepo = playgrounds ?? createLazyPlaygroundRepository();
   const app = express();
 
   app.disable('x-powered-by');
@@ -51,7 +55,13 @@ export function createApp(
   app.use('/api/health', healthRouter);
   app.use(
     '/api/public',
-    createPublicRouter(publicRepos, analyticsRepo, monitoringRepo, toursRepo),
+    createPublicRouter(
+      publicRepos,
+      analyticsRepo,
+      monitoringRepo,
+      toursRepo,
+      playgroundsRepo,
+    ),
   );
   app.use(
     '/api/admin',
@@ -61,6 +71,7 @@ export function createApp(
       analytics: analyticsRepo,
       monitoring: monitoringRepo,
       tours: toursRepo,
+      playgrounds: playgroundsRepo,
     }),
   );
   app.use(notFoundHandler);

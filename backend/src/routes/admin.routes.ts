@@ -6,6 +6,7 @@ import { createAdminCommunityController } from '../controllers/admin-community.c
 import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminMonitoringController } from '../controllers/admin-monitoring.controller.js';
+import { createAdminPlaygroundsController } from '../controllers/admin-playgrounds.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
 import { createAdminQuestionsController } from '../controllers/admin-questions.controller.js';
 import { createAdminSeoController } from '../controllers/admin-seo.controller.js';
@@ -23,11 +24,13 @@ import {
 } from '../providers/cloudinary.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import {
   createLazyAnalyticsRepository,
   createLazyMonitoringRepository,
+  createLazyPlaygroundRepository,
   createLazyTourRepository,
   getAnalyticsRetentionDays,
 } from '../providers/index.js';
@@ -42,6 +45,7 @@ export interface AdminRouteDeps {
   analytics?: AnalyticsRepository;
   monitoring?: MonitoringRepository;
   tours?: TourRepository;
+  playgrounds?: PlaygroundRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -54,7 +58,13 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   const auth = createAdminAuthController(authDeps);
   const monitoringRepo = deps.monitoring ?? createLazyMonitoringRepository();
   const toursRepo = deps.tours ?? createLazyTourRepository();
-  const projects = createAdminProjectsController(deps.public, monitoringRepo, toursRepo);
+  const playgroundsRepo = deps.playgrounds ?? createLazyPlaygroundRepository();
+  const projects = createAdminProjectsController(
+    deps.public,
+    monitoringRepo,
+    toursRepo,
+    playgroundsRepo,
+  );
   const monitoring = createAdminMonitoringController(
     deps.public.projects,
     monitoringRepo,
@@ -87,6 +97,10 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   const documentation = createAdminDocumentationController(deps.public);
   const architecture = createAdminArchitectureController(deps.public);
   const tours = createAdminToursController(deps.public.projects, toursRepo);
+  const playgrounds = createAdminPlaygroundsController(
+    deps.public.projects,
+    playgroundsRepo,
+  );
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -147,6 +161,28 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.post('/projects/:slug/tours/:tourId/publish', tours.publish);
   router.post('/projects/:slug/tours/:tourId/unpublish', tours.unpublish);
   router.post('/projects/:slug/tours/:tourId/archive', tours.archive);
+  router.get('/projects/:slug/playgrounds', playgrounds.list);
+  router.post('/projects/:slug/playgrounds', playgrounds.create);
+  router.patch('/projects/:slug/playgrounds/order', playgrounds.reorder);
+  router.get('/projects/:slug/playgrounds/:playgroundId', playgrounds.detail);
+  router.patch('/projects/:slug/playgrounds/:playgroundId', playgrounds.update);
+  router.delete('/projects/:slug/playgrounds/:playgroundId', playgrounds.remove);
+  router.post(
+    '/projects/:slug/playgrounds/:playgroundId/publish',
+    playgrounds.publish,
+  );
+  router.post(
+    '/projects/:slug/playgrounds/:playgroundId/unpublish',
+    playgrounds.unpublish,
+  );
+  router.post(
+    '/projects/:slug/playgrounds/:playgroundId/archive',
+    playgrounds.archive,
+  );
+  router.post(
+    '/projects/:slug/playgrounds/:playgroundId/duplicate',
+    playgrounds.duplicate,
+  );
 
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);
