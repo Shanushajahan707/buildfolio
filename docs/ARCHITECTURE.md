@@ -94,6 +94,7 @@ Planned admin groups:
 /api/admin/questions
 /api/admin/uploads      # signed Cloudinary upload signatures + media deletion
 /api/admin/diagnostics
+/api/admin/projects/:slug/playgrounds  # playground CRUD, order, publish/unpublish/archive, duplicate
 ```
 
 The admin UI must not rely on frontend-only protection. Every protected endpoint independently verifies the session and role.
@@ -222,6 +223,16 @@ Endpoints: `GET /api/admin/analytics/tours/{overview,timeline,performance,compar
 ### Retention and limitations
 
 Raw events and sessions expire via `expiresAt` (default `ANALYTICS_RETENTION_DAYS`); daily aggregates persist longer. "All time" tour analytics are therefore bounded by raw-event retention — there is intentionally no permanent per-session store.
+
+## Playground architecture (Phase 22)
+
+Interactive demos live in a dedicated `project_playgrounds` collection — playground configuration is independent of project metadata, and a project may have zero or many playgrounds. Each playground embeds ordered modules whose `config` is a zod discriminated union keyed by module type (`interactive-ui`, `api-playground`, `simulated-app`, `data-visualization`, `guided-demo`, `external-sandbox`); `module.type` must equal `config.type`.
+
+- **Admin boundary**: playground writes are draft-tolerant, but publish re-validates every enabled module config (unique ids/orders, URL schemes, sandbox provider host allowlists, dataset/chart referential integrity, size/count caps in `PLAYGROUND_LIMITS`). Visibility follows the documentation model: `public` lists, `unlisted` resolves by direct link only, `private` never leaves the admin API.
+- **Public boundary**: list endpoints return published+public summaries; detail returns published non-private playgrounds with disabled modules stripped. Public DTOs contain only display/sample configuration — never credentials or internal fields.
+- **API playground execution is not a proxy**: `/api/public/projects/:slug/playgrounds/:playgroundSlug/execute` resolves a registered mock endpoint inside a published playground, validates visitor params against the declared schema (undeclared names rejected, typed coercion, required/defaults), enforces body-size limits, and returns the admin-authored canned response after bounded simulated latency. No outbound requests and no visitor code execution.
+- **Frontend**: public routes `/projects/[slug]/playgrounds[/:playgroundSlug]`; module components are client-side and lazy-rendered per active module. Demo state is versioned localStorage namespaced per project/playground/module with size caps and corrupt-payload recovery; resets are scoped to a single playground.
+- **Security**: no eval/Function, no arbitrary URLs (sandbox embeds restricted to provider host suffixes over https), no real payments/email/production mutations, no secrets in public config. External sandboxes render in sandboxed iframes.
 
 ## Deployment boundaries
 

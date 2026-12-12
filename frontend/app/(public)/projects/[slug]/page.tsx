@@ -20,6 +20,12 @@ import {
   ToursSection,
 } from "@/components/tours/TourCards";
 import type { PublicTourSummary } from "@/types/tour";
+import { getProjectPlaygrounds } from "@/lib/playgrounds-api";
+import {
+  FeaturedPlaygroundCard,
+  PlaygroundsSection,
+} from "@/components/playgrounds/PlaygroundCards";
+import type { PublicPlaygroundSummary } from "@/types/playground";
 
 export async function generateMetadata({
   params,
@@ -52,6 +58,11 @@ async function ProjectDetail({
   const toursResponse = await getProjectTours(project.slug);
   const tours: PublicTourSummary[] = toursResponse?.tours ?? [];
   const featuredTour = tours.find((tour) => tour.featured) ?? null;
+  const playgroundsResponse = await getProjectPlaygrounds(project.slug);
+  const playgrounds: PublicPlaygroundSummary[] =
+    playgroundsResponse?.playgrounds ?? [];
+  const featuredPlayground =
+    playgrounds.find((playground) => playground.featured) ?? null;
   const jsonLd = projectJsonLd(project);
 
   return (
@@ -150,6 +161,13 @@ async function ProjectDetail({
         <FeaturedTourCard projectSlug={project.slug} tour={featuredTour} />
       ) : null}
 
+      {featuredPlayground ? (
+        <FeaturedPlaygroundCard
+          projectSlug={project.slug}
+          playground={featuredPlayground}
+        />
+      ) : null}
+
       <AnalyticsSectionView
         eventType="project_details_opened"
         projectSlug={project.slug}
@@ -230,6 +248,20 @@ async function ProjectDetail({
             projectSlug={project.slug}
             tours={tours}
             featuredTour={featuredTour ?? undefined}
+          />
+        </AnalyticsSectionView>
+      ) : null}
+
+      {playgrounds.length > 0 ? (
+        <AnalyticsSectionView
+          eventType="playground_list_viewed"
+          projectSlug={project.slug}
+          metadata={{ section: "playgrounds", count: playgrounds.length }}
+        >
+          <PlaygroundsSection
+            projectSlug={project.slug}
+            playgrounds={playgrounds}
+            featuredPlayground={featuredPlayground ?? undefined}
           />
         </AnalyticsSectionView>
       ) : null}

@@ -4,6 +4,7 @@ import { createPublicArchitectureController } from '../controllers/public-archit
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
 import { createPublicMonitoringController } from '../controllers/public-monitoring.controller.js';
+import { createPublicPlaygroundsController } from '../controllers/public-playgrounds.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
 import { createPublicQuestionsController } from '../controllers/public-questions.controller.js';
 import { createPublicThemesController } from '../controllers/public-themes.controller.js';
@@ -13,10 +14,12 @@ import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import {
   createLazyMonitoringRepository,
+  createLazyPlaygroundRepository,
   createLazyTourRepository,
   getAnalyticsRetentionDays,
 } from '../providers/index.js';
@@ -27,6 +30,7 @@ export function createPublicRouter(
   analytics?: AnalyticsRepository,
   monitoring?: MonitoringRepository,
   tours?: TourRepository,
+  playgrounds?: PlaygroundRepository,
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -49,6 +53,15 @@ export function createPublicRouter(
     tours ?? createLazyTourRepository(),
     monitoring,
   );
+  const projectPlaygrounds = createPublicPlaygroundsController(
+    repos.projects,
+    playgrounds ?? createLazyPlaygroundRepository(),
+  );
+  const playgroundExecuteLimiter = createRateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    keyFn: (req) => req.ip ?? 'unknown',
+  });
 
   router.get('/projects', projects.list);
   router.get('/projects/featured', projects.featured);
@@ -69,6 +82,16 @@ export function createPublicRouter(
   router.get('/projects/:slug/status', status.projectStatus);
   router.get('/projects/:slug/tours', projectTours.list);
   router.get('/projects/:slug/tours/:tourSlug', projectTours.detail);
+  router.get('/projects/:slug/playgrounds', projectPlaygrounds.list);
+  router.get(
+    '/projects/:slug/playgrounds/:playgroundSlug',
+    projectPlaygrounds.detail,
+  );
+  router.post(
+    '/projects/:slug/playgrounds/:playgroundSlug/execute',
+    playgroundExecuteLimiter,
+    projectPlaygrounds.execute,
+  );
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);

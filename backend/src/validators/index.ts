@@ -67,6 +67,16 @@ export {
   monitoredResourceWriteSchema,
 } from './monitoring.validator.js';
 export {
+  playgroundExecuteSchema,
+  playgroundIdParamsSchema,
+  playgroundModuleConfigSchema,
+  playgroundParamsSchema,
+  playgroundPatchSchema,
+  playgroundReorderSchema,
+  playgroundStatusSchema,
+  playgroundWriteSchema,
+} from './playground.validator.js';
+export {
   tourIdParamsSchema,
   tourParamsSchema,
   tourPatchSchema,

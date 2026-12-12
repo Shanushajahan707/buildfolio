@@ -215,6 +215,21 @@ export async function ensureIndexes(): Promise<void> {
     },
   ]);
 
+  await db.collection('project_playgrounds').createIndexes([
+    { key: { id: 1 }, name: 'playground_id_unique', unique: true },
+    {
+      key: { projectId: 1, slug: 1 },
+      name: 'playground_slug_unique',
+      unique: true,
+    },
+    { key: { projectId: 1, order: 1 }, name: 'playgrounds_by_project' },
+    { key: { projectSlug: 1 }, name: 'playgrounds_by_slug' },
+    {
+      key: { projectId: 1, status: 1, visibility: 1 },
+      name: 'playgrounds_public',
+    },
+  ]);
+
   await db.collection('monitoring_daily').createIndexes([
     { key: { key: 1 }, name: 'monitoring_daily_key_unique', unique: true },
     { key: { resourceId: 1, date: 1 }, name: 'monitoring_daily_resource' },

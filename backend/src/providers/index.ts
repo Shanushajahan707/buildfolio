@@ -2,6 +2,7 @@ import type { AdminRepositories, PublicRepositories } from '../repositories/inde
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { CommunityRepository } from '../repositories/community.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
+import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { QuestionRepository } from '../repositories/question.repository.js';
 import type { ThemeRepository } from '../repositories/theme.repository.js';
@@ -12,6 +13,7 @@ import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createCommunityRepository } from './community.repository.js';
 import { createMonitoringRepository } from './monitoring.repository.js';
+import { createPlaygroundRepository } from './playground.repository.js';
 import { createProjectRepository } from './project.repository.js';
 import { createQuestionRepository } from './question.repository.js';
 import { createThemeRepository } from './theme.repository.js';
@@ -305,6 +307,31 @@ export function createLazyTourRepository(): TourRepository {
     setStatus: (tourId, status, publishedAt) =>
       load().then((repo) => repo.setStatus(tourId, status, publishedAt)),
     delete: (tourId) => load().then((repo) => repo.delete(tourId)),
+    deleteByProject: (projectId) =>
+      load().then((repo) => repo.deleteByProject(projectId)),
+    listPublicForProject: (projectId, options) =>
+      load().then((repo) => repo.listPublicForProject(projectId, options)),
+  };
+}
+
+export function createLazyPlaygroundRepository(): PlaygroundRepository {
+  const load = lazy(async () => createPlaygroundRepository(await getDatabase()));
+  return {
+    listForProject: (projectId) =>
+      load().then((repo) => repo.listForProject(projectId)),
+    listByProjectSlug: (projectSlug) =>
+      load().then((repo) => repo.listByProjectSlug(projectSlug)),
+    findById: (playgroundId) =>
+      load().then((repo) => repo.findById(playgroundId)),
+    findBySlug: (projectId, slug) =>
+      load().then((repo) => repo.findBySlug(projectId, slug)),
+    create: (projectId, projectSlug, write) =>
+      load().then((repo) => repo.create(projectId, projectSlug, write)),
+    update: (playgroundId, patch) =>
+      load().then((repo) => repo.update(playgroundId, patch)),
+    setStatus: (playgroundId, status, publishedAt) =>
+      load().then((repo) => repo.setStatus(playgroundId, status, publishedAt)),
+    delete: (playgroundId) => load().then((repo) => repo.delete(playgroundId)),
     deleteByProject: (projectId) =>
       load().then((repo) => repo.deleteByProject(projectId)),
     listPublicForProject: (projectId, options) =>

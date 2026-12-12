@@ -52,6 +52,10 @@ interface ToursIndex {
   tours: { slug: string; stepCount: number }[];
 }
 
+interface PlaygroundsIndex {
+  playgrounds: { slug: string; moduleCount: number }[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
@@ -144,6 +148,24 @@ async function fetchProjectTours(slug: string): Promise<ToursIndex | null> {
       return null;
     }
     return (await response.json()) as ToursIndex;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchProjectPlaygrounds(slug: string): Promise<PlaygroundsIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/projects/${encodeURIComponent(slug)}/playgrounds`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as PlaygroundsIndex;
   } catch {
     return null;
   }
@@ -312,6 +334,28 @@ async function collectEntries(): Promise<SitemapEntry[]> {
         if (tour.stepCount === 0) continue;
         push({
           url: `${SITE_URL}/projects/${project.slug}/tours/${tour.slug}`,
+          lastModified,
+          changeFrequency: "monthly",
+          priority: 0.5,
+        });
+      }
+    }
+    // Playground URLs are only emitted for published + public playgrounds
+    // with at least one module — the public playgrounds API never exposes
+    // drafts, private, archived, or unlisted playgrounds.
+    const playgroundResults = await Promise.all(
+      projects.map((project) => fetchProjectPlaygrounds(project.slug)),
+    );
+    for (const [index, playgrounds] of playgroundResults.entries()) {
+      if (!playgrounds || playgrounds.playgrounds.length === 0) continue;
+      const project = projects[index];
+      if (!project) continue;
+      const lastModified =
+        project.updatedAt ?? project.publishedAt ?? undefined;
+      for (const playground of playgrounds.playgrounds) {
+        if (playground.moduleCount === 0) continue;
+        push({
+          url: `${SITE_URL}/projects/${project.slug}/playgrounds/${playground.slug}`,
           lastModified,
           changeFrequency: "monthly",
           priority: 0.5,

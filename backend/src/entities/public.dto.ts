@@ -42,6 +42,11 @@ import type {
   TourStepContent,
   TourTarget,
 } from './tour.entity.js';
+import type {
+  PlaygroundModuleConfig,
+  PlaygroundModuleType,
+  PlaygroundType,
+} from './playground.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -667,4 +672,58 @@ export interface PublicTourDetailDto {
   visibility: 'public' | 'unlisted';
   stepCount: number;
   steps: PublicTourStepDto[];
+}
+
+// ----- Phase 22: interactive project playgrounds -----
+
+export interface PublicPlaygroundImageDto {
+  url: string;
+  alt: string;
+  caption: string | null;
+  publicId: string | null;
+}
+
+export interface PublicPlaygroundSummaryDto {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicPlaygroundImageDto | null;
+  playgroundType: PlaygroundType;
+  estimatedDurationMinutes: number | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  moduleCount: number;
+  moduleTypes: PlaygroundModuleType[];
+  featured: boolean;
+}
+
+export interface PublicPlaygroundModuleDto {
+  id: string;
+  title: string;
+  description: string | null;
+  type: PlaygroundModuleType;
+  order: number;
+  instructions: string | null;
+  config: PlaygroundModuleConfig;
+}
+
+export interface PublicPlaygroundDetailDto {
+  projectSlug: string;
+  projectTitle: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicPlaygroundImageDto | null;
+  playgroundType: PlaygroundType;
+  estimatedDurationMinutes: number | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  visibility: 'public' | 'unlisted';
+  demoNotice: string | null;
+  moduleCount: number;
+  modules: PublicPlaygroundModuleDto[];
 }

@@ -55,6 +55,15 @@ export const ANALYTICS_EVENT_TYPES = [
   'tour_abandoned',
   'tour_resource_opened',
   'tour_restarted',
+  'playground_list_viewed',
+  'playground_viewed',
+  'playground_started',
+  'playground_module_viewed',
+  'playground_module_completed',
+  'playground_interaction',
+  'playground_reset',
+  'playground_exited',
+  'playground_api_executed',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
@@ -108,6 +117,14 @@ export const ANALYTICS_METADATA_KEYS = [
   'completionPercentage',
   'resourceType',
   'count',
+  'playground',
+  'playgroundType',
+  'moduleId',
+  'moduleType',
+  'endpointId',
+  'outcome',
+  'durationMs',
+  'moduleCount',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 
