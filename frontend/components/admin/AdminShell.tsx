@@ -65,6 +65,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       active: pathname.startsWith("/console/questions"),
     },
     {
+      href: "/console/learning-paths",
+      label: "Learning paths",
+      active: pathname.startsWith("/console/learning-paths"),
+    },
+    {
       href: "/console/themes",
       label: "Themes",
       active: pathname.startsWith("/console/themes"),

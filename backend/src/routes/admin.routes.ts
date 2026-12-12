@@ -5,6 +5,8 @@ import { createAdminAuthController } from '../controllers/admin-auth.controller.
 import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
 import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
+import { createAdminLearningPathAnalyticsController } from '../controllers/admin-learning-path-analytics.controller.js';
+import { createAdminLearningPathsController } from '../controllers/admin-learning-paths.controller.js';
 import { createAdminMonitoringController } from '../controllers/admin-monitoring.controller.js';
 import { createAdminPlaygroundsController } from '../controllers/admin-playgrounds.controller.js';
 import { createAdminProjectsController } from '../controllers/admin-projects.controller.js';
@@ -23,12 +25,14 @@ import {
   type MediaProvider,
 } from '../providers/cloudinary.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import {
   createLazyAnalyticsRepository,
+  createLazyLearningPathRepository,
   createLazyMonitoringRepository,
   createLazyPlaygroundRepository,
   createLazyTourRepository,
@@ -46,6 +50,7 @@ export interface AdminRouteDeps {
   monitoring?: MonitoringRepository;
   tours?: TourRepository;
   playgrounds?: PlaygroundRepository;
+  learningPaths?: LearningPathRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -59,6 +64,8 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   const monitoringRepo = deps.monitoring ?? createLazyMonitoringRepository();
   const toursRepo = deps.tours ?? createLazyTourRepository();
   const playgroundsRepo = deps.playgrounds ?? createLazyPlaygroundRepository();
+  const learningPathsRepo =
+    deps.learningPaths ?? createLazyLearningPathRepository();
   const projects = createAdminProjectsController(
     deps.public,
     monitoringRepo,
@@ -101,6 +108,16 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     deps.public.projects,
     playgroundsRepo,
   );
+  const learningPaths = createAdminLearningPathsController(
+    deps.public.projects,
+    toursRepo,
+    playgroundsRepo,
+    learningPathsRepo,
+  );
+  const learningPathAnalytics = createAdminLearningPathAnalyticsController({
+    analytics: analyticsRepo,
+    learningPaths: learningPathsRepo,
+  });
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -184,6 +201,18 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     playgrounds.duplicate,
   );
 
+  router.get('/learning-paths', learningPaths.list);
+  router.post('/learning-paths', learningPaths.create);
+  router.patch('/learning-paths/order', learningPaths.reorder);
+  router.get('/learning-paths/slug/:slug', learningPaths.detailBySlug);
+  router.get('/learning-paths/:id', learningPaths.detail);
+  router.patch('/learning-paths/:id', learningPaths.update);
+  router.delete('/learning-paths/:id', learningPaths.remove);
+  router.post('/learning-paths/:id/publish', learningPaths.publish);
+  router.post('/learning-paths/:id/unpublish', learningPaths.unpublish);
+  router.post('/learning-paths/:id/archive', learningPaths.archive);
+  router.post('/learning-paths/:id/duplicate', learningPaths.duplicate);
+
   router.get('/questions/templates', questions.listTemplates);
   router.post('/questions/templates', questions.createTemplate);
   router.patch('/questions/templates/:key', questions.updateTemplate);
@@ -222,6 +251,15 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
   router.get(
     '/analytics/projects/:slug/tours/:tourSlug',
     tourAnalytics.detail,
+  );
+  router.get('/analytics/learning-paths/overview', learningPathAnalytics.overview);
+  router.get(
+    '/analytics/learning-paths/performance',
+    learningPathAnalytics.performance,
+  );
+  router.get(
+    '/analytics/learning-paths/:slug',
+    learningPathAnalytics.detail,
   );
 
   router.get('/seo/overview', seo.overview);

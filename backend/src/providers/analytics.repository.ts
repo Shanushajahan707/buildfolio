@@ -16,6 +16,7 @@ import type {
   AnalyticsRepository,
   AnalyticsSessionStats,
   AnalyticsSessionTouch,
+  LearningPathSessionEvent,
   TourDiscoveryRow,
   TourResourceRow,
   TourSessionEvent,
@@ -44,6 +45,11 @@ const GROUP_FIELD_PATHS: Record<AnalyticsGroupField, string> = {
   'metadata.targetSlug': '$metadata.targetSlug',
   'metadata.sourceSlug': '$metadata.sourceSlug',
   'metadata.section': '$metadata.section',
+  'metadata.learningPath': '$metadata.learningPath',
+  'metadata.sectionId': '$metadata.sectionId',
+  'metadata.itemId': '$metadata.itemId',
+  'metadata.itemType': '$metadata.itemType',
+  'metadata.outcome': '$metadata.outcome',
 };
 
 const PROJECT_INTERACTION_TYPES = [
@@ -57,6 +63,18 @@ const PROJECT_INTERACTION_TYPES = [
 ] as const;
 
 const TOUR_PATH_REGEX = '^/projects/[^/?#]+/tours/[^/?#]+';
+const LEARNING_PATH_REGEX = '^/learning-paths/([^/?#]+)';
+const LEARNING_PATH_PLAYER_EVENT_TYPES = [
+  'learning_path_viewed',
+  'learning_path_started',
+  'learning_item_viewed',
+  'learning_item_completed',
+  'learning_item_skipped',
+  'learning_path_completed',
+  'learning_path_abandoned',
+  'learning_path_restarted',
+  'learning_assessment_submitted',
+] as const;
 const TOUR_PLAYER_EVENT_TYPES = [
   'tour_started',
   'tour_step_viewed',
@@ -768,6 +786,120 @@ export function createAnalyticsRepository(db: Db): AnalyticsRepository {
         abandons: row.abandons,
         stepViews: row.stepViews,
         resourceOpens: row.resourceOpens,
+      }));
+    },
+
+    async learningPathDiscovery(range) {
+      const rows = await events()
+        .aggregate<{
+          _id: string;
+          views: number;
+          sessions: string[];
+        }>([
+          {
+            $match: {
+              createdAt: { $gte: range.from, $lt: range.to },
+              eventType: 'page_view',
+              pagePath: { $regex: LEARNING_PATH_REGEX },
+            },
+          },
+          {
+            $project: {
+              sessionId: 1,
+              captures: {
+                $regexFind: {
+                  input: '$pagePath',
+                  regex: LEARNING_PATH_REGEX,
+                },
+              },
+            },
+          },
+          { $match: { 'captures.captures': { $ne: null } } },
+          {
+            $group: {
+              _id: { $arrayElemAt: ['$captures.captures', 0] },
+              views: { $sum: 1 },
+              sessions: { $addToSet: '$sessionId' },
+            },
+          },
+          { $sort: { views: -1 } },
+        ])
+        .toArray();
+      return rows.map((row) => ({
+        pathSlug: String(row._id),
+        views: row.views,
+        uniqueSessions: row.sessions.length,
+      }));
+    },
+
+    async learningPathSessionEvents(range, scope) {
+      const match = mergeMatch(
+        rangeFilter(range),
+        { eventType: { $in: [...LEARNING_PATH_PLAYER_EVENT_TYPES] } },
+        { 'metadata.learningPath': { $nin: [null, ''] } },
+        scope?.pathSlug ? { 'metadata.learningPath': scope.pathSlug } : {},
+      );
+      const rows = await events()
+        .aggregate<{
+          _id: { pathSlug: string | null; sessionId: string };
+          events: Array<{
+            type: AnalyticsEventDocument['eventType'];
+            sectionId: unknown;
+            itemId: unknown;
+            itemType: unknown;
+            itemPosition: unknown;
+            completionPercentage: unknown;
+            score: unknown;
+            outcome: unknown;
+            at: Date;
+          }>;
+        }>([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                pathSlug: '$metadata.learningPath',
+                sessionId: '$sessionId',
+              },
+              events: {
+                $push: {
+                  type: '$eventType',
+                  sectionId: { $ifNull: ['$metadata.sectionId', null] },
+                  itemId: { $ifNull: ['$metadata.itemId', null] },
+                  itemType: { $ifNull: ['$metadata.itemType', null] },
+                  itemPosition: { $ifNull: ['$metadata.itemPosition', null] },
+                  completionPercentage: {
+                    $ifNull: ['$metadata.completionPercentage', null],
+                  },
+                  score: { $ifNull: ['$metadata.score', null] },
+                  outcome: { $ifNull: ['$metadata.outcome', null] },
+                  at: '$createdAt',
+                },
+              },
+            },
+          },
+        ])
+        .toArray();
+      const str = (value: unknown): string | null =>
+        typeof value === 'string' && value ? value : null;
+      const num = (value: unknown): number | null =>
+        typeof value === 'number' && Number.isFinite(value) ? value : null;
+      return rows.map((row) => ({
+        pathSlug: row._id.pathSlug ?? null,
+        sessionId: row._id.sessionId,
+        events: row.events.map(
+          (event): LearningPathSessionEvent => ({
+            type: event.type,
+            sectionId: str(event.sectionId),
+            itemId: str(event.itemId),
+            itemType: str(event.itemType),
+            itemPosition: num(event.itemPosition),
+            completionPercentage: num(event.completionPercentage),
+            score: num(event.score),
+            outcome: str(event.outcome),
+            at: event.at instanceof Date ? event.at : new Date(event.at),
+          }),
+        ),
       }));
     },
   };

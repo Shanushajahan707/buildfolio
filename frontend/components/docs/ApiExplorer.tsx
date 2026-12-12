@@ -13,6 +13,42 @@ const REQUEST_TIMEOUT_MS = 15000;
 const MAX_RESPONSE_CHARS = 512_000;
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH"]);
 
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]"
+  );
+}
+
+/**
+ * Rewrites requests aimed at this site's own API (or a loopback sandbox
+ * address) to the same-origin `/api-proxy` rewrite so the browser never
+ * makes a cross-origin call and CORS cannot block it. External API base
+ * URLs are left untouched — those are called directly and must allow CORS.
+ */
+function resolveFetchUrl(url: string): string {
+  let parsed: URL;
+  let apiBase: URL;
+  try {
+    parsed = new URL(url);
+    apiBase = new URL(API_BASE_URL);
+  } catch {
+    return url;
+  }
+  const isOwnApi = parsed.host === apiBase.host;
+  const isLoopback = isLoopbackHost(parsed.hostname);
+  if ((!isOwnApi && !isLoopback) || !parsed.pathname.startsWith("/api/")) {
+    return url;
+  }
+  const proxiedPath = parsed.pathname.replace(/^\/api/, "");
+  return `/api-proxy${proxiedPath}${parsed.search}`;
+}
+
 interface ParamValues {
   [key: string]: string;
 }
@@ -318,7 +354,7 @@ export function ApiExplorer({
     setPending(true);
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(resolveFetchUrl(url), {
         method: endpoint.method,
         headers,
         body,
@@ -361,7 +397,7 @@ export function ApiExplorer({
         isAbort
           ? `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s.`
           : isCors
-            ? "Request blocked — the API likely does not allow cross-origin (CORS) requests from this site. The playground calls the API directly from your browser; a server-side proxy is intentionally not used."
+            ? "Request blocked — the API likely does not allow cross-origin (CORS) requests from this site. Requests to this site's own API go through a same-origin proxy; external APIs are called directly from your browser."
             : err instanceof Error
               ? err.message
               : "Request failed.",
@@ -473,16 +509,17 @@ export function ApiExplorer({
           ) : null}
           {api.securityNotes ? <p className="mt-1">{api.securityNotes}</p> : null}
           <p className="mt-2 text-xs text-amber-100/70">
-            Requests run directly from your browser against the configured API.
-            Anything you type here is visible to you and the API provider — never
-            enter secrets you would not share publicly.
+            Requests to this site&rsquo;s own API are sent through a same-origin
+            proxy; external APIs are called directly from your browser and
+            must allow CORS. Anything you type here is visible to you and the
+            API provider — never enter secrets you would not share publicly.
           </p>
         </div>
       ) : (
         <p className="mt-4 rounded-2xl border border-border bg-surface/50 px-5 py-3 text-xs text-muted">
-          Requests run directly from your browser against the configured API and
-          respect its CORS policy. Do not enter secrets you would not share
-          publicly.
+          Requests to this site&rsquo;s own API go through a same-origin proxy;
+          external APIs are called directly from your browser and must allow
+          CORS. Do not enter secrets you would not share publicly.
         </p>
       )}
 

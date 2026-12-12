@@ -562,3 +562,28 @@ Acceptance criteria:
 - Unlisted tours work via direct link with `noindex`; private tours never appear publicly.
 - API endpoints and monitoring internals are never exposed or executed through tours.
 - Phases 1–19 functionality preserved; all checks green.
+
+## Phase 23 — Curated learning paths & project journeys
+
+Goal: admin-curated, cross-project learning journeys that sequence project introductions, stories, docs, architecture, tours, playgrounds, external links, custom content, knowledge checks, and practical exercises — with browser-local progress, secure server-side assessment scoring, analytics, and SEO.
+
+Reference: branch `feature/phase-23-learning-paths`.
+
+Tasks:
+
+- [x] 23.1 Domain model: `entities/learning-path.entity.ts` — platform-level `learning_paths` collection; ordered sections/items; resource discriminated union over 10 types; `LEARNING_PATH_LIMITS` bounds.
+- [x] 23.2 Backend: mapper/provider/repository + lazy DI; admin usecase (CRUD/publish/unpublish/archive/reorder/duplicate); publish-time reference validation against live project data with structured issues; public usecase with safe DTOs (`available`/`unavailableReason`, resolved hrefs); answer keys stripped from public payloads.
+- [x] 23.3 Knowledge checks & exercises: 4 question kinds, hints/explanations/points/pass threshold; server-side scoring endpoint revealing answers only post-submit; exercise criteria + reflection with explicit completion.
+- [x] 23.4 Public UI: `/learning-paths` discovery (URL-driven search/filter/sort/pagination) and `/learning-paths/[slug]` detail; `/learning-paths/[slug]/learn` player — 3-pane desktop / collapsible mobile, keyboard nav, resume/reset, all resource renderers.
+- [x] 23.5 Progress: versioned localStorage namespaced per path; corrupt recovery; removed-item pruning; reorder-safe stable ids; per-path isolation; required-gated completion.
+- [x] 23.6 Admin UI: `/console/learning-paths` list + `/console/learning-paths/[id]` editor with live-data resource pickers, knowledge-check and exercise editors, content-block editor, publish issue surfacing.
+- [x] 23.7 Analytics & SEO: 10 privacy-safe events on the existing pipeline; repo aggregations for discovery/sessions; `/console/analytics/learning-paths` dashboard (overview, funnel, per-path performance, item/section/assessment detail); `learningPathMetadata`/`learningPathJsonLd`; sitemap emits public paths only; unlisted → `noindex`; `/learn` → `noindex,nofollow`.
+- [x] 23.8 Tests & verification: backend 31 + frontend 11 new tests; full suites/builds green.
+
+Acceptance criteria:
+
+- Publishing is blocked while any resource reference fails validation; drafts tolerate broken refs surfaced as issues.
+- Assessment answers are never exposed before submission; scoring is server-side.
+- Unlisted paths work via direct link with `noindex`; private paths never appear publicly.
+- Progress persists locally without accounts; resume and per-path reset work.
+- Phases 1–22 functionality preserved; all checks green.

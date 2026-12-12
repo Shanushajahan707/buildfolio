@@ -251,3 +251,14 @@ Interactive demos live in a dedicated `project_playgrounds` collection — playg
 - Media: validated uploads, MIME checks, size limits, and safe URLs.
 - Content: structured safe rendering, no arbitrary executable HTML.
 - Errors: centralized safe responses without leaking internals.
+
+## Learning path architecture (Phase 23)
+
+Curated learning journeys live in a dedicated `learning_paths` collection — platform-scoped (not project-scoped) so one path can span many projects. Each path embeds ordered sections, each containing ordered items whose `resource` is a zod discriminated union over ten types (`project`, `project-story`, `documentation`, `architecture`, `guided-tour`, `playground`, `external-link`, `custom-content`, `knowledge-check`, `practical-exercise`); `item.type` must equal `resource.type`.
+
+- **Reference integrity**: draft writes tolerate incomplete references; `publish` runs `collectLearningPathIssues` which resolves every project-scoped resource against live project/tour/playground/docs/architecture data and rejects with structured per-item issues. Public DTOs degrade deleted resources to `available: false` + `unavailableReason` rather than failing the path.
+- **Answer secrecy**: knowledge-check `correctOptionIds`/`acceptedAnswers` never appear in public DTOs; `POST /api/public/learning-paths/:slug/assessments/:itemId/submit` scores server-side and returns per-question feedback including correct options only after submission.
+- **Visibility**: `public` appears in listings/sitemap; `unlisted` resolves by direct link with `noindex`; `private` never leaves the admin API.
+- **Progress**: browser-local versioned localStorage (`pu-learning-path-progress:{slug}`), stable item ids survive reordering, corrupt payloads recover, reset is per-path. No accounts or PII.
+- **Analytics**: ten `learning_path_*`/`learning_item_*`/`learning_assessment_*` events reuse the Phase 14 pipeline with whitelisted metadata (`learningPath`, `sectionId`, `itemId`, `itemType`, `itemPosition`, `itemRequired`, `completionPercentage`, `score`, `outcome`); aggregations derive discovery views, per-session funnels, item drop-off, section performance, and assessment pass rates for `/console/analytics/learning-paths`.
+- **Frontend**: `/learning-paths` (URL-driven discovery), `/learning-paths/[slug]` (detail), `/learning-paths/[slug]/learn` (player reusing `TourStepContentBlocks` for custom content); admin at `/console/learning-paths` with live-data resource pickers.

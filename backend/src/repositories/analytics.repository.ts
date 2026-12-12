@@ -33,7 +33,12 @@ export type AnalyticsGroupField =
   | 'metadata.linkKind'
   | 'metadata.targetSlug'
   | 'metadata.sourceSlug'
-  | 'metadata.section';
+  | 'metadata.section'
+  | 'metadata.learningPath'
+  | 'metadata.sectionId'
+  | 'metadata.itemId'
+  | 'metadata.itemType'
+  | 'metadata.outcome';
 
 export interface AnalyticsGroupQuery extends AnalyticsRangeQuery {
   field: AnalyticsGroupField;
@@ -167,6 +172,34 @@ export interface TourTimelineRow {
   resourceOpens: number;
 }
 
+export interface LearningPathDiscoveryRow {
+  pathSlug: string;
+  views: number;
+  uniqueSessions: number;
+}
+
+export interface LearningPathSessionEvent {
+  type: AnalyticsEventDocument['eventType'];
+  sectionId: string | null;
+  itemId: string | null;
+  itemType: string | null;
+  itemPosition: number | null;
+  completionPercentage: number | null;
+  score: number | null;
+  outcome: string | null;
+  at: Date;
+}
+
+export interface LearningPathSessionRow {
+  pathSlug: string | null;
+  sessionId: string;
+  events: LearningPathSessionEvent[];
+}
+
+export interface LearningPathAnalyticsScope {
+  pathSlug?: string;
+}
+
 export interface AnalyticsRepository {
   insertEvents(events: AnalyticsEventDocument[]): Promise<void>;
   touchSessions(touches: AnalyticsSessionTouch[]): Promise<Set<string>>;
@@ -205,4 +238,11 @@ export interface AnalyticsRepository {
     scope?: TourAnalyticsScope,
   ): Promise<TourResourceRow[]>;
   tourTimeline(range: AnalyticsRangeQuery): Promise<TourTimelineRow[]>;
+  learningPathDiscovery(
+    range: AnalyticsRangeQuery,
+  ): Promise<LearningPathDiscoveryRow[]>;
+  learningPathSessionEvents(
+    range: AnalyticsRangeQuery,
+    scope?: LearningPathAnalyticsScope,
+  ): Promise<LearningPathSessionRow[]>;
 }

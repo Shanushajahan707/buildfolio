@@ -1,6 +1,7 @@
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { CommunityRepository } from '../repositories/community.repository.js';
+import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
@@ -12,6 +13,7 @@ import { createAdminRepository } from './admin.repository.js';
 import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createCommunityRepository } from './community.repository.js';
+import { createLearningPathRepository } from './learning-path.repository.js';
 import { createMonitoringRepository } from './monitoring.repository.js';
 import { createPlaygroundRepository } from './playground.repository.js';
 import { createProjectRepository } from './project.repository.js';
@@ -201,6 +203,10 @@ export function createLazyAnalyticsRepository(): AnalyticsRepository {
     tourResourceEngagement: (range, scope) =>
       load().then((repo) => repo.tourResourceEngagement(range, scope)),
     tourTimeline: (range) => load().then((repo) => repo.tourTimeline(range)),
+    learningPathDiscovery: (range) =>
+      load().then((repo) => repo.learningPathDiscovery(range)),
+    learningPathSessionEvents: (range, scope) =>
+      load().then((repo) => repo.learningPathSessionEvents(range, scope)),
   };
 }
 
@@ -336,6 +342,25 @@ export function createLazyPlaygroundRepository(): PlaygroundRepository {
       load().then((repo) => repo.deleteByProject(projectId)),
     listPublicForProject: (projectId, options) =>
       load().then((repo) => repo.listPublicForProject(projectId, options)),
+  };
+}
+
+export function createLazyLearningPathRepository(): LearningPathRepository {
+  const load = lazy(async () => createLearningPathRepository(await getDatabase()));
+  return {
+    listAll: () => load().then((repo) => repo.listAll()),
+    listPublic: (query) => load().then((repo) => repo.listPublic(query)),
+    listPublicCategories: () =>
+      load().then((repo) => repo.listPublicCategories()),
+    findById: (id) => load().then((repo) => repo.findById(id)),
+    findBySlug: (slug) => load().then((repo) => repo.findBySlug(slug)),
+    findPublicBySlug: (slug) =>
+      load().then((repo) => repo.findPublicBySlug(slug)),
+    create: (write) => load().then((repo) => repo.create(write)),
+    update: (id, patch) => load().then((repo) => repo.update(id, patch)),
+    setStatus: (id, status, publishedAt) =>
+      load().then((repo) => repo.setStatus(id, status, publishedAt)),
+    delete: (id) => load().then((repo) => repo.delete(id)),
   };
 }
 

@@ -56,6 +56,10 @@ interface PlaygroundsIndex {
   playgrounds: { slug: string; moduleCount: number }[];
 }
 
+interface LearningPathsIndex {
+  items: { slug: string; publishedAt: string | null }[];
+}
+
 interface SitemapEntry {
   url: string;
   lastModified?: string;
@@ -171,6 +175,24 @@ async function fetchProjectPlaygrounds(slug: string): Promise<PlaygroundsIndex |
   }
 }
 
+async function fetchLearningPaths(): Promise<LearningPathsIndex | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/public/learning-paths?limit=100`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        next: { revalidate: 300 },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as LearningPathsIndex;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchProjects(): Promise<ProjectSummary[]> {
   const projects: ProjectSummary[] = [];
   let cursor: string | null = null;
@@ -207,6 +229,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
   { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
   { url: `${SITE_URL}/status`, changeFrequency: "hourly", priority: 0.5 },
+  { url: `${SITE_URL}/learning-paths`, changeFrequency: "weekly", priority: 0.7 },
 ];
 
 /**
@@ -361,6 +384,18 @@ async function collectEntries(): Promise<SitemapEntry[]> {
           priority: 0.5,
         });
       }
+    }
+    // Learning path URLs come from the public list endpoint, which only
+    // returns published + public paths — drafts, private, and unlisted paths
+    // can never leak into the sitemap.
+    const learningPaths = await fetchLearningPaths();
+    for (const path of learningPaths?.items ?? []) {
+      push({
+        url: `${SITE_URL}/learning-paths/${path.slug}`,
+        lastModified: path.publishedAt ?? undefined,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      });
     }
     for (const name of technologies) {
       push({

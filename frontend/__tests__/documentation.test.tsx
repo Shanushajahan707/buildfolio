@@ -191,6 +191,36 @@ describe("ApiExplorer", () => {
     );
   });
 
+  it("routes requests to the site's own API through /api-proxy", async () => {
+    fetchMock.mockResolvedValue({
+      status: 200,
+      statusText: "OK",
+      headers: { entries: () => [["content-type", "application/json"]] },
+      text: async () => JSON.stringify({ ok: true }),
+    } as unknown as Response);
+    const api = apiDocs([
+      apiEndpoint({ path: "/api/public/widgets/{id}" }),
+    ]);
+    api.environments = [
+      {
+        id: "env-local",
+        name: "Sandbox",
+        baseUrl: "http://localhost:4000",
+        description: null,
+        isDefault: true,
+      },
+    ];
+    render(<ApiExplorer api={api} projectSlug="demo" />);
+    fireEvent.click(screen.getByRole("button", { name: /execute|send/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/200/)).toBeInTheDocument(),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api-proxy/public/widgets/42",
+      expect.objectContaining({ method: "GET", credentials: "omit" }),
+    );
+  });
+
   it("shows an error state when the request fails", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     const api = apiDocs([apiEndpoint()]);

@@ -3,6 +3,7 @@ import { createAnalyticsController } from '../controllers/analytics.controller.j
 import { createPublicArchitectureController } from '../controllers/public-architecture.controller.js';
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
+import { createPublicLearningPathsController } from '../controllers/public-learning-paths.controller.js';
 import { createPublicMonitoringController } from '../controllers/public-monitoring.controller.js';
 import { createPublicPlaygroundsController } from '../controllers/public-playgrounds.controller.js';
 import { createPublicProjectsController } from '../controllers/public-projects.controller.js';
@@ -13,11 +14,13 @@ import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
 import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import {
+  createLazyLearningPathRepository,
   createLazyMonitoringRepository,
   createLazyPlaygroundRepository,
   createLazyTourRepository,
@@ -31,6 +34,7 @@ export function createPublicRouter(
   monitoring?: MonitoringRepository,
   tours?: TourRepository,
   playgrounds?: PlaygroundRepository,
+  learningPaths?: LearningPathRepository,
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -55,6 +59,12 @@ export function createPublicRouter(
   );
   const projectPlaygrounds = createPublicPlaygroundsController(
     repos.projects,
+    playgrounds ?? createLazyPlaygroundRepository(),
+  );
+  const learningPathRoutes = createPublicLearningPathsController(
+    learningPaths ?? createLazyLearningPathRepository(),
+    repos.projects,
+    tours ?? createLazyTourRepository(),
     playgrounds ?? createLazyPlaygroundRepository(),
   );
   const playgroundExecuteLimiter = createRateLimit({
@@ -92,6 +102,14 @@ export function createPublicRouter(
     playgroundExecuteLimiter,
     projectPlaygrounds.execute,
   );
+  router.get('/learning-paths', learningPathRoutes.list);
+  router.get('/learning-paths/:slug/items/:itemId', learningPathRoutes.item);
+  router.post(
+    '/learning-paths/:slug/assessments/:itemId/submit',
+    playgroundExecuteLimiter,
+    learningPathRoutes.submitAssessment,
+  );
+  router.get('/learning-paths/:slug', learningPathRoutes.detail);
   router.get('/projects/:slug', projects.detail);
 
   router.get('/themes/active', themes.active);
