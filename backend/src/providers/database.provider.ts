@@ -230,6 +230,27 @@ export async function ensureIndexes(): Promise<void> {
     },
   ]);
 
+  await db.collection('learning_paths').createIndexes([
+    { key: { slug: 1 }, name: 'slug_unique', unique: true },
+    { key: { id: 1 }, name: 'id_unique', unique: true },
+    {
+      key: { status: 1, visibility: 1, featured: -1, order: 1 },
+      name: 'learning_paths_public',
+    },
+    {
+      key: { status: 1, visibility: 1, publishedAt: -1 },
+      name: 'learning_paths_latest',
+    },
+    {
+      key: { status: 1, visibility: 1, category: 1 },
+      name: 'learning_paths_category',
+    },
+    {
+      key: { status: 1, visibility: 1, difficulty: 1 },
+      name: 'learning_paths_difficulty',
+    },
+  ]);
+
   await db.collection('monitoring_daily').createIndexes([
     { key: { key: 1 }, name: 'monitoring_daily_key_unique', unique: true },
     { key: { resourceId: 1, date: 1 }, name: 'monitoring_daily_resource' },

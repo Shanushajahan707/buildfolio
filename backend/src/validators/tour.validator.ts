@@ -25,7 +25,7 @@ const safeHttpUrl = z
 const idSchema = z.string().trim().min(1).max(80);
 const slugSchema = projectSlugSchema;
 
-const tourStepContentSchema = z.discriminatedUnion('type', [
+export const tourStepContentSchema = z.discriminatedUnion('type', [
   z.object({
     id: idSchema,
     type: z.literal('text'),

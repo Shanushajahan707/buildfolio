@@ -47,6 +47,11 @@ import type {
   PlaygroundModuleType,
   PlaygroundType,
 } from './playground.entity.js';
+import type {
+  ExerciseCriterion,
+  KnowledgeQuestionKind,
+  LearningItemType,
+} from './learning-path.entity.js';
 
 export interface PublicProjectSummaryDto {
   id: string;
@@ -726,4 +731,147 @@ export interface PublicPlaygroundDetailDto {
   demoNotice: string | null;
   moduleCount: number;
   modules: PublicPlaygroundModuleDto[];
+}
+
+// ----- Phase 23: curated learning paths -----
+
+export interface PublicLearningPathImageDto {
+  url: string;
+  alt: string;
+  caption: string | null;
+  publicId: string | null;
+}
+
+export interface PublicLearningPathSummaryDto {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicLearningPathImageDto | null;
+  category: string | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  estimatedDurationMinutes: number | null;
+  tags: string[];
+  sectionCount: number;
+  itemCount: number;
+  featured: boolean;
+  publishedAt: string | null;
+}
+
+export interface PublicLearningPathListDto {
+  items: PublicLearningPathSummaryDto[];
+  categories: string[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface PublicKnowledgeQuestionOptionDto {
+  id: string;
+  label: string;
+}
+
+/**
+ * Public question payload — answer keys (`correctOptionIds`,
+ * `acceptedAnswers`, `explanation`) are intentionally absent. Explanations
+ * and correct options are only returned by the assessment submit endpoint.
+ */
+export interface PublicKnowledgeQuestionDto {
+  id: string;
+  prompt: string;
+  kind: KnowledgeQuestionKind;
+  options: PublicKnowledgeQuestionOptionDto[];
+  hint: string | null;
+  points: number;
+}
+
+export interface PublicLearningItemResourceDto {
+  kind:
+    | 'link'
+    | 'custom-content'
+    | 'knowledge-check'
+    | 'practical-exercise';
+  href: string | null;
+  external: boolean;
+  projectSlug: string | null;
+  projectTitle: string | null;
+  resourceTitle: string | null;
+  content: TourStepContent[] | null;
+  questions: PublicKnowledgeQuestionDto[] | null;
+  passScorePercent: number | null;
+  instructions: string | null;
+  criteria: ExerciseCriterion[] | null;
+  reflectionPrompt: string | null;
+}
+
+export interface PublicLearningPathItemDto {
+  id: string;
+  sectionId: string;
+  title: string;
+  description: string | null;
+  type: LearningItemType;
+  order: number;
+  required: boolean;
+  estimatedDurationMinutes: number | null;
+  instructions: string | null;
+  completionCriteria: string[];
+  available: boolean;
+  unavailableReason: string | null;
+  resource: PublicLearningItemResourceDto;
+}
+
+export interface PublicLearningPathSectionDto {
+  id: string;
+  title: string;
+  description: string | null;
+  order: number;
+  items: PublicLearningPathItemDto[];
+}
+
+export interface PublicLearningPathDetailDto {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicLearningPathImageDto | null;
+  category: string | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  estimatedDurationMinutes: number | null;
+  visibility: 'public' | 'unlisted';
+  tags: string[];
+  prerequisites: string[];
+  objectives: string[];
+  outcomes: string[];
+  sectionCount: number;
+  itemCount: number;
+  sections: PublicLearningPathSectionDto[];
+  publishedAt: string | null;
+}
+
+export interface PublicLearningPathItemResultDto {
+  pathSlug: string;
+  item: PublicLearningPathItemDto;
+}
+
+export interface LearningAssessmentQuestionResultDto {
+  questionId: string;
+  correct: boolean;
+  earnedPoints: number;
+  maxPoints: number;
+  correctOptionIds: string[] | null;
+  explanation: string | null;
+}
+
+export interface LearningAssessmentResultDto {
+  itemId: string;
+  score: number;
+  totalPoints: number;
+  percent: number;
+  passed: boolean;
+  passScorePercent: number;
+  results: LearningAssessmentQuestionResultDto[];
 }

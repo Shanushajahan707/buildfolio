@@ -23,7 +23,7 @@ function publicDocPage(project: Project, pageSlug: string) {
   return { group: entry.group, page };
 }
 
-function storySectionHasContent(
+export function storySectionHasContent(
   project: Project,
   section: StorySectionKey,
 ): boolean {

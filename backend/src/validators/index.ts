@@ -77,6 +77,20 @@ export {
   playgroundWriteSchema,
 } from './playground.validator.js';
 export {
+  learningPathAssessmentParamsSchema,
+  learningPathAssessmentSubmitSchema,
+  learningPathIdParamsSchema,
+  learningPathItemParamsSchema,
+  learningPathListQuerySchema,
+  learningPathParamsSchema,
+  learningPathPatchSchema,
+  learningPathReorderSchema,
+  learningPathStatusSchema,
+  learningPathWriteSchema,
+  type LearningPathAssessmentSubmitInput,
+  type LearningPathListQueryInput,
+} from './learning-path.validator.js';
+export {
   tourIdParamsSchema,
   tourParamsSchema,
   tourPatchSchema,

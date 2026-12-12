@@ -62,6 +62,16 @@ export const ANALYTICS_EVENT_TYPES = [
   "playground_reset",
   "playground_exited",
   "playground_api_executed",
+  "learning_path_list_viewed",
+  "learning_path_viewed",
+  "learning_path_started",
+  "learning_item_viewed",
+  "learning_item_completed",
+  "learning_item_skipped",
+  "learning_path_completed",
+  "learning_path_abandoned",
+  "learning_path_restarted",
+  "learning_assessment_submitted",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

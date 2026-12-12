@@ -509,7 +509,7 @@ export function ApiExplorer({
           ) : null}
           {api.securityNotes ? <p className="mt-1">{api.securityNotes}</p> : null}
           <p className="mt-2 text-xs text-amber-100/70">
-            Requests to this site's own API are sent through a same-origin
+            Requests to this site&rsquo;s own API are sent through a same-origin
             proxy; external APIs are called directly from your browser and
             must allow CORS. Anything you type here is visible to you and the
             API provider — never enter secrets you would not share publicly.
@@ -517,7 +517,7 @@ export function ApiExplorer({
         </div>
       ) : (
         <p className="mt-4 rounded-2xl border border-border bg-surface/50 px-5 py-3 text-xs text-muted">
-          Requests to this site's own API go through a same-origin proxy;
+          Requests to this site&rsquo;s own API go through a same-origin proxy;
           external APIs are called directly from your browser and must allow
           CORS. Do not enter secrets you would not share publicly.
         </p>

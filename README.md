@@ -1,10 +1,10 @@
 # Project Universe
 
-Project Universe is an independent platform for presenting, documenting, managing, and exploring software projects. It is designed as a dedicated project world rather than a conventional portfolio section — a public showcase with immersive storytelling, interactive documentation, guided tours, live playgrounds, and health monitoring, plus a private admin console for managing all of it.
+Project Universe is an independent platform for presenting, documenting, managing, and exploring software projects. It is designed as a dedicated project world rather than a conventional portfolio section — a public showcase with immersive storytelling, interactive documentation, guided tours, live playgrounds, curated learning paths, and health monitoring, plus a private admin console for managing all of it.
 
 ## Current status
 
-Phases 1–22 are complete and merged; Phase 23 (learning paths) is in progress on `feature/phase-23-learning-paths`. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
+Phases 1–22 are complete and merged; Phase 23 (learning paths) is implemented on `feature/phase-23-learning-paths`, pending merge. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
 
 ## Platform features
 
@@ -16,6 +16,7 @@ Phases 1–22 are complete and merged; Phase 23 (learning paths) is in progress 
 - **Architecture visualization** — interactive system diagrams with nodes linked to docs and API endpoints.
 - **Guided tours** — step-by-step walkthroughs with typed targets resolved against live project data, a public player with local progress, contextual previews, and privacy-safe analytics.
 - **Interactive playgrounds** — six module types (interactive UI catalog, API playground, simulated app, data visualization, guided demo, external sandbox) with bounded mock API execution — never a proxy, never visitor code execution.
+- **Curated learning paths** — cross-project learning journeys with ordered sections, ten resource types (projects, stories, docs, architecture, tours, playgrounds, external links, custom content, knowledge checks, practical exercises), server-side-scored assessments, browser-local progress, and admin analytics.
 - **Health monitoring & status pages** — SSRF-hardened probing of live demos, APIs, sites, docs, and repos with incidents, measured uptime, 30-day charts, and public status pages.
 - **SEO intelligence** — automated audits (25 deterministic rules), metadata/structured-data generation, sitemap management, and internal-link suggestions.
 - **Community feedback** — visitor comments/feedback on projects with admin moderation.
@@ -24,12 +25,12 @@ Phases 1–22 are complete and merged; Phase 23 (learning paths) is in progress 
 
 ### Admin console
 
-Private dashboard at `/console` covering: project CRUD and storytelling editor, media uploads, theme studio, custom questions, documentation, architecture diagrams, tours, playgrounds, monitoring configuration and incidents, analytics reports, SEO tools, community moderation, and security/session management. All protected endpoints verify the session server-side — the UI is never the security boundary.
+Private dashboard at `/console` covering: project CRUD and storytelling editor, media uploads, theme studio, custom questions, documentation, architecture diagrams, tours, playgrounds, learning paths, monitoring configuration and incidents, analytics reports, SEO tools, community moderation, and security/session management. All protected endpoints verify the session server-side — the UI is never the security boundary.
 
 ## Product goals
 
 - Public visitors can discover and explore published projects through immersive storytelling pages.
-- Administrators can manage projects, media, publishing state, custom questions, themes, documentation, tours, playgrounds, and monitoring from a private dashboard.
+- Administrators can manage projects, media, publishing state, custom questions, themes, documentation, tours, playgrounds, learning paths, and monitoring from a private dashboard.
 - The public API exposes only published public-safe project data.
 - The admin API is protected by authentication and authorization.
 - Themes can be changed dynamically without frontend redeployment.

@@ -3,6 +3,7 @@ import type {
   AnalyticsDeviceCategory,
   AnalyticsEventType,
 } from './analytics.entity.js';
+import type { LearningPathStatus } from './learning-path.entity.js';
 import type { TourStatus } from './tour.entity.js';
 
 export interface AnalyticsRangeDto {
@@ -334,4 +335,133 @@ export interface TourResourceEngagementDto {
     totalEvents: number;
     uniqueSessions: number;
   }>;
+}
+
+// ----- Phase 23: learning path analytics -----
+
+export interface LearningPathAnalyticsSummaryDto {
+  slug: string;
+  title: string | null;
+  status: LearningPathStatus | null;
+  visibility: string | null;
+  sectionCount: number;
+  itemCount: number;
+  views: number;
+  uniqueViewers: number;
+  starts: number;
+  engagedSessions: number;
+  completions: number;
+  abandons: number;
+  restarts: number;
+  completionRate: number | null;
+  avgCompletionPercentage: number | null;
+  avgDurationSeconds: number | null;
+  itemViews: number;
+  itemCompletions: number;
+  assessments: number;
+  assessmentPassRate: number | null;
+  avgAssessmentScore: number | null;
+}
+
+export interface LearningPathFunnelStageDto {
+  key:
+    | 'discovered'
+    | 'started'
+    | 'first_item'
+    | 'progress_25'
+    | 'progress_50'
+    | 'progress_75'
+    | 'completed';
+  label: string;
+  sessions: number;
+  conversionFromPrevious: number | null;
+  dropOffFromPrevious: number | null;
+}
+
+export interface LearningPathAnalyticsOverviewDto {
+  range: AnalyticsRangeDto;
+  totals: {
+    pathViews: number;
+    uniqueViewers: number;
+    starts: number;
+    engagedSessions: number;
+    completions: number;
+    abandons: number;
+    completionRate: number | null;
+    avgCompletionPercentage: number | null;
+    avgDurationSeconds: number | null;
+    assessments: number;
+    assessmentPassRate: number | null;
+  };
+  previous: {
+    pathViews: number;
+    starts: number;
+    completions: number;
+  };
+  funnel: LearningPathFunnelStageDto[];
+  topPaths: LearningPathAnalyticsSummaryDto[];
+}
+
+export interface LearningPathAnalyticsPerformanceDto {
+  range: AnalyticsRangeDto;
+  items: LearningPathAnalyticsSummaryDto[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface LearningPathItemAnalyticsDto {
+  itemId: string;
+  sectionId: string | null;
+  title: string | null;
+  type: string | null;
+  position: number | null;
+  required: boolean | null;
+  existsInPath: boolean;
+  viewedSessions: number;
+  completedSessions: number;
+  skippedSessions: number;
+  dropOffSessions: number;
+  totalEvents: number;
+  avgDwellSeconds: number | null;
+  reachRate: number | null;
+  completionRate: number | null;
+  dropOffRate: number | null;
+}
+
+export interface LearningPathSectionAnalyticsDto {
+  sectionId: string;
+  title: string | null;
+  position: number | null;
+  itemCount: number;
+  viewedSessions: number;
+  completedSessions: number;
+  completionRate: number | null;
+}
+
+export interface LearningPathAssessmentAnalyticsDto {
+  itemId: string;
+  title: string | null;
+  submissions: number;
+  passed: number;
+  failed: number;
+  passRate: number | null;
+  avgScorePercent: number | null;
+}
+
+export interface LearningPathAnalyticsDetailDto {
+  range: AnalyticsRangeDto;
+  path: {
+    slug: string;
+    title: string;
+    status: LearningPathStatus;
+    visibility: string;
+    sectionCount: number;
+    itemCount: number;
+  } | null;
+  summary: LearningPathAnalyticsSummaryDto;
+  sections: LearningPathSectionAnalyticsDto[];
+  items: LearningPathItemAnalyticsDto[];
+  assessments: LearningPathAssessmentAnalyticsDto[];
+  funnel: LearningPathFunnelStageDto[];
 }

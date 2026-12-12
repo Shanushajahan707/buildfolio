@@ -10,6 +10,7 @@ import type {
 } from "@/types/architecture";
 import type { PublicTourDetail } from "@/types/tour";
 import type { PublicPlaygroundDetail } from "@/types/playground";
+import type { PublicLearningPathDetail } from "@/types/learning-path";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 
 export const SITE_URL =
@@ -627,6 +628,101 @@ export function playgroundJsonLd(
       ],
     },
   ];
+}
+
+/** Metadata for the learning paths discovery page. */
+export function learningPathsIndexMetadata(): Metadata {
+  return pageMetadata({
+    title: "Learning paths",
+    description:
+      "Curated learning journeys through Project Universe — structured paths connecting projects, stories, documentation, architecture, guided tours, playgrounds, and knowledge checks.",
+    path: "/learning-paths",
+  });
+}
+
+/** Metadata for a learning path detail page. Unlisted paths are noindex. */
+export function learningPathMetadata(
+  path: PublicLearningPathDetail,
+): Metadata {
+  const title = `${path.title} — Learning path`;
+  const description =
+    path.description ??
+    path.subtitle ??
+    `A curated ${path.difficulty} learning path with ${path.itemCount} items across ${path.sectionCount} sections.`;
+  const canonical = `${SITE_URL}/learning-paths/${path.slug}`;
+  const indexable = path.visibility === "public" && path.itemCount > 0;
+  const image = path.coverImage?.url ?? null;
+  return {
+    title: { absolute: `${title} — ${SITE_NAME}` },
+    description,
+    alternates: { canonical },
+    robots: indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: SITE_NAME,
+      type: "article",
+      images: image ? [{ url: image, alt: path.title }] : [DEFAULT_OG_IMAGE],
+    },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** JSON-LD for a learning path page: WebPage + BreadcrumbList + Course. */
+export function learningPathJsonLd(
+  path: PublicLearningPathDetail,
+): Record<string, unknown>[] {
+  const canonical = `${SITE_URL}/learning-paths/${path.slug}`;
+  const description =
+    path.description ??
+    `Curated learning path: ${path.title} (${path.itemCount} items).`;
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: path.title,
+      description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Learning paths",
+          item: `${SITE_URL}/learning-paths`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: path.title,
+          item: canonical,
+        },
+      ],
+    },
+  ];
+  if (path.visibility === "public") {
+    graph.push({
+      "@type": "Course",
+      "@id": `${canonical}#course`,
+      name: path.title,
+      description,
+      url: canonical,
+      provider: { "@id": `${SITE_URL}/#website` },
+      ...(path.coverImage?.url ? { image: path.coverImage.url } : {}),
+      ...(path.objectives.length > 0
+        ? { teaches: path.objectives.join("; ") }
+        : {}),
+      ...(path.publishedAt ? { datePublished: path.publishedAt } : {}),
+    });
+  }
+  return graph;
 }
 
 export type { PublicProjectSummary };

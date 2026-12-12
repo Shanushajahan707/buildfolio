@@ -1,4 +1,4 @@
-import type { PublicTourStep } from "@/types/tour";
+import type { PublicTourStep, TourStepContent } from "@/types/tour";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 
 const CALLOUT_STYLES: Record<string, string> = {
@@ -23,7 +23,7 @@ export function TourStepContentBlocks({
   step,
   projectSlug,
 }: {
-  step: PublicTourStep;
+  step: Pick<PublicTourStep, "content"> | { content: TourStepContent[] };
   projectSlug: string;
 }) {
   if (step.content.length === 0) return null;
