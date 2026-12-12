@@ -228,6 +228,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
   { url: `${SITE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
   { url: `${SITE_URL}/explore`, changeFrequency: "weekly", priority: 0.8 },
+  { url: `${SITE_URL}/discover`, changeFrequency: "weekly", priority: 0.7 },
   { url: `${SITE_URL}/status`, changeFrequency: "hourly", priority: 0.5 },
   { url: `${SITE_URL}/learning-paths`, changeFrequency: "weekly", priority: 0.7 },
 ];

@@ -11,6 +11,7 @@ import {
   TOUR_DIFFICULTY_LABELS,
 } from "@/components/tours/TourCards";
 import type { PublicLearningPathDetail } from "@/types/learning-path";
+import { LearningPathRelatedSection } from "@/components/discovery/LearningPathRelatedSection";
 
 export async function generateMetadata({
   params,
@@ -295,6 +296,8 @@ async function LearningPathPage({
           </div>
         </aside>
       </div>
+
+      <LearningPathRelatedSection slug={path.slug} />
     </div>
   );
 }

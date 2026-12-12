@@ -38,7 +38,14 @@ export type AnalyticsGroupField =
   | 'metadata.sectionId'
   | 'metadata.itemId'
   | 'metadata.itemType'
-  | 'metadata.outcome';
+  | 'metadata.outcome'
+  | 'metadata.recommendedResourceType'
+  | 'metadata.recommendedResourceSlug'
+  | 'metadata.sourceResourceType'
+  | 'metadata.sourceResourceSlug'
+  | 'metadata.recommendationType'
+  | 'metadata.discoverySection'
+  | 'metadata.recommendationReason';
 
 export interface AnalyticsGroupQuery extends AnalyticsRangeQuery {
   field: AnalyticsGroupField;

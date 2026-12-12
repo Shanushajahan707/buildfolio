@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createAnalyticsController } from '../controllers/analytics.controller.js';
 import { createPublicArchitectureController } from '../controllers/public-architecture.controller.js';
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
+import { createPublicDiscoveryController } from '../controllers/public-discovery.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
 import { createPublicLearningPathsController } from '../controllers/public-learning-paths.controller.js';
 import { createPublicMonitoringController } from '../controllers/public-monitoring.controller.js';
@@ -14,12 +15,14 @@ import { createRateLimit } from '../middlewares/rate-limit.middleware.js';
 import { createOptionalAdmin } from '../middlewares/auth.middleware.js';
 import { tokenService } from '../providers/token.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { DiscoveryRepository } from '../repositories/discovery.repository.js';
 import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import {
+  createLazyDiscoveryRepository,
   createLazyLearningPathRepository,
   createLazyMonitoringRepository,
   createLazyPlaygroundRepository,
@@ -35,6 +38,7 @@ export function createPublicRouter(
   tours?: TourRepository,
   playgrounds?: PlaygroundRepository,
   learningPaths?: LearningPathRepository,
+  discovery?: DiscoveryRepository,
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -67,6 +71,18 @@ export function createPublicRouter(
     tours ?? createLazyTourRepository(),
     playgrounds ?? createLazyPlaygroundRepository(),
   );
+  const discoveryRoutes = createPublicDiscoveryController(
+    repos.projects,
+    learningPaths ?? createLazyLearningPathRepository(),
+    tours ?? createLazyTourRepository(),
+    playgrounds ?? createLazyPlaygroundRepository(),
+    discovery ?? createLazyDiscoveryRepository(),
+  );
+  const recommendationsLimiter = createRateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    keyFn: (req) => req.ip ?? 'unknown',
+  });
   const playgroundExecuteLimiter = createRateLimit({
     windowMs: 60 * 1000,
     max: 30,
@@ -83,6 +99,7 @@ export function createPublicRouter(
   router.get('/projects/compare', projects.compare);
   router.get('/projects/technology/:name', projects.technology);
   router.get('/projects/:slug/related', projects.related);
+  router.get('/projects/:slug/discovery', discoveryRoutes.projectDiscovery);
   router.get('/projects/:slug/docs', documentation.index);
   router.get('/projects/:slug/docs/search', documentation.search);
   router.get('/projects/:slug/docs/:pageSlug', documentation.page);
@@ -102,6 +119,7 @@ export function createPublicRouter(
     playgroundExecuteLimiter,
     projectPlaygrounds.execute,
   );
+  router.get('/learning-paths/:slug/related', discoveryRoutes.learningPathRelated);
   router.get('/learning-paths', learningPathRoutes.list);
   router.get('/learning-paths/:slug/items/:itemId', learningPathRoutes.item);
   router.post(
@@ -111,6 +129,14 @@ export function createPublicRouter(
   );
   router.get('/learning-paths/:slug', learningPathRoutes.detail);
   router.get('/projects/:slug', projects.detail);
+
+  router.get('/discovery/metadata', discoveryRoutes.metadata);
+  router.post(
+    '/discovery/recommendations',
+    recommendationsLimiter,
+    discoveryRoutes.recommendations,
+  );
+  router.get('/discovery/continue-exploring', discoveryRoutes.continueExploring);
 
   router.get('/themes/active', themes.active);
   router.get('/themes/:slug', themes.detail);

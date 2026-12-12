@@ -875,3 +875,116 @@ export interface LearningAssessmentResultDto {
   passScorePercent: number;
   results: LearningAssessmentQuestionResultDto[];
 }
+
+// ----- Phase 24: personalized discovery & recommendations -----
+
+export interface DiscoveryMetadataTechnologyDto {
+  name: string;
+  category: string;
+  count: number;
+}
+
+export interface DiscoveryMetadataDto {
+  technologies: DiscoveryMetadataTechnologyDto[];
+  categories: { category: ProjectCategory; count: number }[];
+  developmentApproaches: { approach: ProjectApproach; count: number }[];
+  complexities: { complexity: ProjectComplexity; count: number }[];
+  difficulties: string[];
+  contentTypes: string[];
+  learningPathCategories: string[];
+  limits: {
+    maxTechnologies: number;
+    maxCategories: number;
+    maxDevelopmentApproaches: number;
+    maxDifficultyLevels: number;
+    maxTopics: number;
+    maxContentTypes: number;
+    maxExcludedProjectIds: number;
+  };
+}
+
+export interface RecommendationReasonDto {
+  code: string;
+  label: string;
+}
+
+export interface RecommendedProjectDto extends PublicProjectSummaryDto {
+  reasons: RecommendationReasonDto[];
+  href: string;
+}
+
+export interface RecommendedLearningPathDto {
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverImage: PublicLearningPathImageDto | null;
+  category: string | null;
+  difficulty: TourDifficulty;
+  audience: TourAudience;
+  audienceLabel: string | null;
+  estimatedDurationMinutes: number | null;
+  tags: string[];
+  featured: boolean;
+  publishedAt: string | null;
+  reasons: RecommendationReasonDto[];
+  href: string;
+}
+
+export interface RecommendedResourceDto {
+  type: 'guided-tour' | 'playground' | 'documentation' | 'architecture';
+  projectSlug: string;
+  projectTitle: string;
+  slug: string | null;
+  title: string;
+  description: string | null;
+  href: string;
+  reasons: RecommendationReasonDto[];
+}
+
+export interface DiscoveryRecommendationsDto {
+  mode: 'personalized' | 'general';
+  projects: RecommendedProjectDto[];
+  learningPaths: RecommendedLearningPathDto[];
+  resources: RecommendedResourceDto[];
+}
+
+export interface ProjectDiscoveryResourcesDto {
+  tours: {
+    slug: string;
+    title: string;
+    subtitle: string | null;
+    difficulty: TourDifficulty;
+    stepCount: number;
+    href: string;
+  }[];
+  playgrounds: {
+    slug: string;
+    title: string;
+    subtitle: string | null;
+    playgroundType: PlaygroundType;
+    moduleCount: number;
+    href: string;
+  }[];
+  learningPaths: {
+    slug: string;
+    title: string;
+    subtitle: string | null;
+    difficulty: TourDifficulty;
+    href: string;
+  }[];
+  documentation: { title: string | null; href: string } | null;
+  architecture: { title: string | null; href: string } | null;
+}
+
+export interface ProjectDiscoveryDto {
+  project: PublicProjectSummaryDto;
+  relatedProjects: RelatedProjectDto[];
+  resources: ProjectDiscoveryResourcesDto;
+}
+
+export interface LearningPathRelatedDto {
+  path: PublicLearningPathSummaryDto;
+  relatedPaths: RecommendedLearningPathDto[];
+  projects: RecommendedProjectDto[];
+}

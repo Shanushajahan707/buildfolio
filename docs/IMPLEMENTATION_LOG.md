@@ -1249,3 +1249,45 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Short-text answers use normalized exact-match against admin-provided accepted answers; no fuzzy matching.
 - Learning paths are platform-scoped (not project-scoped); project deletion surfaces as `available: false` items rather than automatic path repair.
 - Assessment retries are unlimited; per-attempt limits are a future option.
+
+### Phase 24 — Personalized project discovery & recommendation engine (2026-12-14)
+
+#### Audit findings (reused, not duplicated)
+
+- Phase 13 discovery metadata (`category`, `status`, `approach`, `complexity`, `technologies`, `isFeatured`, `displayOrder`, `publishedAt`) already lives on `Project`; public visibility requires `publication: 'published'` + `visibility: 'public'` (`PUBLIC_PROJECT_FILTER`). No new project metadata was added.
+- Existing related-project scoring in `discovery.usecase.ts` (`scoreCandidate`, `getRelatedProjects`) was extended rather than replaced: the new engine reuses the same signals plus preferences, overrides, and cross-resource candidates.
+- Phase 20/22 resources are project-scoped; `listPublicForProject` visibility rules were reused, and `listAllPublic` was added to tour/playground/learning-path repositories (bounded, published+public only) for cross-resource candidates.
+- Phase 14 analytics pipeline (whitelisted event types + metadata keys, session ids, TTL) was extended with seven discovery event types — no new collection.
+- Phase 23 learning paths supply `tags`, `category`, `difficulty`, `audience`, `featured` for path scoring and path→project references for related resolution.
+
+#### Backend
+
+- `entities/recommendation.entity.ts`: `VisitorDiscoveryPreferences`, reason codes, `RecommendationWeights`/`DiscoveryLimits`/`DiscoveryConfig`, `DiscoveryOverride` (resourceType `project|learning-path`, `excluded`, `pinned`, `priority`).
+- `usecases/recommendation.usecase.ts`: `normalizePreferences` (dedupe/caps), deterministic `scoreProject`/`scoreLearningPath` with reason generation, deterministic tie-breaking, admin override application, `minScore` threshold + bounded fallback fill, general-mode featured/pinned ordering, `collectResources` (docs/architecture links + tours/playgrounds gated on preferred content types), `getDiscoveryMetadata`, `getRecommendations`, `getContinueExploring` (derives temporary prefs from a project/path focus + recent slugs), `getProjectDiscovery`, `getLearningPathRelated`.
+- `usecases/discovery-admin.usecase.ts` + `discovery-analytics.usecase.ts`: override CRUD, config get/save (merged with defaults), overview + breakdown aggregations via existing `groupBy`/`countByEventType` repository methods.
+- Validators (`validators/discovery.validator.ts`): zod schemas for preferences (version literal, enum categories/approaches/content types/difficulties, selection caps, slug lists), continue-exploring query, admin override/config payloads.
+- Routes: public `GET /api/public/discovery/metadata`, `POST /api/public/discovery/recommendations` (no-store), `GET /api/public/discovery/continue-exploring`, `GET /api/public/projects/:slug/discovery`, `GET /api/public/learning-paths/:slug/related`; admin `GET/PUT/DELETE /api/admin/discovery/overrides[/:type/:slug]`, `GET/PUT /api/admin/discovery/config`, `GET /api/admin/analytics/discovery/overview|breakdown` — all behind `requireAdmin`.
+- New collections: `discovery_overrides`, `discovery_config` (singleton). No recommendation cache collection.
+
+#### Frontend
+
+- `/discover` (`app/(public)/discover/page.tsx` + `components/discovery/*`): server-fetched `DiscoveryMetadata`, client `DiscoveryExperience` — preference editor (searchable technology selector, category/approach/difficulty/content-type chips, free-text topics, selection limits, save/clear/skip/reset), skeleton loading, empty/no-match/API-failure states, personalized vs general section titles.
+- Preference storage (`lib/discovery/preferences.ts`): `pu-discovery-preferences`, versioned payload, runtime validation, corrupt recovery, SSR-safe hydration (deferred mount), explicit clear.
+- Recommendation UI: `RecommendedProjectCard`, `RecommendedPathCard`, `RecommendedResourceCard`, `ReasonChips` — reasons shown as chips, never raw scores.
+- Detail-page integration: `ProjectKeepExploring` (project pages, server-fetched `/projects/:slug/discovery`), `LearningPathRelatedSection` (`/learning-paths/:slug/related`), `ContinueExploring` (tour + playground detail pages, client fetch of `continue-exploring?project=`), `RecentProjectTracker` (records slug in `sessionStorage` `pu-recent-projects`, max 5, 1h TTL).
+- Analytics helpers (`lib/analytics/recommendations.ts`): impression hook (IntersectionObserver 40%, once per resource per page view), click/dismiss/section/preference events through the existing batched pipeline.
+- Admin: `/console/discovery` (`DiscoveryAdmin` — override table + add/edit form + weights/limits config editor), `/console/analytics/discovery` (`DiscoveryAnalyticsDashboard` — stat cards, top recommended/clicked, by content type, by section, by reason), nav link in `AdminShell`, link from the main analytics dashboard.
+- SEO: `/discover` added to `STATIC_ENTRIES` in `sitemap.ts`; `pageMetadata` canonical/OG; admin routes `noindex` via dashboard layout.
+
+#### Verification
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `npm run build` (tsc) ✓, `jest` — 20 suites / **333 tests** ✓ (16 new `discovery` tests: preference normalization, schema validation, general/personalized ranking, exclusions + admin overrides, related resolution, continue-exploring, metadata, visibility filtering).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `jest` — 17 suites / **149 tests** ✓ (7 new `discovery` tests: corrupt recovery, limits, dedupe, persistence round-trip, clear), `next build` ✓ (`/discover`, `/console/discovery`, `/console/analytics/discovery` registered).
+
+#### Known limitations
+
+- Recommendations are rule-based by design (no embeddings/LLM); quality depends on metadata completeness — projects with sparse tech/category data rank lower in personalized mode but still appear via fallback fill.
+- `continue-exploring` derives context only from the focused resource + up to 5 recent project slugs; tour/playground slugs are project-scoped so the owning project slug is sent instead.
+- Resource recommendations only include content types the visitor prefers (or a small default set); documentation/architecture "resources" are links to the owning project's pages, not standalone entities.
+- Admin override management is per-resource; there is no bulk import or campaign scheduling.
+- Personalized results are never cached server-side (`no-store`); only metadata and per-resource discovery payloads are cached.

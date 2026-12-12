@@ -10,6 +10,8 @@ import { ProjectStoryView } from "@/components/projects/story/ProjectStory";
 import { AnalyticsSectionView } from "@/components/analytics/AnalyticsSectionView";
 import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink";
 import { RelatedProjects } from "@/components/public/RelatedProjects";
+import { ProjectKeepExploring } from "@/components/discovery/ProjectKeepExploring";
+import { RecentProjectTracker } from "@/components/discovery/RecentProjectTracker";
 import { AddToCompareButton } from "@/components/public/compare/AddToCompareButton";
 import { ThemeStyle } from "@/components/public/ThemeStyle";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -266,7 +268,9 @@ async function ProjectDetail({
         </AnalyticsSectionView>
       ) : null}
 
+      <RecentProjectTracker slug={project.slug} />
       <RelatedProjects items={relatedProjects} sourceSlug={project.slug} />
+      <ProjectKeepExploring slug={project.slug} />
 
       <div className="mt-10">
         <AddToCompareButton slug={project.slug} />

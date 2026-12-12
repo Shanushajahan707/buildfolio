@@ -1,6 +1,7 @@
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
 import type { CommunityRepository } from '../repositories/community.repository.js';
+import type { DiscoveryRepository } from '../repositories/discovery.repository.js';
 import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
@@ -13,6 +14,7 @@ import { createAdminRepository } from './admin.repository.js';
 import { createAnalyticsRepository } from './analytics.repository.js';
 import { createAuthSessionRepository } from './auth-session.repository.js';
 import { createCommunityRepository } from './community.repository.js';
+import { createDiscoveryRepository } from './discovery.repository.js';
 import { createLearningPathRepository } from './learning-path.repository.js';
 import { createMonitoringRepository } from './monitoring.repository.js';
 import { createPlaygroundRepository } from './playground.repository.js';
@@ -317,6 +319,8 @@ export function createLazyTourRepository(): TourRepository {
       load().then((repo) => repo.deleteByProject(projectId)),
     listPublicForProject: (projectId, options) =>
       load().then((repo) => repo.listPublicForProject(projectId, options)),
+    listAllPublic: (limit) =>
+      load().then((repo) => repo.listAllPublic(limit)),
   };
 }
 
@@ -342,6 +346,8 @@ export function createLazyPlaygroundRepository(): PlaygroundRepository {
       load().then((repo) => repo.deleteByProject(projectId)),
     listPublicForProject: (projectId, options) =>
       load().then((repo) => repo.listPublicForProject(projectId, options)),
+    listAllPublic: (limit) =>
+      load().then((repo) => repo.listAllPublic(limit)),
   };
 }
 
@@ -352,6 +358,8 @@ export function createLazyLearningPathRepository(): LearningPathRepository {
     listPublic: (query) => load().then((repo) => repo.listPublic(query)),
     listPublicCategories: () =>
       load().then((repo) => repo.listPublicCategories()),
+    listAllPublic: (limit) =>
+      load().then((repo) => repo.listAllPublic(limit)),
     findById: (id) => load().then((repo) => repo.findById(id)),
     findBySlug: (slug) => load().then((repo) => repo.findBySlug(slug)),
     findPublicBySlug: (slug) =>
@@ -361,6 +369,19 @@ export function createLazyLearningPathRepository(): LearningPathRepository {
     setStatus: (id, status, publishedAt) =>
       load().then((repo) => repo.setStatus(id, status, publishedAt)),
     delete: (id) => load().then((repo) => repo.delete(id)),
+  };
+}
+
+export function createLazyDiscoveryRepository(): DiscoveryRepository {
+  const load = lazy(async () => createDiscoveryRepository(await getDatabase()));
+  return {
+    listOverrides: () => load().then((repo) => repo.listOverrides()),
+    upsertOverride: (resourceType, slug, patch) =>
+      load().then((repo) => repo.upsertOverride(resourceType, slug, patch)),
+    deleteOverride: (resourceType, slug) =>
+      load().then((repo) => repo.deleteOverride(resourceType, slug)),
+    getConfig: () => load().then((repo) => repo.getConfig()),
+    saveConfig: (config) => load().then((repo) => repo.saveConfig(config)),
   };
 }
 

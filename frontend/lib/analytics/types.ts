@@ -72,6 +72,13 @@ export const ANALYTICS_EVENT_TYPES = [
   "learning_path_abandoned",
   "learning_path_restarted",
   "learning_assessment_submitted",
+  "discovery_preferences_saved",
+  "discovery_preferences_cleared",
+  "discovery_section_viewed",
+  "recommendation_impression",
+  "recommendation_clicked",
+  "recommendation_dismissed",
+  "related_resource_clicked",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

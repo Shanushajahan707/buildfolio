@@ -27,4 +27,5 @@ export interface TourRepository {
     projectId: string,
     options?: { includeUnlisted?: boolean },
   ): Promise<ProjectTour[]>;
+  listAllPublic(limit?: number): Promise<ProjectTour[]>;
 }
