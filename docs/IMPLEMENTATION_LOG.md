@@ -1205,3 +1205,19 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - **Module cards** (`modules/shared.tsx` `ItemVisual`): catalog/product cards without `imageUrl` now show a gradient placeholder with a package glyph instead of bare text; real images unchanged. Price rendered as an accent chip, category as a pill, hover border on cards, result counts in filter bars, carts become sticky side panels at `2xl`.
 - **API explorer response panel** (`ApiPlaygroundModule.tsx`): request editor and response now stack full-width (was a congested `lg:grid-cols-2` split); added "Request"/"Response" section labels, status pill with reason text (`200 OK`), request recap line, response headers as chips, Copy JSON button, sending skeleton, and a syntax-highlighted JSON renderer (`JsonNode`/`JsonScalar`) replacing the raw `<pre>` dump.
 - **Verification**: frontend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `jest` playground tests ✓ (9/9), `next build` + backend `tsc` build ✓. Mobile audit: all module grids collapse to single column, charts are `viewBox`-scaled SVGs, no fixed widths.
+
+### Fix — docs API explorer CORS failures on own-API environments (2026-12-12)
+
+#### Problem
+
+`ApiExplorer` (`components/docs/ApiExplorer.tsx`) fetched `environment.baseUrl + endpoint.path` directly from the browser. For environments pointing at this site's own API (production `https://shanubuildfolio.onrender.com`, sandbox `http://localhost:4000`), every request was cross-origin, so the browser blocked responses whenever the backend's allowed-origins list did not include the page origin — and loopback sandbox URLs can never work for remote visitors. Both the Production and Sandbox environment selections surfaced the CORS-aware error.
+
+#### Fix
+
+- Added `resolveFetchUrl()`: when the built request URL targets the configured public API host (`NEXT_PUBLIC_API_URL`) or a loopback host (`localhost`/`127.0.0.1`/`::1`) **and** its path is under `/api/`, the fetch is rewritten to the same-origin `/api-proxy` route (`/api-proxy/<path-minus-/api><query>`), which Next.js proxies server-side to the backend — no browser CORS involved. External API base URLs are still called directly and remain subject to the remote API's CORS policy.
+- Updated the explorer's informational/error copy: own-API requests now go through the same-origin proxy; the "server-side proxy is intentionally not used" claim was removed.
+- Loopback sandbox environments now resolve to the site's configured API via the proxy, so the Sandbox option returns real responses in production instead of a guaranteed failed fetch.
+
+#### Verification
+
+- Frontend `tsc --noEmit` ✓, `jest __tests__/documentation.test.tsx` — 13/13 ✓ (new regression test asserts a loopback `/api/public/...` request is fetched as `/api-proxy/public/...`).
