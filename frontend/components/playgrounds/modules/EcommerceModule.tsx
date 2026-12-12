@@ -10,6 +10,7 @@ import { useModuleState } from "@/lib/playgrounds/use-module-state";
 import {
   DemoBadge,
   formatMoney,
+  ItemVisual,
   moduleButtonCls,
   moduleInputCls,
   modulePanelCls,
@@ -333,8 +334,8 @@ export function EcommerceModule({
           </div>
         </div>
       ) : (
-        <div className="grid gap-6">
-          <div className={modulePanelCls}>
+        <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className={`${modulePanelCls} min-w-0`}>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="search"
@@ -357,6 +358,10 @@ export function EcommerceModule({
                   </option>
                 ))}
               </select>
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                {visibleProducts.length}{" "}
+                {visibleProducts.length === 1 ? "product" : "products"}
+              </span>
             </div>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2">
               {visibleProducts.map((product) => {
@@ -364,28 +369,25 @@ export function EcommerceModule({
                 return (
                   <li
                     key={product.id}
-                    className="flex flex-col rounded-xl border border-border bg-background/60 p-4"
+                    className="flex flex-col rounded-xl border border-border bg-background/60 p-4 transition-colors hover:border-accent/50"
                   >
-                    {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                        className="mb-3 h-28 w-full rounded-lg object-cover"
-                        loading="lazy"
-                      />
-                    ) : null}
+                    <ItemVisual
+                      name={product.name}
+                      imageUrl={product.imageUrl}
+                    />
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="text-sm font-medium text-foreground">
                         {product.name}
                       </h4>
-                      <span className="shrink-0 font-mono text-xs text-accent">
+                      <span className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[11px] text-accent">
                         {formatMoney(product.priceCents ?? 0, currency)}
                       </span>
                     </div>
                     {product.category ? (
-                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                        {product.category}
+                      <p className="mt-1.5">
+                        <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          {product.category}
+                        </span>
                       </p>
                     ) : null}
                     {product.description ? (
@@ -431,7 +433,7 @@ export function EcommerceModule({
 
           <aside
             aria-label="Shopping cart"
-            className="h-fit rounded-2xl border border-border bg-surface/70 p-5"
+            className="h-fit rounded-2xl border border-border bg-surface/70 p-5 2xl:sticky 2xl:top-24"
           >
             <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               Your cart

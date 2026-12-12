@@ -18,6 +18,52 @@ export function DemoBadge() {
   );
 }
 
+export function ItemVisual({
+  name,
+  imageUrl,
+}: {
+  name: string;
+  imageUrl?: string;
+}) {
+  if (imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={imageUrl}
+        alt={name}
+        className="mb-3 h-28 w-full rounded-lg object-cover"
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <div
+      aria-hidden="true"
+      className="mb-3 flex h-28 w-full items-center justify-center rounded-lg border border-border/60 bg-gradient-to-br from-raised/80 to-background"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        className="h-8 w-8 text-muted/50"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M21 8.25l-9-5.25-9 5.25v7.5l9 5.25 9-5.25v-7.5z"
+        />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3.75 8.25L12 13l8.25-4.75"
+        />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 13v9" />
+      </svg>
+    </div>
+  );
+}
+
 export const modulePanelCls =
   "rounded-2xl border border-border bg-surface/70 p-5 sm:p-6";
 

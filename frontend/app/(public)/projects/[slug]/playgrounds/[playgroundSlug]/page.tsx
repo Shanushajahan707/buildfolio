@@ -109,6 +109,22 @@ async function PlaygroundPage({
         ) : null}
       </header>
 
+      {playground.coverImage ? (
+        <figure className="mt-8 overflow-hidden rounded-2xl border border-border">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={playground.coverImage.url}
+            alt={playground.coverImage.alt}
+            className="h-52 w-full object-cover sm:h-72"
+          />
+          {playground.coverImage.caption ? (
+            <figcaption className="border-t border-border bg-surface/60 px-4 py-2.5 text-xs text-muted">
+              {playground.coverImage.caption}
+            </figcaption>
+          ) : null}
+        </figure>
+      ) : null}
+
       <div className="mt-10">
         <PlaygroundPlayer projectSlug={playground.projectSlug} playground={playground} />
       </div>

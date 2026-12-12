@@ -50,12 +50,114 @@ const METHOD_STYLES: Record<string, string> = {
   OPTIONS: "border-border text-muted",
 };
 
-function statusTone(status: number): string {
-  if (status < 300) return "text-emerald-300";
-  if (status < 400) return "text-sky-300";
-  if (status < 500) return "text-amber-300";
-  return "text-red-300";
+const STATUS_TEXT: Record<number, string> = {
+  200: "OK",
+  201: "Created",
+  202: "Accepted",
+  204: "No Content",
+  301: "Moved Permanently",
+  302: "Found",
+  304: "Not Modified",
+  400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
+  404: "Not Found",
+  409: "Conflict",
+  422: "Unprocessable Entity",
+  429: "Too Many Requests",
+  500: "Internal Server Error",
+  502: "Bad Gateway",
+  503: "Service Unavailable",
+};
+
+function statusPillClass(status: number): string {
+  if (status < 300) {
+    return "border-emerald-400/40 bg-emerald-400/10 text-emerald-300";
+  }
+  if (status < 400) {
+    return "border-sky-400/40 bg-sky-400/10 text-sky-300";
+  }
+  if (status < 500) {
+    return "border-amber-400/40 bg-amber-400/10 text-amber-300";
+  }
+  return "border-red-400/40 bg-red-400/10 text-red-300";
 }
+
+function JsonScalar({ value }: { value: unknown }) {
+  if (value === null) {
+    return <span className="text-muted">null</span>;
+  }
+  if (typeof value === "string") {
+    return (
+      <span className="text-emerald-300">{JSON.stringify(value)}</span>
+    );
+  }
+  if (typeof value === "number") {
+    return <span className="text-sky-300">{String(value)}</span>;
+  }
+  if (typeof value === "boolean") {
+    return <span className="text-amber-300">{String(value)}</span>;
+  }
+  return <span className="text-muted">{String(value)}</span>;
+}
+
+function JsonNode({ value, depth }: { value: unknown; depth: number }) {
+  if (value === null || typeof value !== "object") {
+    return <JsonScalar value={value} />;
+  }
+  const indent = "  ".repeat(depth + 1);
+  const closingIndent = "  ".repeat(depth);
+  if (Array.isArray(value)) {
+    if (value.length === 0) return <span className="text-muted">[]</span>;
+    return (
+      <>
+        {"[\n"}
+        {value.map((item, index) => (
+          <span key={index}>
+            {indent}
+            <JsonNode value={item} depth={depth + 1} />
+            {index < value.length - 1 ? "," : ""}
+            {"\n"}
+          </span>
+        ))}
+        {closingIndent}
+        {"]"}
+      </>
+    );
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) {
+    return <span className="text-muted">{"{}"}</span>;
+  }
+  return (
+    <>
+      {"{\n"}
+      {entries.map(([key, entryValue], index) => (
+        <span key={key}>
+          {indent}
+          <span className="text-primary">{JSON.stringify(key)}</span>
+          {": "}
+          <JsonNode value={entryValue} depth={depth + 1} />
+          {index < entries.length - 1 ? "," : ""}
+          {"\n"}
+        </span>
+      ))}
+      {closingIndent}
+      {"}"}
+    </>
+  );
+}
+
+function JsonBlock({ data }: { data: unknown }) {
+  return (
+    <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-raised/60 p-4 font-mono text-xs leading-6 text-foreground">
+      <code>
+        <JsonNode value={data} depth={0} />
+      </code>
+    </pre>
+  );
+}
+
 
 export function ApiPlaygroundModule({
   projectSlug,
@@ -72,6 +174,7 @@ export function ApiPlaygroundModule({
   const endpoints = config.endpoints;
   const [state, setState] = useState<ApiState>(initialApiState);
   const [hydrated, setHydrated] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Persist only lightweight request-editor state; responses are transient.
   const storageKey = `pu-playground-api:${projectSlug}:${playgroundSlug}:${module.id}`;
@@ -309,9 +412,12 @@ export function ApiPlaygroundModule({
       </div>
 
       {endpoint ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6">
           <div>
-            <p className="font-mono text-xs text-muted">
+            <h4 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+              Request
+            </h4>
+            <p className="mt-2 font-mono text-xs text-muted">
               {endpoint.method} {endpoint.path}
             </p>
             {endpoint.description ? (
@@ -447,22 +553,71 @@ export function ApiPlaygroundModule({
             <h4 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               Response
             </h4>
-            {state.response ? (
-              <div className="mt-3 rounded-xl border border-border bg-background/70 p-4">
-                <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                  <span className={statusTone(state.response.status)}>
-                    {state.response.status}
-                  </span>
-                  <span className="text-muted">
-                    {state.response.durationMs} ms · simulated
+            {state.sending ? (
+              <div className="mt-3 rounded-xl border border-border bg-background/70 p-5">
+                <div className="flex items-center gap-3">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+                  <span className="text-sm text-muted">
+                    Sending demo request…
                   </span>
                 </div>
-                <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-raised/60 p-3 font-mono text-xs leading-5 text-foreground">
-                  {JSON.stringify(state.response.body, null, 2)}
-                </pre>
+                <div className="mt-4 space-y-2">
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-raised" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-raised" />
+                  <div className="h-3 w-3/5 animate-pulse rounded bg-raised" />
+                </div>
+              </div>
+            ) : state.response ? (
+              <div className="mt-3 rounded-xl border border-border bg-background/70 p-5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs">
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[11px] ${statusPillClass(state.response.status)}`}
+                  >
+                    {state.response.status}
+                    {STATUS_TEXT[state.response.status]
+                      ? ` ${STATUS_TEXT[state.response.status]}`
+                      : ""}
+                  </span>
+                  <span className="text-muted">
+                    {endpoint.method} {endpoint.path} ·{" "}
+                    {state.response.durationMs} ms · simulated
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        ?.writeText(
+                          JSON.stringify(state.response?.body ?? null, null, 2),
+                        )
+                        .then(() => {
+                          setCopied(true);
+                          window.setTimeout(() => setCopied(false), 1500);
+                        })
+                        .catch(() => undefined);
+                    }}
+                    className={`${moduleButtonCls} ml-auto px-3 py-1 text-[11px]`}
+                  >
+                    {copied ? "Copied" : "Copy JSON"}
+                  </button>
+                </div>
+                {Object.keys(state.response.headers ?? {}).length > 0 ? (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {Object.entries(state.response.headers).map(
+                      ([name, value]) => (
+                        <span
+                          key={name}
+                          className="rounded-md border border-border bg-raised/50 px-2 py-0.5 font-mono text-[10px] text-muted"
+                        >
+                          {name}: {value}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                ) : null}
+                <JsonBlock data={state.response.body} />
               </div>
             ) : (
-              <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
+              <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-12 text-center text-sm text-muted">
                 Send a request to inspect the simulated response.
               </p>
             )}

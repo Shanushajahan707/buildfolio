@@ -7,7 +7,13 @@ import type {
   PublicPlaygroundModule,
 } from "@/types/playground";
 import { useModuleState } from "@/lib/playgrounds/use-module-state";
-import { formatMoney, moduleButtonCls, moduleInputCls, modulePanelCls } from "./shared";
+import {
+  formatMoney,
+  ItemVisual,
+  moduleButtonCls,
+  moduleInputCls,
+  modulePanelCls,
+} from "./shared";
 
 interface UiState {
   query: string;
@@ -132,8 +138,10 @@ export function InteractiveUiModule({
   }
 
   return (
-    <div className="grid gap-6">
-      <div className={modulePanelCls}>
+    <div
+      className={`grid gap-6 ${cartEnabled ? "2xl:grid-cols-[minmax(0,1fr)_300px]" : ""}`}
+    >
+      <div className={`${modulePanelCls} min-w-0`}>
         <div className="flex flex-wrap items-center gap-3">
           {showSearch ? (
             <input
@@ -189,6 +197,12 @@ export function InteractiveUiModule({
           >
             Reset demo
           </button>
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+            {filtered.length}{" "}
+            {filtered.length === 1
+              ? (config.datasetLabel ?? "item").replace(/s$/, "")
+              : (config.datasetLabel ?? "items")}
+          </span>
         </div>
 
         {visible.length === 0 ? (
@@ -202,30 +216,24 @@ export function InteractiveUiModule({
               return (
                 <li
                   key={item.id}
-                  className="flex flex-col rounded-xl border border-border bg-background/60 p-4"
+                  className="flex flex-col rounded-xl border border-border bg-background/60 p-4 transition-colors hover:border-accent/50"
                 >
-                  {item.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="mb-3 h-28 w-full rounded-lg object-cover"
-                      loading="lazy"
-                    />
-                  ) : null}
+                  <ItemVisual name={item.name} imageUrl={item.imageUrl} />
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-sm font-medium text-foreground">
                       {item.name}
                     </h4>
                     {item.priceCents !== undefined ? (
-                      <span className="shrink-0 font-mono text-xs text-accent">
+                      <span className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[11px] text-accent">
                         {formatMoney(item.priceCents)}
                       </span>
                     ) : null}
                   </div>
                   {item.category ? (
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                      {item.category}
+                    <p className="mt-1.5">
+                      <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        {item.category}
+                      </span>
                     </p>
                   ) : null}
                   {item.description ? (
@@ -299,7 +307,7 @@ export function InteractiveUiModule({
       {cartEnabled ? (
         <aside
           aria-label="Demo cart"
-          className="h-fit rounded-2xl border border-border bg-surface/70 p-5"
+          className="h-fit rounded-2xl border border-border bg-surface/70 p-5 2xl:sticky 2xl:top-24"
         >
           <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
             Demo cart

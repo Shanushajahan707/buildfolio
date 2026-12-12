@@ -268,8 +268,8 @@ export function PlaygroundPlayer({
 
   if (!hydrated || !currentModule || !progress) {
     return (
-      <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <div className="hidden rounded-2xl border border-border bg-surface/60 p-4 xl:block">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
+        <div className="hidden rounded-2xl border border-border bg-surface/60 p-4 lg:block">
           <div className="h-4 w-24 animate-pulse rounded bg-raised" />
           <div className="mt-4 space-y-2">
             {modules.map((_, i) => (
@@ -326,9 +326,52 @@ export function PlaygroundPlayer({
     );
   };
 
+  const instructionsPanel = (className: string) => (
+    <div className={className}>
+      <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+        Instructions
+      </h3>
+      {currentModule.instructions ? (
+        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-foreground/90">
+          {currentModule.instructions}
+        </p>
+      ) : playground.description ? (
+        <p className="mt-3 text-sm leading-6 text-muted">
+          {playground.description}
+        </p>
+      ) : (
+        <p className="mt-3 text-sm leading-6 text-muted">
+          Explore the module, then mark it complete or move to the next one.
+          Everything here is simulated demo data.
+        </p>
+      )}
+      {playground.demoNotice ? (
+        <p className="mt-4 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs leading-5 text-muted">
+          {playground.demoNotice}
+        </p>
+      ) : null}
+      <dl className="mt-5 space-y-1.5 border-t border-border pt-4 text-xs">
+        <div className="flex justify-between">
+          <dt className="text-muted">Type</dt>
+          <dd className="text-foreground">
+            {PLAYGROUND_TYPE_LABELS[playground.playgroundType]}
+          </dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">Modules</dt>
+          <dd className="text-foreground">{modules.length}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">State</dt>
+          <dd className="text-foreground">Saved on this device</dd>
+        </div>
+      </dl>
+    </div>
+  );
+
   return (
-    <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
-      <nav aria-label="Playground modules" className="hidden xl:block">
+    <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_300px]">
+      <nav aria-label="Playground modules" className="hidden lg:block">
         <div className="sticky top-24 rounded-2xl border border-border bg-surface/60 p-3">
           <p className="px-2 pb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
             {playground.title}
@@ -337,17 +380,17 @@ export function PlaygroundPlayer({
         </div>
       </nav>
 
-      <div className="xl:hidden">
+      <div className="lg:hidden">
         <button
           type="button"
           onClick={() => setNavOpen((v) => !v)}
           aria-expanded={navOpen}
-          className="flex w-full items-center justify-between rounded-xl border border-border bg-surface/60 px-4 py-3 text-sm font-medium text-foreground"
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface/60 px-4 py-3 text-sm font-medium text-foreground"
         >
-          <span>
+          <span className="min-w-0 flex-1 truncate text-left">
             Module {currentIndex + 1} of {modules.length} — {currentModule.title}
           </span>
-          <span aria-hidden="true">{navOpen ? "▴" : "▾"}</span>
+          <span aria-hidden="true" className="shrink-0">{navOpen ? "▴" : "▾"}</span>
         </button>
         {navOpen ? (
           <ol className="mt-2 max-h-72 space-y-1 overflow-y-auto rounded-xl border border-border bg-surface/60 p-2">
@@ -357,8 +400,12 @@ export function PlaygroundPlayer({
       </div>
 
       <article aria-live="polite" className="min-w-0">
-        <header className="rounded-2xl border border-border bg-surface/70 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
+        <header className="relative overflow-hidden rounded-2xl border border-border bg-surface/70 p-6 sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-accent/10 blur-3xl"
+          />
+          <div className="relative flex flex-wrap items-center gap-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
               Module {currentIndex + 1} of {modules.length}
             </p>
@@ -366,15 +413,15 @@ export function PlaygroundPlayer({
               {PLAYGROUND_TYPE_LABELS[currentModule.type]}
             </span>
           </div>
-          <h2 className="mt-3 text-2xl font-medium leading-9 text-foreground">
+          <h2 className="relative mt-3 text-2xl font-medium leading-9 text-foreground">
             {currentModule.title}
           </h2>
           {currentModule.description ? (
-            <p className="mt-2 text-base leading-7 text-muted">
+            <p className="relative mt-2 text-base leading-7 text-muted">
               {currentModule.description}
             </p>
           ) : null}
-          <div className="mt-4">
+          <div className="relative mt-4">
             <DemoBadge />
           </div>
         </header>
@@ -388,6 +435,12 @@ export function PlaygroundPlayer({
             onInteraction={handleInteraction}
             onCompleted={handleModuleCompleted}
           />
+        </div>
+
+        <div className="mt-6 lg:hidden">
+          {instructionsPanel(
+            "rounded-2xl border border-border bg-surface/60 p-5",
+          )}
         </div>
 
         <div className="mt-6">
@@ -497,46 +550,11 @@ export function PlaygroundPlayer({
         </p>
       </article>
 
-      <aside className="hidden xl:block">
-        <div className="sticky top-24 rounded-2xl border border-border bg-surface/60 p-5">
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-            Instructions
-          </h3>
-          {currentModule.instructions ? (
-            <p className="mt-3 whitespace-pre-line text-sm leading-6 text-foreground/90">
-              {currentModule.instructions}
-            </p>
-          ) : playground.description ? (
-            <p className="mt-3 text-sm leading-6 text-muted">
-              {playground.description}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Explore the module, then mark it complete or move to the next
-              one. Everything here is simulated demo data.
-            </p>
+      <aside className="hidden lg:block">
+        <div className="sticky top-24">
+          {instructionsPanel(
+            "rounded-2xl border border-border bg-surface/60 p-5",
           )}
-          {playground.demoNotice ? (
-            <p className="mt-4 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs leading-5 text-muted">
-              {playground.demoNotice}
-            </p>
-          ) : null}
-          <dl className="mt-5 space-y-1.5 border-t border-border pt-4 text-xs">
-            <div className="flex justify-between">
-              <dt className="text-muted">Type</dt>
-              <dd className="text-foreground">
-                {PLAYGROUND_TYPE_LABELS[playground.playgroundType]}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">Modules</dt>
-              <dd className="text-foreground">{modules.length}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">State</dt>
-              <dd className="text-foreground">Saved on this device</dd>
-            </div>
-          </dl>
         </div>
       </aside>
     </div>

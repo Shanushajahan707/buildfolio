@@ -1197,3 +1197,11 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - External sandbox embeds rely on provider iframes with restrictive sandbox attributes; `generic` provider accepts any https URL (admin-trusted config only).
 - Module state persists in localStorage per browser; there is no cross-device sync (by design — no accounts/PII).
 - Ecommerce simulation covers the catalog→cart→coupon→checkout flow; additional app kinds (booking, auth) are future module configs.
+
+#### Follow-up — public playground UI polish (2026-12-12)
+
+- **Player layout** (`PlaygroundPlayer.tsx`): side panels (module nav + instructions) now appear at `lg` (1024 px) instead of `xl`, matching the tour player — tablets and smaller laptops get the full 3-pane layout. Instructions were previously invisible below 1280 px; a compact instructions card now renders inside the module on smaller screens. Mobile module switcher truncates long titles; module header gained a subtle accent glow; loading skeleton updated to the `lg` grid.
+- **Cover banner**: playground detail page renders `coverImage` (image + optional caption) when present — previously fetched but never displayed.
+- **Module cards** (`modules/shared.tsx` `ItemVisual`): catalog/product cards without `imageUrl` now show a gradient placeholder with a package glyph instead of bare text; real images unchanged. Price rendered as an accent chip, category as a pill, hover border on cards, result counts in filter bars, carts become sticky side panels at `2xl`.
+- **API explorer response panel** (`ApiPlaygroundModule.tsx`): request editor and response now stack full-width (was a congested `lg:grid-cols-2` split); added "Request"/"Response" section labels, status pill with reason text (`200 OK`), request recap line, response headers as chips, Copy JSON button, sending skeleton, and a syntax-highlighted JSON renderer (`JsonNode`/`JsonScalar`) replacing the raw `<pre>` dump.
+- **Verification**: frontend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `jest` playground tests ✓ (9/9), `next build` + backend `tsc` build ✓. Mobile audit: all module grids collapse to single column, charts are `viewBox`-scaled SVGs, no fixed widths.
