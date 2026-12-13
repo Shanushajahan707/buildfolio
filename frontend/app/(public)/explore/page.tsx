@@ -27,7 +27,11 @@ export async function generateMetadata({
   const state = parseExploreState(params);
   // Filtered/sorted/paginated combinations are thin doorway pages — keep them
   // crawlable but out of the index and canonicalized to the base explorer.
-  const filtered = hasActiveExploreFilters(state) || state.page > 1 || state.sort !== "latest";
+  const filtered =
+    hasActiveExploreFilters(state) ||
+    state.page > 1 ||
+    state.cursor !== null ||
+    state.sort !== "latest";
   return pageMetadata({
     title: "Explore projects",
     description:
@@ -64,13 +68,7 @@ async function ExploreLoader({
     getExploreProjects(apiQuery),
     getDiscoveryFacets(),
   ]);
-  return (
-    <ExploreBrowser
-      initialResult={result}
-      initialApiQuery={apiQuery}
-      facets={facets}
-    />
-  );
+  return <ExploreBrowser initialResult={result} facets={facets} />;
 }
 
 export default function ExplorePage({

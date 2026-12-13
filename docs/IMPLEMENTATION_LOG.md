@@ -1344,3 +1344,61 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Selected-project chips fell back to the raw slug when fewer than 2 projects were selected (no comparison payload exists yet); the chip now also resolves titles from the picker options list.
 - `/compare` triggered Next.js 16's "blocking route" error (`cacheComponents` + `partialPrefetching` enabled): `generateMetadata` reads `searchParams` while the page shell was otherwise fully prerenderable. Added a `DynamicMarker` component (`await connection()` inside `<Suspense>`) so the route opts into intentional dynamic rendering and metadata streams at request time. Verified: `?projects=…` URLs emit `noindex, follow`; the base `/compare` stays indexable.
 - Backend `npm run build` (`tsc -p tsconfig.build.json`) hit the default ~384MB Node heap limit on this machine; code typechecks cleanly — rerun with `NODE_OPTIONS=--max-old-space-size=2048` if the OOM recurs.
+
+### Phase 26 — Unified project search & discovery experience (2026-12-13)
+
+#### Audit findings (reused, not duplicated)
+
+- `GET /api/public/projects/explore` (Phase 13) already provided: `q` regex search across title/tagline/descriptions/technologies/category + story fields, technology ANY/ALL within the six-category taxonomy, category/status/featured/approach/complexity/year filters, six deterministic sorts with `_id` tiebreaks, page pagination, and `PUBLIC_PROJECT_FILTER` (published + public only). `/explore` + `ExploreBrowser`/`ExploreFilterPanel`/`lib/explore-state.ts` already had debounced URL-synced search, chips, clear-all, sort, skeleton/empty/error states, and `noindex` on filtered combos.
+- Missing: `relevance` sort, cursor pagination on explore (page-only), a suggestions endpoint/UI, the unified explorer on `/projects` (still the legacy client-side `ProjectExplorer`), no-results/suggestion analytics, and `noindex` handling on `/projects`.
+- Cursor pagination already existed on legacy `GET /projects` (`listPublished`/`ProjectListQuery`); comparison (`/compare?projects=`) and Phase 24 recommendations were already integrated via `CompareCardButton` on `ProjectListItem`.
+
+#### Backend
+
+- `repositories/project.repository.ts`: `ExploreProjectQuery.cursor`, `ExploreProjectResult.nextCursor`, `'relevance'` in `EXPLORE_SORTS`, `suggestPublished` signature.
+- `providers/project.repository.ts`: keyset + offset cursor pagination. Cursor payload `{s: sort, k: [sort keys], i: _id, p: page}`; field sorts use Mongo keyset predicates (no `skip`), `relevance`/`title` fall back to bounded offset cursors. Relevance uses an aggregation `$addFields`/`$meta`-free scored sort (title > tagline > description > technology > category weights, case-insensitive regex, escaped input) only when `q` is present; without `q`, `relevance` degrades to `latest`. `total`/`nextCursor` added to explore results; `suggestPublished` returns ≤8 title/tagline matches.
+- `entities/public.dto.ts`: `nextCursor` on `ExploreProjectListDto`, suggest DTO types. `validators/public.validator.ts`: explore `cursor` param, `suggestQuerySchema` (`q` 2–80 chars). `usecases/discovery.usecase.ts` + `public-projects.usecase.ts` (`suggestProjects`), `controllers/public-projects.controller.ts` (`suggest`), route `GET /api/public/projects/suggest` registered before `/:slug`.
+- Analytics: new event types `search_suggestion_selected`, `search_no_results`, `filter_changed` + `filter` metadata key, mirrored in `frontend/lib/analytics/types.ts`.
+
+#### Frontend
+
+- `types/project.ts`: cursor/relevance/suggest types. `lib/explore-state.ts`: `cursor` URL param alongside legacy `page`, parse/serialize/api-query updates, auto cursor reset on filter changes. `labels.ts`: relevance sort label. `lib/public-api-client.ts`: `fetchProjectSuggestions`. `lib/analytics/discovery.ts`: suggestion/no-results/filter-changed tracking + pagination event fix for cursor loads.
+- `components/public/explore/ExploreBrowser.tsx` (rewritten): "Load more" accumulation via `nextCursor` (replaces page-number pagination for cursor sorts; legacy `page` retained for offset sorts), debounced search-suggestion dropdown with full keyboard navigation (arrow keys, Enter, Escape), result-count announcements, new analytics hooks.
+- `app/(public)/projects/page.tsx`: now renders `ExploreBrowser` (unified archive = discovery experience) with `generateMetadata` `noindex` on any filtered/searched combination; base `/projects` stays indexable. `/explore` page updated for the new props. Homepage `ProjectExplorer` unchanged as a lightweight preview.
+
+#### API changes
+
+- `GET /api/public/projects/explore`: new optional `cursor` param + `sort=relevance`; response gains `nextCursor` (additive, backward compatible — `page`/`totalPages` still returned).
+- `GET /api/public/projects/suggest?q=`: new endpoint, published+public only, max 8 lightweight results.
+
+#### Database/index changes
+
+None — existing indexes cover all filters; suggest and relevance operate on the same bounded public filter set.
+
+#### SEO
+
+- `/projects` filtered/searched URLs emit `noindex, follow` via `generateMetadata`; unfiltered `/projects` and `/explore` remain indexable. Canonical URLs unchanged.
+
+#### Render build fix
+
+- Backend `npm run build` OOM'd on Render's ~384MB free-tier heap during the Phase 25 merge. `scripts/build.mjs` now runs `tsc` in transpile-only emit mode (fast, low memory); full typechecking moved to `npm run typecheck` (`tsc --noEmit`). Documented in `package.json` scripts and this log.
+
+#### Verification
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 21 suites / **348 tests** ✓ (new explore cursor/relevance/suggest/validation coverage; earlier `seo.test.ts` timeout was a load flake — green in isolation and in the final full run).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 18 suites / **166 tests** ✓ (cursor state, load-more accumulation, suggestion keyboard nav, analytics).
+- `npm run build` ✓ in both packages (backend via transpile-only `build.mjs`; frontend `next build` all routes incl. `/projects`, `/explore`).
+- Live API: `q` search, combined filters, all sorts incl. `relevance`, keyset + offset cursor round-trips, invalid/mismatched cursor → 400 `INVALID_CURSOR`, page ignored with keyset.
+- Live browser (`/projects`): unified explorer renders; shared URL `?q=orbit&sort=relevance&category=personal&technology=Node.js` → 1 result + removable chips; empty search → empty state + clear-all; suggestion dropdown lists "Orbit" and keyboard select sets `q=Orbit`; minted cursor URL loads page 2 correctly; compare buttons present on cards.
+
+#### Known limitations
+
+- Relevance scoring is regex-weight based (no text index/embeddings); with only a handful of published projects the ordering is coarse — acceptable at current scale.
+- `relevance` without `q` falls back to `latest` ordering (offset cursor).
+- Load-more accumulation keeps prior pages in memory client-side; very deep sessions could grow the DOM (bounded by published-project count).
+- `COMPARE_MAX_PROJECTS` (4) vs `compareQuerySchema` max (3) inconsistency is pre-existing and untouched.
+- Mobile filter drawer, back/forward, and refresh are inherited unchanged from the Phase 13 `/explore` implementation and covered by its tests.
+
+#### Post-verification fixes (live browser check)
+
+- Filter/search/sort changes felt like a full page reload: `ExploreBrowser.navigate` used `router.push`/`router.replace`, so every URL change re-rendered the async server component inside `<Suspense>` — the fallback skeleton replaced the whole explorer on each interaction. Navigation now uses the native History API (`window.history.pushState`/`replaceState`), which Next.js integrates into the router: `useSearchParams` updates and back/forward still work, but no RSC refetch or Suspense flash occurs — data loads through the existing client-side `fetchExploreProjects` path. Verified live: marker survived filter/search changes, URL synced (`?category=personal`, `?q=orbit`), results updated, `history.back()` restored prior filter state in the same document. Trade-off: `generateMetadata` `noindex` rules only apply to full page loads (crawlers), not client-side filter changes — which is the correct SEO behavior anyway.

@@ -15,6 +15,7 @@ export {
   comparisonQuerySchema,
   exploreQuerySchema,
   projectSlugSchema,
+  projectSuggestQuerySchema,
   publicLimitQuerySchema,
   publicProjectsQuerySchema,
   relatedQuerySchema,
@@ -22,7 +23,11 @@ export {
   technologyParamsSchema,
   technologyQuerySchema,
 } from './public.validator.js';
-export type { ExploreQuery, PublicProjectsQuery } from './public.validator.js';
+export type {
+  ExploreQuery,
+  ProjectSuggestQuery,
+  PublicProjectsQuery,
+} from './public.validator.js';
 export {
   adminDiscussionQuerySchema,
   communityIdParamsSchema,

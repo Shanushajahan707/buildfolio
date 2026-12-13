@@ -62,9 +62,17 @@ export const exploreQuerySchema = z.object({
   sort: z.enum(EXPLORE_SORTS).default('latest'),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(48).default(12),
+  cursor: z.string().min(1).max(1024).optional(),
 });
 
 export type ExploreQuery = z.infer<typeof exploreQuerySchema>;
+
+export const projectSuggestQuerySchema = z.object({
+  q: z.string().trim().min(1).max(120),
+  limit: z.coerce.number().int().min(1).max(12).default(8),
+});
+
+export type ProjectSuggestQuery = z.infer<typeof projectSuggestQuerySchema>;
 
 export const technologyParamsSchema = z.object({
   name: z.string().trim().min(1).max(80),

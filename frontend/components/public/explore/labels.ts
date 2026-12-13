@@ -12,6 +12,7 @@ export const exploreSortOptions: { value: ExploreSort; label: string }[] = [
   { value: "title-asc", label: "A–Z" },
   { value: "title-desc", label: "Z–A" },
   { value: "featured", label: "Featured first" },
+  { value: "relevance", label: "Relevance" },
 ];
 
 export const approachOptions: { value: ProjectApproach; label: string }[] = [

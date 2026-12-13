@@ -57,6 +57,7 @@ export const EXPLORE_SORTS = [
   'title-asc',
   'title-desc',
   'featured',
+  'relevance',
 ] as const;
 export type ExploreSort = (typeof EXPLORE_SORTS)[number];
 
@@ -75,6 +76,7 @@ export interface ExploreProjectQuery {
   sort: ExploreSort;
   page: number;
   limit: number;
+  cursor?: string;
 }
 
 export interface ExploreProjectResult {
@@ -83,6 +85,13 @@ export interface ExploreProjectResult {
   page: number;
   limit: number;
   totalPages: number;
+  nextCursor: string | null;
+}
+
+export interface ProjectSuggestion {
+  slug: string;
+  title: string;
+  tagline: string;
 }
 
 export interface StatusCount {
@@ -132,6 +141,7 @@ export interface ProjectRepository {
   listPublishedCategories(): Promise<ProjectCategoryCount[]>;
   listPublishedTechnologies(): Promise<ProjectTechnologyCount[]>;
   explore(query: ExploreProjectQuery): Promise<ExploreProjectResult>;
+  suggestPublished(query: string, limit: number): Promise<ProjectSuggestion[]>;
   listDiscoveryFacets(): Promise<DiscoveryFacets>;
   getTechnologyOverview(name: string, limit: number, page: number): Promise<TechnologyOverview | null>;
   listPublishedForScoring(): Promise<Project[]>;

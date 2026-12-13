@@ -9,6 +9,7 @@ import type {
   ProjectListResult,
   ProjectRepository,
   ProjectCategoryCount,
+  ProjectSuggestion,
   ProjectTechnologyCount,
   StatusCount,
   TechnologyOverview,
@@ -25,6 +26,7 @@ import type {
   ProjectVisibility,
   TechnologyCategory,
 } from '../entities/project.entity.js';
+import { EXPLORE_SORTS, type ExploreSort } from '../repositories/project.repository.js';
 import { toProject } from './project.mapper.js';
 
 const PUBLIC_PROJECT_FILTER = { publication: 'published', visibility: 'public' } as const;
@@ -152,10 +154,247 @@ function exploreSort(query: ExploreProjectQuery): {
       };
     case 'featured':
       return { sort: { isFeatured: -1, displayOrder: 1, _id: 1 } };
+    case 'relevance':
     case 'latest':
     default:
       return { sort: { publishedAt: -1, createdAt: -1, _id: -1 } };
   }
+}
+
+interface ExploreSortKey {
+  field: string;
+  dir: 1 | -1;
+}
+
+const EXPLORE_SORT_KEYS: Record<Exclude<ExploreSort, 'relevance'>, ExploreSortKey[]> = {
+  latest: [
+    { field: 'publishedAt', dir: -1 },
+    { field: 'createdAt', dir: -1 },
+    { field: '_id', dir: -1 },
+  ],
+  oldest: [
+    { field: 'publishedAt', dir: 1 },
+    { field: 'createdAt', dir: 1 },
+    { field: '_id', dir: 1 },
+  ],
+  updated: [
+    { field: 'updatedAt', dir: -1 },
+    { field: '_id', dir: -1 },
+  ],
+  'title-asc': [
+    { field: 'title', dir: 1 },
+    { field: '_id', dir: 1 },
+  ],
+  'title-desc': [
+    { field: 'title', dir: -1 },
+    { field: '_id', dir: -1 },
+  ],
+  featured: [
+    { field: 'isFeatured', dir: -1 },
+    { field: 'displayOrder', dir: 1 },
+    { field: '_id', dir: 1 },
+  ],
+};
+
+const EXPLORE_DATE_FIELDS = new Set(['publishedAt', 'createdAt', 'updatedAt']);
+const EXPLORE_CURSOR_MAX_LENGTH = 1024;
+
+interface ExploreKeysetCursor {
+  kind: 'keyset';
+  sort: ExploreSort;
+  keys: unknown[];
+  id: string;
+  page: number;
+}
+
+interface ExploreOffsetCursor {
+  kind: 'offset';
+  sort: ExploreSort;
+  offset: number;
+  page: number;
+}
+
+type ExploreCursor = ExploreKeysetCursor | ExploreOffsetCursor;
+
+function encodeExploreCursor(payload: Record<string, unknown>): string {
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+}
+
+function decodeExploreCursor(cursor: string): ExploreCursor {
+  if (cursor.length > EXPLORE_CURSOR_MAX_LENGTH) {
+    throw new AppError(400, 'Invalid cursor', 'INVALID_CURSOR');
+  }
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(cursor, 'base64url').toString('utf8'),
+    ) as Record<string, unknown>;
+
+    if (typeof parsed.p !== 'number' || !Number.isInteger(parsed.p) || parsed.p < 1) {
+      throw new Error('invalid cursor page');
+    }
+    const page = parsed.p;
+
+    const sort = parsed.s;
+    if (
+      typeof sort !== 'string' ||
+      !(EXPLORE_SORTS as readonly string[]).includes(sort)
+    ) {
+      throw new Error('invalid cursor sort');
+    }
+
+    if (typeof parsed.o === 'number' && Number.isInteger(parsed.o) && parsed.o >= 0) {
+      return {
+        kind: 'offset',
+        sort: sort as ExploreSort,
+        offset: parsed.o,
+        page,
+      };
+    }
+
+    const keys = parsed.k;
+    const id = parsed.i;
+    if (
+      sort === 'relevance' ||
+      !Array.isArray(keys) ||
+      typeof id !== 'string' ||
+      !ObjectId.isValid(id)
+    ) {
+      throw new Error('invalid cursor payload');
+    }
+    return { kind: 'keyset', sort: sort as ExploreSort, keys, id, page };
+  } catch {
+    throw new AppError(400, 'Invalid cursor', 'INVALID_CURSOR');
+  }
+}
+
+function cursorKeyValue(field: string, raw: unknown): unknown {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  if (field === '_id') {
+    return raw instanceof ObjectId ? raw.toHexString() : String(raw);
+  }
+  if (raw instanceof Date) {
+    return raw.toISOString();
+  }
+  return raw;
+}
+
+function reviveCursorKeyValue(field: string, raw: unknown): unknown {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  if (field === '_id') {
+    return new ObjectId(String(raw));
+  }
+  if (EXPLORE_DATE_FIELDS.has(field) && typeof raw === 'string') {
+    const date = new Date(raw);
+    if (!Number.isNaN(date.getTime())) {
+      return date;
+    }
+  }
+  return raw;
+}
+
+function extractSortKeys(
+  doc: Document,
+  spec: ExploreSortKey[],
+): { keys: unknown[]; id: string } {
+  const keys = spec
+    .filter((key) => key.field !== '_id')
+    .map((key) => cursorKeyValue(key.field, doc[key.field]));
+  const idValue = doc._id;
+  return {
+    keys,
+    id: idValue instanceof ObjectId ? idValue.toHexString() : String(idValue),
+  };
+}
+
+function buildKeysetClause(
+  sort: ExploreSort,
+  keys: unknown[],
+  id: string,
+): Filter<Document> {
+  const spec = EXPLORE_SORT_KEYS[sort as Exclude<ExploreSort, 'relevance'>];
+  if (
+    !spec ||
+    spec[spec.length - 1]?.field !== '_id' ||
+    keys.length !== spec.length - 1
+  ) {
+    throw new AppError(400, 'Invalid cursor', 'INVALID_CURSOR');
+  }
+  const values = spec.map((key, index) =>
+    key.field === '_id'
+      ? new ObjectId(id)
+      : reviveCursorKeyValue(key.field, keys[index]),
+  );
+
+  const ors: Filter<Document>[] = spec.map((key, index) => {
+    const and: Filter<Document>[] = [];
+    for (let j = 0; j < index; j += 1) {
+      and.push({ [spec[j]!.field]: values[j] });
+    }
+    const value = values[index];
+    and.push(
+      key.dir === 1
+        ? { [key.field]: { $gt: value } }
+        : { [key.field]: { $lt: value } },
+    );
+    return { $and: and };
+  });
+  return { $or: ors };
+}
+
+function relevanceScoreExpression(pattern: string): Document {
+  const fieldScore = (field: string, weight: number) => ({
+    $cond: [
+      {
+        $regexMatch: {
+          input: { $ifNull: [field, ''] },
+          regex: pattern,
+          options: 'i',
+        },
+      },
+      weight,
+      0,
+    ],
+  });
+  const technologyScore = {
+    $cond: [
+      {
+        $gt: [
+          {
+            $size: {
+              $filter: {
+                input: { $ifNull: ['$technologies.name', []] },
+                as: 'tech',
+                cond: {
+                  $regexMatch: {
+                    input: '$$tech',
+                    regex: pattern,
+                    options: 'i',
+                  },
+                },
+              },
+            },
+          },
+          0,
+        ],
+      },
+      4,
+      0,
+    ],
+  };
+  return {
+    $add: [
+      fieldScore('$title', 10),
+      fieldScore('$tagline', 6),
+      fieldScore('$category', 3),
+      fieldScore('$shortDescription', 2),
+      fieldScore('$fullDescription', 1),
+      technologyScore,
+    ],
+  };
 }
 
 interface CursorPayload {
@@ -315,25 +554,162 @@ export function createProjectRepository(db: Db): ProjectRepository {
 
     async explore(query: ExploreProjectQuery): Promise<ExploreProjectResult> {
       const filter = buildExploreFilter(query);
-      const { sort, collation } = exploreSort(query);
-      const skip = (query.page - 1) * query.limit;
+      const total = await projects().countDocuments(filter);
+      const totalPages = Math.max(1, Math.ceil(total / query.limit));
 
-      const cursor = projects().find(filter).sort(sort);
-      if (collation) {
-        cursor.collation(collation);
+      const cursor = query.cursor ? decodeExploreCursor(query.cursor) : null;
+      if (cursor && cursor.sort !== query.sort) {
+        throw new AppError(400, 'Cursor does not match the requested sort', 'INVALID_CURSOR');
       }
-      const [total, docs] = await Promise.all([
-        projects().countDocuments(filter),
-        cursor.skip(skip).limit(query.limit).toArray(),
-      ]);
+
+      // Relevance ordering is score-based and cannot be keyset-paginated, so it
+      // always uses offset cursors; without a query it degrades to latest order.
+      const relevanceOrdered = query.sort === 'relevance';
+      const useScoreSort = relevanceOrdered && Boolean(query.q);
+      const page = cursor ? cursor.page : query.page;
+      const skip = cursor
+        ? cursor.kind === 'offset'
+          ? cursor.offset
+          : 0
+        : (page - 1) * query.limit;
+
+      let docs: Document[];
+      if (useScoreSort && query.q) {
+        const pattern = escapeRegex(query.q);
+        docs = await projects()
+          .aggregate<Document>([
+            { $match: filter },
+            {
+              $addFields: {
+                _relevanceScore: relevanceScoreExpression(pattern),
+              },
+            },
+            {
+              $sort: {
+                _relevanceScore: -1,
+                publishedAt: -1,
+                createdAt: -1,
+                _id: -1,
+              },
+            },
+            { $skip: skip },
+            { $limit: query.limit + 1 },
+          ])
+          .toArray();
+      } else {
+        const { sort, collation } = exploreSort(query);
+        if (cursor?.kind === 'keyset') {
+          const clause = buildKeysetClause(cursor.sort, cursor.keys, cursor.id);
+          filter.$and = [
+            ...(Array.isArray(filter.$and) ? filter.$and : []),
+            clause,
+          ];
+        }
+        const findCursor = projects().find(filter).sort(sort);
+        if (collation) {
+          findCursor.collation(collation);
+        }
+        docs = await findCursor.skip(skip).limit(query.limit + 1).toArray();
+      }
+
+      const hasMore = docs.length > query.limit;
+      const pageDocs = docs.slice(0, query.limit);
+      const items = pageDocs.map(toProject);
+
+      let nextCursor: string | null = null;
+      if (hasMore) {
+        if (relevanceOrdered) {
+          nextCursor = encodeExploreCursor({
+            s: query.sort,
+            o: skip + query.limit,
+            p: page + 1,
+          });
+        } else {
+          const spec = EXPLORE_SORT_KEYS[query.sort as Exclude<ExploreSort, 'relevance'>];
+          const lastDoc = pageDocs[pageDocs.length - 1];
+          if (spec && lastDoc) {
+            const { keys, id } = extractSortKeys(lastDoc, spec);
+            nextCursor = encodeExploreCursor({
+              s: query.sort,
+              k: keys,
+              i: id,
+              p: page + 1,
+            });
+          }
+        }
+      }
 
       return {
-        items: docs.map(toProject),
+        items,
         total,
-        page: query.page,
+        page,
         limit: query.limit,
-        totalPages: Math.max(1, Math.ceil(total / query.limit)),
+        totalPages,
+        nextCursor,
       };
+    },
+
+    async suggestPublished(query: string, limit: number): Promise<ProjectSuggestion[]> {
+      const needle = query.trim();
+      if (!needle) {
+        return [];
+      }
+      const pattern = { $regex: escapeRegex(needle), $options: 'i' };
+      const docs = await projects()
+        .find({
+          ...PUBLIC_PROJECT_FILTER,
+          $or: [
+            { title: pattern },
+            { tagline: pattern },
+            { 'technologies.name': pattern },
+          ],
+        })
+        .project({
+          slug: 1,
+          title: 1,
+          tagline: 1,
+          technologies: 1,
+          isFeatured: 1,
+          displayOrder: 1,
+          publishedAt: 1,
+        })
+        .limit(48)
+        .toArray();
+
+      const lower = needle.toLowerCase();
+      const scored = docs
+        .map((doc) => {
+          const title = typeof doc.title === 'string' ? doc.title.toLowerCase() : '';
+          const tagline = typeof doc.tagline === 'string' ? doc.tagline.toLowerCase() : '';
+          const technologies = Array.isArray(doc.technologies)
+            ? (doc.technologies as Array<{ name?: unknown }>)
+            : [];
+          let score = 0;
+          if (title.startsWith(lower)) score += 8;
+          if (title.includes(lower)) score += 4;
+          if (technologies.some((tech) => typeof tech?.name === 'string' && tech.name.toLowerCase().includes(lower))) {
+            score += 2;
+          }
+          if (tagline.includes(lower)) score += 1;
+          return { doc, score };
+        })
+        .sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          const aFeatured = a.doc.isFeatured === true ? 1 : 0;
+          const bFeatured = b.doc.isFeatured === true ? 1 : 0;
+          if (bFeatured !== aFeatured) return bFeatured - aFeatured;
+          const aDate = a.doc.publishedAt instanceof Date ? a.doc.publishedAt.getTime() : 0;
+          const bDate = b.doc.publishedAt instanceof Date ? b.doc.publishedAt.getTime() : 0;
+          if (bDate !== aDate) return bDate - aDate;
+          return (a.doc.displayOrder as number ?? 0) - (b.doc.displayOrder as number ?? 0);
+        })
+        .slice(0, limit);
+
+      return scored.map(({ doc }) => ({
+        slug: String(doc.slug),
+        title: String(doc.title ?? ''),
+        tagline: String(doc.tagline ?? ''),
+      }));
     },
 
     async listDiscoveryFacets(): Promise<DiscoveryFacets> {

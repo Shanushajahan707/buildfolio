@@ -112,15 +112,18 @@ const questionTemplate: QuestionTemplate = {
 function createFakeRepositories(): PublicRepositories & {
   capturedQueries: ProjectListQuery[];
   capturedExploreQueries: ExploreProjectQuery[];
+  capturedSuggestQueries: { query: string; limit: number }[];
 } {
   const capturedQueries: ProjectListQuery[] = [];
   const capturedExploreQueries: ExploreProjectQuery[] = [];
+  const capturedSuggestQueries: { query: string; limit: number }[] = [];
   const isPublic = (project: Project) =>
     project.publication === 'published' && project.visibility === 'public';
 
   return {
     capturedQueries,
     capturedExploreQueries,
+    capturedSuggestQueries,
     projects: {
       async listPublished(query: ProjectListQuery) {
         capturedQueries.push(query);
@@ -169,7 +172,22 @@ function createFakeRepositories(): PublicRepositories & {
           page: query.page,
           limit: query.limit,
           totalPages: 1,
+          nextCursor: null,
         };
+      },
+      async suggestPublished(query: string, limit: number) {
+        capturedSuggestQueries.push({ query, limit });
+        return allProjects
+          .filter(isPublic)
+          .filter((project) =>
+            project.title.toLowerCase().includes(query.toLowerCase()),
+          )
+          .slice(0, limit)
+          .map((project) => ({
+            slug: project.slug,
+            title: project.title,
+            tagline: project.tagline,
+          }));
       },
       async listDiscoveryFacets() {
         return {
@@ -501,6 +519,49 @@ describe('project discovery API', () => {
     expect(badSort.status).toBe(400);
     expect(badCategory.status).toBe(400);
     expect(badYear.status).toBe(400);
+  });
+
+  it('accepts relevance sort and cursor pagination parameters', async () => {
+    const repos = createFakeRepositories();
+    const app = createApp(repos);
+
+    const response = await request(app).get(
+      '/api/public/projects/explore?q=dashboard&sort=relevance&cursor=eyJvIjo12fQ',
+    );
+
+    expect(response.status).toBe(200);
+    expect(repos.capturedExploreQueries[0]).toMatchObject({
+      q: 'dashboard',
+      sort: 'relevance',
+      cursor: 'eyJvIjo12fQ',
+    });
+    expect(response.body).toHaveProperty('nextCursor');
+  });
+
+  it('serves public project search suggestions', async () => {
+    const repos = createFakeRepositories();
+    const app = createApp(repos);
+
+    const response = await request(app).get('/api/public/projects/suggest?q=angular');
+
+    expect(response.status).toBe(200);
+    expect(repos.capturedSuggestQueries[0]).toEqual({ query: 'angular', limit: 8 });
+    expect(response.body.items.length).toBeGreaterThan(0);
+    expect(response.body.items[0]).toMatchObject({
+      slug: expect.any(String),
+      title: expect.any(String),
+      tagline: expect.any(String),
+    });
+  });
+
+  it('rejects invalid suggest parameters', async () => {
+    const app = createApp(createFakeRepositories());
+
+    const missing = await request(app).get('/api/public/projects/suggest');
+    const tooLong = await request(app).get(`/api/public/projects/suggest?q=${'x'.repeat(121)}`);
+
+    expect(missing.status).toBe(400);
+    expect(tooLong.status).toBe(400);
   });
 
   it('returns discovery filter facets', async () => {

@@ -316,7 +316,8 @@ export type ExploreSort =
   | "updated"
   | "title-asc"
   | "title-desc"
-  | "featured";
+  | "featured"
+  | "relevance";
 
 export type TechnologyMatchMode = "any" | "all";
 
@@ -326,6 +327,13 @@ export interface ExploreResult {
   page: number;
   limit: number;
   totalPages: number;
+  nextCursor?: string | null;
+}
+
+export interface ProjectSuggestion {
+  slug: string;
+  title: string;
+  tagline: string;
 }
 
 export interface DiscoveryFacets {
@@ -393,6 +401,7 @@ export const EXPLORE_SORTS: readonly ExploreSort[] = [
   "title-asc",
   "title-desc",
   "featured",
+  "relevance",
 ];
 
 export const PROJECT_CATEGORY_VALUES: readonly ProjectCategory[] = [

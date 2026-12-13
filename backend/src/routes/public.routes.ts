@@ -99,6 +99,7 @@ export function createPublicRouter(
   router.get('/projects', projects.list);
   router.get('/projects/featured', projects.featured);
   router.get('/projects/latest', projects.latest);
+  router.get('/projects/suggest', projects.suggest);
   router.get('/projects/categories', projects.categories);
   router.get('/projects/technologies', projects.technologies);
   router.get('/projects/explore', projects.explore);

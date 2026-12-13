@@ -1,19 +1,16 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ExploreBrowser } from '../components/public/explore/ExploreBrowser';
-import {
-  exploreStateToApiQuery,
-  parseExploreState,
-} from '../lib/explore-state';
 import { temporaryProjects } from '../lib/project-fixtures';
 import type { DiscoveryFacets, ExploreResult } from '../types/project';
 
-const mockPush = jest.fn();
-const mockReplace = jest.fn();
 let mockQueryString = '';
 
+const pushStateSpy = jest.spyOn(window.history, 'pushState');
+const replaceStateSpy = jest.spyOn(window.history, 'replaceState');
+
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   usePathname: () => '/explore',
   useSearchParams: () => new URLSearchParams(mockQueryString),
 }));
@@ -54,13 +51,9 @@ function renderBrowser(overrides?: {
   exploreResult?: ExploreResult | null;
 }) {
   mockQueryString = overrides?.query ?? '';
-  const apiQuery = exploreStateToApiQuery(
-    parseExploreState(new URLSearchParams(mockQueryString)),
-  ).toString();
   return render(
     <ExploreBrowser
       initialResult={overrides?.exploreResult === undefined ? result() : overrides.exploreResult}
-      initialApiQuery={apiQuery}
       facets={facets}
     />,
   );
@@ -68,8 +61,8 @@ function renderBrowser(overrides?: {
 
 describe('ExploreBrowser', () => {
   beforeEach(() => {
-    mockPush.mockClear();
-    mockReplace.mockClear();
+    pushStateSpy.mockClear();
+    replaceStateSpy.mockClear();
     mockQueryString = '';
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -92,14 +85,14 @@ describe('ExploreBrowser', () => {
       screen.getByRole('button', { name: /featured/i }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Clear all'));
-    expect(mockPush).toHaveBeenCalledWith('/explore', { scroll: false });
+    expect(pushStateSpy).toHaveBeenCalledWith(null, '', '/explore');
   });
 
   it('navigates when a filter checkbox is toggled', () => {
     renderBrowser({ query: '' });
     fireEvent.click(screen.getByLabelText(/Angular/));
-    expect(mockPush).toHaveBeenCalled();
-    const href = mockPush.mock.calls[0][0] as string;
+    expect(pushStateSpy).toHaveBeenCalled();
+    const href = pushStateSpy.mock.calls[0][2] as string;
     expect(href).toContain('/explore?');
     expect(href).toContain('technology=Angular');
   });
@@ -110,17 +103,84 @@ describe('ExploreBrowser', () => {
     fireEvent.change(input, { target: { value: 'rental' } });
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalled();
+        expect(replaceStateSpy).toHaveBeenCalled();
       },
       { timeout: 1500 },
     );
-    const href = mockReplace.mock.calls.at(-1)?.[0] as string;
+    const href = replaceStateSpy.mock.calls.at(-1)?.[2] as string;
     expect(href).toContain('q=rental');
   });
 
   it('shows the empty state when nothing matches', () => {
     renderBrowser({ exploreResult: result([]) });
     expect(screen.getByText('No projects match.')).toBeInTheDocument();
+  });
+
+  it('navigates with a cursor and appends the next page of results', async () => {
+    (global.fetch as jest.Mock).mockReset().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [summary(2)],
+        total: 3,
+        page: 2,
+        limit: 12,
+        totalPages: 1,
+        nextCursor: null,
+      }),
+    });
+    const firstPage = { ...result([summary(0)]), nextCursor: 'cursor-1' };
+    const { rerender } = render(
+      <ExploreBrowser initialResult={firstPage} facets={facets} />,
+    );
+
+    fireEvent.click(screen.getByText('Load more projects'));
+    await waitFor(() => {
+      expect(pushStateSpy).toHaveBeenCalled();
+    });
+    const href = pushStateSpy.mock.calls.at(-1)?.[2] as string;
+    expect(href).toContain('cursor=cursor-1');
+
+    mockQueryString = 'cursor=cursor-1';
+    rerender(<ExploreBrowser initialResult={firstPage} facets={facets} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(temporaryProjects[2 % temporaryProjects.length].title)).toBeInTheDocument();
+    });
+    expect(screen.getByText(temporaryProjects[0].title)).toBeInTheDocument();
+    expect(screen.queryByText('Load more projects')).not.toBeInTheDocument();
+  });
+
+  it('shows search suggestions and applies the selected project query', async () => {
+    (global.fetch as jest.Mock).mockReset().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            slug: 'angular-field-ops',
+            title: 'Angular Field Ops',
+            tagline: 'Field operations dashboard.',
+          },
+        ],
+      }),
+    });
+    renderBrowser({ query: '' });
+    const input = screen.getByPlaceholderText(/Try dashboard/);
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'ang' } });
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Angular Field Ops')).toBeInTheDocument();
+      },
+      { timeout: 1500 },
+    );
+
+    fireEvent.click(screen.getByText('Angular Field Ops'));
+    await waitFor(() => {
+      expect(pushStateSpy).toHaveBeenCalled();
+    });
+    const href = pushStateSpy.mock.calls.at(-1)?.[2] as string;
+    expect(href).toContain('q=Angular');
   });
 
   it('shows an error state with retry when the API fails', async () => {

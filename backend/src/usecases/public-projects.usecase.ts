@@ -2,6 +2,7 @@ import type {
   PublicProjectCategoryDto,
   PublicProjectDetailDto,
   PublicProjectListDto,
+  PublicProjectSuggestionListDto,
   PublicProjectTechnologyDto,
 } from '../entities/public.dto.js';
 import type { PublicRepositories } from '../repositories/index.js';
@@ -39,6 +40,15 @@ export async function listLatestPublicProjects(
 ): Promise<PublicProjectListDto> {
   const items = await repos.projects.listLatestPublished(limit);
   return { items: items.map(toPublicProjectSummary), nextCursor: null };
+}
+
+export async function suggestPublicProjects(
+  repos: PublicRepositories,
+  query: string,
+  limit: number,
+): Promise<PublicProjectSuggestionListDto> {
+  const items = await repos.projects.suggestPublished(query, limit);
+  return { items };
 }
 
 export async function listPublicProjectCategories(
