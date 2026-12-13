@@ -1382,6 +1382,7 @@ None — existing indexes cover all filters; suggest and relevance operate on th
 #### Render build fix
 
 - Backend `npm run build` OOM'd on Render's ~384MB free-tier heap during the Phase 25 merge. `scripts/build.mjs` now runs `tsc` in transpile-only emit mode (fast, low memory); full typechecking moved to `npm run typecheck` (`tsc --noEmit`). Documented in `package.json` scripts and this log.
+- Follow-up deploy fix: `ts.transpileModule` cannot see the `"type": "module"` package scope, so `module: NodeNext` emitted CommonJS into `dist/` and `node dist/main.js` crashed with `exports is not defined in ES module scope`. `build.mjs` now forces `module: ES2022` so emit matches the ESM runtime (verified: `node dist/main.js` boots and connects to Mongo). Alternatives considered: raising the `tsc` heap (container only has ~512MB — likely OOM-killed anyway) or running `tsx src/main.ts` in production (works, but keeps the transpile build since it is verified and avoids a devDependency in the prod path).
 
 #### Verification
 
