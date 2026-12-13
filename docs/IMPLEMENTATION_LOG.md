@@ -1345,7 +1345,7 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - `/compare` triggered Next.js 16's "blocking route" error (`cacheComponents` + `partialPrefetching` enabled): `generateMetadata` reads `searchParams` while the page shell was otherwise fully prerenderable. Added a `DynamicMarker` component (`await connection()` inside `<Suspense>`) so the route opts into intentional dynamic rendering and metadata streams at request time. Verified: `?projects=…` URLs emit `noindex, follow`; the base `/compare` stays indexable.
 - Backend `npm run build` (`tsc -p tsconfig.build.json`) hit the default ~384MB Node heap limit on this machine; code typechecks cleanly — rerun with `NODE_OPTIONS=--max-old-space-size=2048` if the OOM recurs.
 
-### Phase 26 — Unified project search & discovery experience (2026-12-14)
+### Phase 26 — Unified project search & discovery experience (2026-12-13)
 
 #### Audit findings (reused, not duplicated)
 
