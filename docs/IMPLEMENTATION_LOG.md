@@ -1297,7 +1297,7 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - `ContinueExploring` used a `fired` ref guard that survived React StrictMode's dev double-effect: the first (cancelled) effect set the ref, so the remount never fetched and the section stayed empty on tour/playground pages. The guard now tracks cancellation correctly.
 - `ApiConnectionIndicator` only health-checked on mount and while already disconnected, so a backend outage after page load left the footer claiming "API connected" while pages served stale cached data. It now polls continuously — 30s heartbeat while connected, 10s retry while disconnected.
 
-### Phase 25 — Project comparison & evaluation workspace (2026-12-14)
+### Phase 25 — Project comparison & evaluation workspace (2026-12-13)
 
 #### Audit findings (reused, not duplicated)
 
