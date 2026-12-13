@@ -14,7 +14,13 @@ const outDir = join(root, 'dist');
 const configPath = join(root, 'tsconfig.build.json');
 const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
 const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, undefined, configPath);
-const options = { ...parsed.options, sourceMap: true };
+// transpileModule can't see the package.json "type": "module" scope, so
+// NodeNext would emit CommonJS — force ESM emit to match the runtime.
+const options = {
+  ...parsed.options,
+  sourceMap: true,
+  module: ts.ModuleKind.ES2022,
+};
 
 function* walk(dir) {
   for (const entry of readdirSync(dir)) {
