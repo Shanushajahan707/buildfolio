@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -101,7 +101,6 @@ export function ExploreBrowser({
   initialResult: ExploreResult | null;
   facets: DiscoveryFacets | null;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -185,13 +184,16 @@ export function ExploreBrowser({
       trackExploreStateChange(urlState, state);
       const query = exploreStateToQueryString(state);
       const href = `${pathname}${query}`;
+      // Shallow routing: update the URL via the History API so Next.js syncs
+      // useSearchParams without re-rendering the server component — no
+      // Suspense fallback flash or full explorer remount on every filter.
       if (mode === "replace") {
-        router.replace(href, { scroll: false });
+        window.history.replaceState(null, "", href);
       } else {
-        router.push(href, { scroll: false });
+        window.history.pushState(null, "", href);
       }
     },
-    [pathname, router, urlState],
+    [pathname, urlState],
   );
 
   const updateState = useCallback(

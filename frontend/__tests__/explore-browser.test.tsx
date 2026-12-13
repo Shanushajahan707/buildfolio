@@ -4,12 +4,13 @@ import { ExploreBrowser } from '../components/public/explore/ExploreBrowser';
 import { temporaryProjects } from '../lib/project-fixtures';
 import type { DiscoveryFacets, ExploreResult } from '../types/project';
 
-const mockPush = jest.fn();
-const mockReplace = jest.fn();
 let mockQueryString = '';
 
+const pushStateSpy = jest.spyOn(window.history, 'pushState');
+const replaceStateSpy = jest.spyOn(window.history, 'replaceState');
+
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   usePathname: () => '/explore',
   useSearchParams: () => new URLSearchParams(mockQueryString),
 }));
@@ -60,8 +61,8 @@ function renderBrowser(overrides?: {
 
 describe('ExploreBrowser', () => {
   beforeEach(() => {
-    mockPush.mockClear();
-    mockReplace.mockClear();
+    pushStateSpy.mockClear();
+    replaceStateSpy.mockClear();
     mockQueryString = '';
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -84,14 +85,14 @@ describe('ExploreBrowser', () => {
       screen.getByRole('button', { name: /featured/i }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Clear all'));
-    expect(mockPush).toHaveBeenCalledWith('/explore', { scroll: false });
+    expect(pushStateSpy).toHaveBeenCalledWith(null, '', '/explore');
   });
 
   it('navigates when a filter checkbox is toggled', () => {
     renderBrowser({ query: '' });
     fireEvent.click(screen.getByLabelText(/Angular/));
-    expect(mockPush).toHaveBeenCalled();
-    const href = mockPush.mock.calls[0][0] as string;
+    expect(pushStateSpy).toHaveBeenCalled();
+    const href = pushStateSpy.mock.calls[0][2] as string;
     expect(href).toContain('/explore?');
     expect(href).toContain('technology=Angular');
   });
@@ -102,11 +103,11 @@ describe('ExploreBrowser', () => {
     fireEvent.change(input, { target: { value: 'rental' } });
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalled();
+        expect(replaceStateSpy).toHaveBeenCalled();
       },
       { timeout: 1500 },
     );
-    const href = mockReplace.mock.calls.at(-1)?.[0] as string;
+    const href = replaceStateSpy.mock.calls.at(-1)?.[2] as string;
     expect(href).toContain('q=rental');
   });
 
@@ -134,9 +135,9 @@ describe('ExploreBrowser', () => {
 
     fireEvent.click(screen.getByText('Load more projects'));
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalled();
+      expect(pushStateSpy).toHaveBeenCalled();
     });
-    const href = mockPush.mock.calls.at(-1)?.[0] as string;
+    const href = pushStateSpy.mock.calls.at(-1)?.[2] as string;
     expect(href).toContain('cursor=cursor-1');
 
     mockQueryString = 'cursor=cursor-1';
@@ -176,9 +177,9 @@ describe('ExploreBrowser', () => {
 
     fireEvent.click(screen.getByText('Angular Field Ops'));
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalled();
+      expect(pushStateSpy).toHaveBeenCalled();
     });
-    const href = mockPush.mock.calls.at(-1)?.[0] as string;
+    const href = pushStateSpy.mock.calls.at(-1)?.[2] as string;
     expect(href).toContain('q=Angular');
   });
 

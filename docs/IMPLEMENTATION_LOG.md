@@ -1398,3 +1398,7 @@ None — existing indexes cover all filters; suggest and relevance operate on th
 - Load-more accumulation keeps prior pages in memory client-side; very deep sessions could grow the DOM (bounded by published-project count).
 - `COMPARE_MAX_PROJECTS` (4) vs `compareQuerySchema` max (3) inconsistency is pre-existing and untouched.
 - Mobile filter drawer, back/forward, and refresh are inherited unchanged from the Phase 13 `/explore` implementation and covered by its tests.
+
+#### Post-verification fixes (live browser check)
+
+- Filter/search/sort changes felt like a full page reload: `ExploreBrowser.navigate` used `router.push`/`router.replace`, so every URL change re-rendered the async server component inside `<Suspense>` — the fallback skeleton replaced the whole explorer on each interaction. Navigation now uses the native History API (`window.history.pushState`/`replaceState`), which Next.js integrates into the router: `useSearchParams` updates and back/forward still work, but no RSC refetch or Suspense flash occurs — data loads through the existing client-side `fetchExploreProjects` path. Verified live: marker survived filter/search changes, URL synced (`?category=personal`, `?q=orbit`), results updated, `history.back()` restored prior filter state in the same document. Trade-off: `generateMetadata` `noindex` rules only apply to full page loads (crawlers), not client-side filter changes — which is the correct SEO behavior anyway.
