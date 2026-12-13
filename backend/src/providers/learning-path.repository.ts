@@ -82,6 +82,15 @@ export function createLearningPathRepository(db: Db): LearningPathRepository {
       };
     },
 
+    async listAllPublic(limit = 200) {
+      const docs = await paths(db)
+        .find(publicFilter())
+        .sort({ featured: -1, order: 1, publishedAt: -1 })
+        .limit(Math.min(Math.max(limit, 1), 500))
+        .toArray();
+      return docs.map(toLearningPath);
+    },
+
     async listPublicCategories() {
       const rows = await paths(db).distinct('category', publicFilter());
       return rows

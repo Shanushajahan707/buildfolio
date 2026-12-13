@@ -196,6 +196,12 @@ export function AnalyticsDashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
+            href="/console/analytics/discovery"
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
+          >
+            Discovery analytics
+          </Link>
+          <Link
             href="/console/analytics/tours"
             className="inline-flex items-center gap-2 rounded-full border border-accent/50 px-4 py-2 text-sm text-accent transition-colors hover:bg-accent hover:text-background"
           >

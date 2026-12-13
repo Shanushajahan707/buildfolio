@@ -28,6 +28,7 @@ export interface LearningPathRepository {
     query: PublicLearningPathListQuery,
   ): Promise<PublicLearningPathListResult>;
   listPublicCategories(): Promise<string[]>;
+  listAllPublic(limit?: number): Promise<LearningPath[]>;
   findById(id: string): Promise<LearningPath | null>;
   findBySlug(slug: string): Promise<LearningPath | null>;
   findPublicBySlug(slug: string): Promise<LearningPath | null>;

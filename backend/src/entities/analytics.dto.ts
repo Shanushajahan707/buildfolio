@@ -465,3 +465,34 @@ export interface LearningPathAnalyticsDetailDto {
   assessments: LearningPathAssessmentAnalyticsDto[];
   funnel: LearningPathFunnelStageDto[];
 }
+
+// ----- Phase 24: discovery & recommendation analytics -----
+
+export interface DiscoveryAnalyticsCountDto {
+  key: string;
+  impressions: number;
+  clicks: number;
+  sessions: number;
+}
+
+export interface DiscoveryAnalyticsOverviewDto {
+  range: AnalyticsRangeDto;
+  impressions: number;
+  clicks: number;
+  dismissals: number;
+  sectionViews: number;
+  preferenceSaves: number;
+  preferenceClears: number;
+  relatedResourceClicks: number;
+  clickThroughRate: number | null;
+  uniqueImpressionSessions: number;
+}
+
+export interface DiscoveryAnalyticsBreakdownDto {
+  range: AnalyticsRangeDto;
+  topRecommended: DiscoveryAnalyticsCountDto[];
+  topClicked: DiscoveryAnalyticsCountDto[];
+  byContentType: DiscoveryAnalyticsCountDto[];
+  bySection: { key: string; views: number; sessions: number }[];
+  byReason: { key: string; impressions: number }[];
+}

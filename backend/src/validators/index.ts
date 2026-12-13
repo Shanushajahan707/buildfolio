@@ -91,6 +91,20 @@ export {
   type LearningPathListQueryInput,
 } from './learning-path.validator.js';
 export {
+  continueExploringQuerySchema,
+  discoveryConfigSchema,
+  discoveryOverrideParamsSchema,
+  discoveryOverrideSchema,
+  discoveryPreferencesSchema,
+  discoveryRelatedParamsSchema,
+  recommendationsRequestSchema,
+  type ContinueExploringQuery,
+  type DiscoveryConfigInput,
+  type DiscoveryOverrideInput,
+  type DiscoveryPreferencesInput,
+  type RecommendationsRequest,
+} from './discovery.validator.js';
+export {
   tourIdParamsSchema,
   tourParamsSchema,
   tourPatchSchema,

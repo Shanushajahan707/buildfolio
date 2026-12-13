@@ -5,6 +5,7 @@ import { healthRouter } from './routes/health.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
 import { createPublicRouter } from './routes/public.routes.js';
 import type { AnalyticsRepository } from './repositories/analytics.repository.js';
+import type { DiscoveryRepository } from './repositories/discovery.repository.js';
 import type { LearningPathRepository } from './repositories/learning-path.repository.js';
 import type { MonitoringRepository } from './repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from './repositories/playground.repository.js';
@@ -13,6 +14,7 @@ import type { AdminRepositories, PublicRepositories } from './repositories/index
 import {
   createLazyAdminRepositories,
   createLazyAnalyticsRepository,
+  createLazyDiscoveryRepository,
   createLazyLearningPathRepository,
   createLazyMonitoringRepository,
   createLazyPlaygroundRepository,
@@ -32,6 +34,7 @@ export function createApp(
   tours?: TourRepository,
   playgrounds?: PlaygroundRepository,
   learningPaths?: LearningPathRepository,
+  discovery?: DiscoveryRepository,
 ): Express {
   const publicRepos = repositories ?? createLazyPublicRepositories();
   const adminRepos = adminRepositories ?? createLazyAdminRepositories();
@@ -41,6 +44,7 @@ export function createApp(
   const playgroundsRepo = playgrounds ?? createLazyPlaygroundRepository();
   const learningPathsRepo =
     learningPaths ?? createLazyLearningPathRepository();
+  const discoveryRepo = discovery ?? createLazyDiscoveryRepository();
   const app = express();
 
   app.disable('x-powered-by');
@@ -67,6 +71,7 @@ export function createApp(
       toursRepo,
       playgroundsRepo,
       learningPathsRepo,
+      discoveryRepo,
     ),
   );
   app.use(
@@ -79,6 +84,7 @@ export function createApp(
       tours: toursRepo,
       playgrounds: playgroundsRepo,
       learningPaths: learningPathsRepo,
+      discovery: discoveryRepo,
     }),
   );
   app.use(notFoundHandler);

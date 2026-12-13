@@ -6,6 +6,7 @@ import { getProjectPlayground } from "@/lib/playgrounds-api";
 import { playgroundJsonLd, playgroundMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PlaygroundPlayer } from "@/components/playgrounds/PlaygroundPlayer";
+import { ContinueExploring } from "@/components/discovery/ContinueExploring";
 import {
   formatTourDuration,
   TOUR_AUDIENCE_LABELS,
@@ -128,6 +129,11 @@ async function PlaygroundPage({
       <div className="mt-10">
         <PlaygroundPlayer projectSlug={playground.projectSlug} playground={playground} />
       </div>
+
+      <ContinueExploring
+        projectSlug={playground.projectSlug}
+        section="playground-related"
+      />
     </div>
   );
 }

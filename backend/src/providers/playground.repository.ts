@@ -99,5 +99,14 @@ export function createPlaygroundRepository(db: Db): PlaygroundRepository {
         .toArray();
       return docs.map(toProjectPlayground);
     },
+
+    async listAllPublic(limit = 200) {
+      const docs = await playgrounds(db)
+        .find(publicFilter(false))
+        .sort({ featured: -1, order: 1, publishedAt: -1 })
+        .limit(Math.min(Math.max(limit, 1), 500))
+        .toArray();
+      return docs.map(toProjectPlayground);
+    },
   };
 }

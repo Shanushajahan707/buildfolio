@@ -50,6 +50,13 @@ const GROUP_FIELD_PATHS: Record<AnalyticsGroupField, string> = {
   'metadata.itemId': '$metadata.itemId',
   'metadata.itemType': '$metadata.itemType',
   'metadata.outcome': '$metadata.outcome',
+  'metadata.recommendedResourceType': '$metadata.recommendedResourceType',
+  'metadata.recommendedResourceSlug': '$metadata.recommendedResourceSlug',
+  'metadata.sourceResourceType': '$metadata.sourceResourceType',
+  'metadata.sourceResourceSlug': '$metadata.sourceResourceSlug',
+  'metadata.recommendationType': '$metadata.recommendationType',
+  'metadata.discoverySection': '$metadata.discoverySection',
+  'metadata.recommendationReason': '$metadata.recommendationReason',
 };
 
 const PROJECT_INTERACTION_TYPES = [

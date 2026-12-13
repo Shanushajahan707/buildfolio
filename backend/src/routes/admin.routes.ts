@@ -3,6 +3,8 @@ import { createAdminAnalyticsController } from '../controllers/admin-analytics.c
 import { createAdminArchitectureController } from '../controllers/admin-architecture.controller.js';
 import { createAdminAuthController } from '../controllers/admin-auth.controller.js';
 import { createAdminCommunityController } from '../controllers/admin-community.controller.js';
+import { createAdminDiscoveryController } from '../controllers/admin-discovery.controller.js';
+import { createAdminDiscoveryAnalyticsController } from '../controllers/admin-discovery-analytics.controller.js';
 import { createAdminDocumentationController } from '../controllers/admin-documentation.controller.js';
 import { createAdminDiagnosticsController } from '../controllers/admin-diagnostics.controller.js';
 import { createAdminLearningPathAnalyticsController } from '../controllers/admin-learning-path-analytics.controller.js';
@@ -25,6 +27,7 @@ import {
   type MediaProvider,
 } from '../providers/cloudinary.provider.js';
 import type { AnalyticsRepository } from '../repositories/analytics.repository.js';
+import type { DiscoveryRepository } from '../repositories/discovery.repository.js';
 import type { LearningPathRepository } from '../repositories/learning-path.repository.js';
 import type { MonitoringRepository } from '../repositories/monitoring.repository.js';
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
@@ -32,6 +35,7 @@ import type { TourRepository } from '../repositories/tour.repository.js';
 import type { AdminRepositories, PublicRepositories } from '../repositories/index.js';
 import {
   createLazyAnalyticsRepository,
+  createLazyDiscoveryRepository,
   createLazyLearningPathRepository,
   createLazyMonitoringRepository,
   createLazyPlaygroundRepository,
@@ -51,6 +55,7 @@ export interface AdminRouteDeps {
   tours?: TourRepository;
   playgrounds?: PlaygroundRepository;
   learningPaths?: LearningPathRepository;
+  discovery?: DiscoveryRepository;
 }
 
 export function createAdminRouter(deps: AdminRouteDeps): Router {
@@ -118,6 +123,9 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     analytics: analyticsRepo,
     learningPaths: learningPathsRepo,
   });
+  const discoveryRepo = deps.discovery ?? createLazyDiscoveryRepository();
+  const discovery = createAdminDiscoveryController(discoveryRepo);
+  const discoveryAnalytics = createAdminDiscoveryAnalyticsController(analyticsRepo);
   const requireAdmin = createRequireAdmin(tokenService);
   const loginLimiter = createRateLimit({
     windowMs: 15 * 60 * 1000,
@@ -261,6 +269,14 @@ export function createAdminRouter(deps: AdminRouteDeps): Router {
     '/analytics/learning-paths/:slug',
     learningPathAnalytics.detail,
   );
+  router.get('/analytics/discovery/overview', discoveryAnalytics.overview);
+  router.get('/analytics/discovery/breakdown', discoveryAnalytics.breakdown);
+
+  router.get('/discovery/overrides', discovery.listOverrides);
+  router.put('/discovery/overrides/:resourceType/:slug', discovery.upsertOverride);
+  router.delete('/discovery/overrides/:resourceType/:slug', discovery.deleteOverride);
+  router.get('/discovery/config', discovery.getConfig);
+  router.put('/discovery/config', discovery.saveConfig);
 
   router.get('/seo/overview', seo.overview);
   router.get('/seo/projects', seo.list);

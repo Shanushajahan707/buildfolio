@@ -6,6 +6,7 @@ type ConnectionState = "connecting" | "connected" | "retrying" | "unavailable";
 
 const API_UNAVAILABLE_DELAY_MS = 2 * 60 * 1000;
 const HEALTH_RETRY_INTERVAL_MS = 10 * 1000;
+const HEALTH_POLL_INTERVAL_MS = 30 * 1000;
 
 const labels: Record<ConnectionState, string> = {
   connecting: "Checking API",
@@ -128,12 +129,14 @@ export function ApiConnectionIndicator() {
     };
   }, [check, markDisconnected]);
 
+  // Poll continuously: fast retries while disconnected, a slower heartbeat
+  // while connected so a backend outage is detected even without an
+  // `offline` event (server down ≠ browser offline).
   useEffect(() => {
-    if (state !== "retrying" && state !== "unavailable") {
-      return;
-    }
-
-    const interval = window.setInterval(() => void check(), HEALTH_RETRY_INTERVAL_MS);
+    const interval = window.setInterval(
+      () => void check(),
+      state === "connected" ? HEALTH_POLL_INTERVAL_MS : HEALTH_RETRY_INTERVAL_MS,
+    );
     return () => window.clearInterval(interval);
   }, [check, state]);
 

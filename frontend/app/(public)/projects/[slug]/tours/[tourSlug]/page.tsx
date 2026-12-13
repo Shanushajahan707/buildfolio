@@ -6,6 +6,7 @@ import { getProjectTour } from "@/lib/tours-api";
 import { tourJsonLd, tourMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TourPlayer } from "@/components/tours/TourPlayer";
+import { ContinueExploring } from "@/components/discovery/ContinueExploring";
 
 export async function generateMetadata({
   params,
@@ -80,6 +81,11 @@ async function TourPage({
       <div className="mt-10">
         <TourPlayer projectSlug={tour.projectSlug} tour={tour} />
       </div>
+
+      <ContinueExploring
+        projectSlug={tour.projectSlug}
+        section="tour-related"
+      />
     </div>
   );
 }

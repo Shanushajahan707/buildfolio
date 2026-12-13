@@ -99,5 +99,14 @@ export function createTourRepository(db: Db): TourRepository {
         .toArray();
       return docs.map(toProjectTour);
     },
+
+    async listAllPublic(limit = 200) {
+      const docs = await tours(db)
+        .find(publicFilter(false))
+        .sort({ featured: -1, order: 1, publishedAt: -1 })
+        .limit(Math.min(Math.max(limit, 1), 500))
+        .toArray();
+      return docs.map(toProjectTour);
+    },
   };
 }

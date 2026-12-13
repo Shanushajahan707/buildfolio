@@ -33,4 +33,5 @@ export interface PlaygroundRepository {
     projectId: string,
     options?: { includeUnlisted?: boolean },
   ): Promise<ProjectPlayground[]>;
+  listAllPublic(limit?: number): Promise<ProjectPlayground[]>;
 }
