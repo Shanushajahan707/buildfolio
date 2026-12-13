@@ -91,3 +91,28 @@ export const compareQuerySchema = z.object({
     z.array(projectSlugSchema).min(2).max(3),
   ),
 });
+
+const COMPARISON_MAX_PROJECTS = 4;
+
+export const comparisonQuerySchema = z.object({
+  slugs: z.preprocess(
+    (value) => {
+      const list = Array.isArray(value)
+        ? value
+        : typeof value === 'string'
+          ? value.split(',')
+          : [];
+      const seen = new Set<string>();
+      const slugs: string[] = [];
+      for (const entry of list) {
+        if (typeof entry !== 'string') continue;
+        const slug = entry.trim();
+        if (slug.length === 0 || seen.has(slug)) continue;
+        seen.add(slug);
+        slugs.push(slug);
+      }
+      return slugs;
+    },
+    z.array(projectSlugSchema).min(2).max(COMPARISON_MAX_PROJECTS),
+  ),
+});

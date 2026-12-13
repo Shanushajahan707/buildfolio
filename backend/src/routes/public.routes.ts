@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createAnalyticsController } from '../controllers/analytics.controller.js';
 import { createPublicArchitectureController } from '../controllers/public-architecture.controller.js';
 import { createPublicCommunityController } from '../controllers/public-community.controller.js';
+import { createPublicComparisonController } from '../controllers/public-comparison.controller.js';
 import { createPublicDiscoveryController } from '../controllers/public-discovery.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
 import { createPublicLearningPathsController } from '../controllers/public-learning-paths.controller.js';
@@ -78,6 +79,12 @@ export function createPublicRouter(
     playgrounds ?? createLazyPlaygroundRepository(),
     discovery ?? createLazyDiscoveryRepository(),
   );
+  const comparisons = createPublicComparisonController(
+    repos.projects,
+    tours ?? createLazyTourRepository(),
+    playgrounds ?? createLazyPlaygroundRepository(),
+    learningPaths ?? createLazyLearningPathRepository(),
+  );
   const recommendationsLimiter = createRateLimit({
     windowMs: 60 * 1000,
     max: 30,
@@ -130,6 +137,7 @@ export function createPublicRouter(
   router.get('/learning-paths/:slug', learningPathRoutes.detail);
   router.get('/projects/:slug', projects.detail);
 
+  router.get('/comparisons/projects', comparisons.projects);
   router.get('/discovery/metadata', discoveryRoutes.metadata);
   router.post(
     '/discovery/recommendations',

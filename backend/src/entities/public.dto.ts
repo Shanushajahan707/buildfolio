@@ -988,3 +988,80 @@ export interface LearningPathRelatedDto {
   relatedPaths: RecommendedLearningPathDto[];
   projects: RecommendedProjectDto[];
 }
+
+// ----- Phase 25: project comparison workspace -----
+
+export const COMPARISON_CATEGORIES = [
+  'overview',
+  'technologies',
+  'architecture',
+  'development',
+  'features',
+  'resources',
+  'project-story',
+] as const;
+export type ComparisonCategory = (typeof COMPARISON_CATEGORIES)[number];
+
+/**
+ * Honest missing-data semantics for a single comparison cell:
+ * - `available`: public documented data exists.
+ * - `not-documented`: the project may support it, but nothing public is documented.
+ * - `not-applicable`: the concept does not apply to this project.
+ * - `unavailable`: content exists but is not publicly visible.
+ */
+export const COMPARISON_VALUE_STATUSES = [
+  'available',
+  'not-documented',
+  'not-applicable',
+  'unavailable',
+] as const;
+export type ComparisonValueStatus =
+  (typeof COMPARISON_VALUE_STATUSES)[number];
+
+export type ComparisonCellValue =
+  | string
+  | number
+  | boolean
+  | string[]
+  | null;
+
+export interface ComparisonCell {
+  value: ComparisonCellValue;
+  status: ComparisonValueStatus;
+}
+
+export interface ComparisonField {
+  key: string;
+  label: string;
+  category: ComparisonCategory;
+  values: Record<string, ComparisonCell>;
+}
+
+export interface ComparisonProjectHeaderDto {
+  slug: string;
+  title: string;
+  tagline: string;
+  category: ProjectCategory;
+  status: ProjectStatus;
+  accentColor: string;
+  isFeatured: boolean;
+  publishedAt: string | null;
+  updatedAt: string | null;
+  technologies: ProjectTechnology[];
+  links: ProjectLink[];
+  href: string;
+}
+
+export interface ProjectComparisonResponseDto {
+  projects: ComparisonProjectHeaderDto[];
+  fields: ComparisonField[];
+  /**
+   * Technology names (normalized) used by at least two compared projects.
+   * `uniqueTechnologies` lists names used by exactly one project.
+   */
+  sharedTechnologies: string[];
+  uniqueTechnologies: Record<string, string[]>;
+  /** Requested slugs that did not resolve to a public project. */
+  missingSlugs: string[];
+  generatedAt: string;
+}

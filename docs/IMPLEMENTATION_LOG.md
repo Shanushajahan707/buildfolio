@@ -1296,3 +1296,51 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 
 - `ContinueExploring` used a `fired` ref guard that survived React StrictMode's dev double-effect: the first (cancelled) effect set the ref, so the remount never fetched and the section stayed empty on tour/playground pages. The guard now tracks cancellation correctly.
 - `ApiConnectionIndicator` only health-checked on mount and while already disconnected, so a backend outage after page load left the footer claiming "API connected" while pages served stale cached data. It now polls continuously — 30s heartbeat while connected, 10s retry while disconnected.
+
+### Phase 25 — Project comparison & evaluation workspace (2026-12-14)
+
+#### Audit findings (reused, not duplicated)
+
+- A basic comparison already existed: `GET /api/public/projects/compare?slugs=` (2–3 slugs, `PublicProjectCompareDto`) and `/compare` (`CompareExplorer`, `lib/compare.ts` localStorage + URL sync, `AddToCompareButton` on project pages). Phase 25 extends it to 2–4 projects and a structured field/category model rather than replacing it — the legacy endpoint is unchanged for compatibility.
+- `Project` already carries everything needed: `technologies[]` (name + `TechnologyCategory`), `approach`, `complexity`, `category`, `status`, `isFeatured`, `publishedAt`/`updatedAt`, `links`, embedded `story`, `documentation`, `architecture` (style/complexity/diagrams with per-node `DocVisibility`). Public visibility = `publication: 'published'` + `visibility: 'public'` (`PUBLIC_PROJECT_FILTER`, `findPublishedBySlugs`).
+- Resource visibility rules reused: tours/playgrounds via `listAllPublic` (published + public only), learning paths via `listAllPublic`, doc pages (`status: 'published'` + `visibility !== 'private'`), architecture profile/diagrams (`enabled` + `visibility !== 'private'`). Private/unpublished content is never resolved into the comparison payload.
+- No structured "features" metadata exists; feature information lives in story `feature` blocks, versions, and prose. Per spec, arbitrary prose is not converted into authoritative checklists — the comparison reports the count of story feature-highlight blocks and links users to the project story instead.
+- Analytics pipeline extended with four event types + whitelisted metadata keys; no new collections. `project_comparisons` was deliberately not created — selections live in the URL.
+
+#### Backend
+
+- `entities/public.dto.ts`: `COMPARISON_CATEGORIES`, `COMPARISON_VALUE_STATUSES` (`available` / `not-documented` / `not-applicable` / `unavailable`), `ComparisonCell`, `ComparisonField`, `ComparisonProjectHeaderDto`, `ProjectComparisonResponseDto`.
+- `validators/public.validator.ts`: `comparisonQuerySchema` — CSV `slugs` param, per-slug format validation, dedupe, 2–4 unique projects.
+- `usecases/comparison.usecase.ts`: `getProjectComparison` resolves projects via `findPublishedBySlugs` (public only, requested order preserved), then three bounded `listAllPublic` queries (tours, playgrounds, learning paths) grouped per project — no N+1. Builds row-oriented `fields` across seven categories: overview (description, tagline, category, status, featured, dates, external links), technologies (per taxonomy category), architecture (style, complexity, public diagram titles — only when the profile is enabled and non-private), development (approach, complexity), features (story feature-block count), resources (story sections/metrics/versions, documentation page+API counts, tour/playground/learning-path titles). `sharedTechnologies` = normalized names used by ≥2 compared projects; `uniqueTechnologies` = names used by exactly one. `missingSlugs` reports requested slugs that are deleted/draft/private/unlisted without failing the request; 404 only when nothing resolves.
+- `controllers/public-comparison.controller.ts` + route `GET /api/public/comparisons/projects?slugs=` wired in `public.routes.ts` with the existing lazy repository providers.
+
+#### Frontend
+
+- `types/comparison.ts`: mirrors the DTO plus category labels/order.
+- `lib/compare.ts`: upgraded selection manager — `COMPARE_MAX_PROJECTS = 4`, `parseCompareSlugsParam`, `buildCompareHref`, pure `add/remove/replace/toggleCompareSlug` operations with explicit rejection reasons, localStorage helpers retained.
+- `lib/comparison-api-client.ts`: `fetchProjectComparison` via `/api-proxy`.
+- `components/public/compare/CompareExplorer.tsx` (rewritten): URL is the source of truth (`?projects=a,b,c,d`); empty state with search picker + discover/explore links; single-selection prompt; comparison table grouped by category with sticky first column and horizontal scroll on mobile; per-column remove/replace; "Show differences only" toggle that hides rows only when every cell is documented/applicable AND equal (undocumented rows always stay visible); shared-technologies section; missing/unpublished slug notice; copy-link share; aria-live announcements.
+- `AddToCompareButton` (project detail) updated to the shared helpers; new `CompareCardButton` added to `RecommendedProjectCard` (Phase 24 recommendations) and `ProjectListItem` (archive, related projects, explore).
+- `/compare` metadata: base page indexable via `pageMetadata`; any `?projects=` combination returns `robots: { index: false, follow: true }`.
+- Analytics events: `comparison_viewed` (once per distinct selection), `comparison_shared`, `comparison_filter_toggled`, `comparison_project_opened`; existing `compare_add`/`compare_remove`/`compare_visit` retained. Metadata whitelist extended (`projectCount`, `comparisonCount`, `differenceFilterEnabled`, `sourceComponent`, `action`, `comparisonCategory`).
+
+#### Verification
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `jest` — 21 suites / **345 tests** ✓ (12 new `comparison` tests: slug validation/dedupe/limits, ordering, missing+non-public slugs, shared/unique tech normalization, not-documented/unavailable semantics, public-only resource counts).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓ on changed files, `jest` — 18 suites / **160 tests** ✓ (11 new `comparison` tests: normalize/parse/href, add/remove/replace/toggle, limits, storage round-trip). Added a global `next/navigation` mock to `jest.setup.ts` so card-level compare buttons render in tests without an app router.
+
+#### Known limitations
+
+- Resource rows show up to 6 titles per project; counts beyond that are not displayed.
+- "External links" compares link labels+kinds as text, not clickable anchors (project pages remain the navigation target).
+- Technology rows follow the existing six-category taxonomy; there is no separate "language" or "auth" row.
+- Selection persistence is localStorage + URL only; there is no cross-device sync (no accounts by design).
+- Admin analytics dashboard was not extended with comparison-specific charts; `compare_add`/`compare_remove`/`compare_visit` and the new events are available in the existing pipeline for future reporting.
+
+#### Post-verification fixes (live browser check)
+
+- `/compare?projects=orbit-saas,phase9-verify` verified end-to-end against the running backend: comparison JSON (2 projects, 27 fields, 7 categories, shared `Node.js`, honest `not-documented` cells), API validation (400 for <2 / >4 / duplicate / malformed slugs, 404 when nothing resolves), picker, shared-technologies section, sticky-header table, aria-live announcements, URL sync on remove (`?projects=phase9-verify`), and the single-selection state all behaved correctly.
+- Column-header and chip remove buttons were previously disabled at the 2-project minimum, making it impossible to step down to the single/empty states; removal is now always allowed (the API still enforces 2–4 for actual comparisons).
+- Selected-project chips fell back to the raw slug when fewer than 2 projects were selected (no comparison payload exists yet); the chip now also resolves titles from the picker options list.
+- `/compare` triggered Next.js 16's "blocking route" error (`cacheComponents` + `partialPrefetching` enabled): `generateMetadata` reads `searchParams` while the page shell was otherwise fully prerenderable. Added a `DynamicMarker` component (`await connection()` inside `<Suspense>`) so the route opts into intentional dynamic rendering and metadata streams at request time. Verified: `?projects=…` URLs emit `noindex, follow`; the base `/compare` stays indexable.
+- Backend `npm run build` (`tsc -p tsconfig.build.json`) hit the default ~384MB Node heap limit on this machine; code typechecks cleanly — rerun with `NODE_OPTIONS=--max-old-space-size=2048` if the OOM recurs.
