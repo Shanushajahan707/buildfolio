@@ -8,8 +8,10 @@ services:
     runtime: node
     plan: free # spins down after ~15 min idle; upgrade to `starter` in the dashboard for production
     rootDir: backend
-    # tsc needs ~300MB heap; the free tier's default ~256MB old-space limit OOMs it.
-    buildCommand: npm ci && NODE_OPTIONS=--max-old-space-size=384 npm run build
+    # Build is transpile-only (scripts/build.mjs): full `tsc` type-checking
+    # exceeds the free tier's ~512MB container budget. Type safety is enforced
+    # by `npm run typecheck` in CI/local verification.
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -18,9 +20,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      # tsc peaks ~300MB; Render free tier defaults V8 old-space to ~256MB.
-      # Also baked into the package.json build script so it applies even if
-      # this blueprint is not re-synced to the live service.
+      # Caps the API process heap on the ~512MB free tier; type-checking moved
+      # out of the build (see buildCommand), so this only bounds `npm start`.
       - key: NODE_OPTIONS
         value: --max-old-space-size=384
       - key: MONGODB_URI

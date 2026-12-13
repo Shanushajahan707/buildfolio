@@ -26,6 +26,7 @@ export interface ExploreState {
   year: number | null;
   sort: ExploreSort;
   page: number;
+  cursor: string | null;
 }
 
 export const DEFAULT_EXPLORE_STATE: ExploreState = {
@@ -40,7 +41,10 @@ export const DEFAULT_EXPLORE_STATE: ExploreState = {
   year: null,
   sort: "latest",
   page: 1,
+  cursor: null,
 };
+
+const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
 
 interface SearchParamsLike {
   get(key: string): string | null;
@@ -93,6 +97,8 @@ export function parseExploreState(params: SearchParamsLike): ExploreState {
   state.sort = oneOf(params.get("sort"), EXPLORE_SORTS) ?? "latest";
   const page = Number.parseInt(params.get("page") ?? "", 10);
   state.page = Number.isInteger(page) && page >= 1 ? Math.min(page, 10000) : 1;
+  const cursor = params.get("cursor");
+  state.cursor = cursor && CURSOR_PATTERN.test(cursor) ? cursor : null;
 
   return state;
 }
@@ -117,7 +123,11 @@ export function exploreStateToQueryString(state: ExploreState): string {
   if (state.complexity) params.set("complexity", state.complexity);
   if (state.year) params.set("year", String(state.year));
   if (state.sort !== "latest") params.set("sort", state.sort);
-  if (state.page > 1) params.set("page", String(state.page));
+  if (state.cursor) {
+    params.set("cursor", state.cursor);
+  } else if (state.page > 1) {
+    params.set("page", String(state.page));
+  }
   const query = params.toString();
   return query ? `?${query}` : "";
 }
@@ -125,7 +135,11 @@ export function exploreStateToQueryString(state: ExploreState): string {
 export function exploreStateToApiQuery(state: ExploreState): URLSearchParams {
   const params = new URLSearchParams();
   params.set("limit", String(EXPLORE_PAGE_SIZE));
-  params.set("page", String(state.page));
+  if (state.cursor) {
+    params.set("cursor", state.cursor);
+  } else {
+    params.set("page", String(state.page));
+  }
   params.set("sort", state.sort);
   if (state.q) params.set("q", state.q);
   if (state.technologies.length > 0) {

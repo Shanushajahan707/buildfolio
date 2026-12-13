@@ -65,6 +65,40 @@ export function trackExploreStateChange(
     });
   }
 
+  const singleFilters: Array<{
+    filter: string;
+    before: string;
+    after: string;
+  }> = [
+    { filter: "featured", before: previous.featured ? "true" : "false", after: next.featured ? "true" : "false" },
+    { filter: "approach", before: previous.approach, after: next.approach },
+    { filter: "complexity", before: previous.complexity, after: next.complexity },
+    { filter: "year", before: previous.year === null ? "" : String(previous.year), after: next.year === null ? "" : String(next.year) },
+    { filter: "technologyMatch", before: previous.technologyMatch, after: next.technologyMatch },
+  ];
+  for (const entry of singleFilters) {
+    if (entry.before === entry.after) continue;
+    if (entry.after === "" || entry.after === "false" || entry.after === "any") {
+      trackEvent({
+        eventType: "filter_changed",
+        pagePath: "/explore",
+        metadata: { filter: entry.filter, value: entry.before, direction: "removed" },
+      });
+    } else if (entry.before === "" || entry.before === "false" || entry.before === "any") {
+      trackEvent({
+        eventType: "filter_changed",
+        pagePath: "/explore",
+        metadata: { filter: entry.filter, value: entry.after, direction: "selected" },
+      });
+    } else {
+      trackEvent({
+        eventType: "filter_changed",
+        pagePath: "/explore",
+        metadata: { filter: entry.filter, value: entry.after, direction: "changed" },
+      });
+    }
+  }
+
   if (next.sort !== previous.sort) {
     trackEvent({
       eventType: "sort_changed",
@@ -83,16 +117,54 @@ export function trackExploreStateChange(
       (next.year !== previous.year ? 1 : 0) >
     0;
 
-  if (next.page !== previous.page && !filtersChanged) {
+  const paginationChanged =
+    next.page !== previous.page || next.cursor !== previous.cursor;
+  if (paginationChanged && !filtersChanged) {
+    const movedForward =
+      next.page > previous.page || (next.cursor !== null && next.cursor !== previous.cursor);
     trackEvent({
       eventType: "pagination",
       pagePath: "/explore",
       metadata: {
         page: next.page,
-        direction: next.page > previous.page ? "next" : "previous",
+        direction: movedForward ? "next" : "previous",
       },
     });
   }
+}
+
+export function trackSearchNoResults(input: {
+  query: string;
+  context?: string;
+}): void {
+  const query = input.query.trim();
+  if (!query) return;
+  trackEvent({
+    eventType: "search_no_results",
+    pagePath: typeof window !== "undefined" ? window.location.pathname + window.location.search : "/explore",
+    metadata: {
+      query: query.slice(0, 120),
+      resultCount: 0,
+      hasResults: false,
+      ...(input.context ? { context: input.context } : {}),
+    },
+  });
+}
+
+export function trackSearchSuggestionSelected(input: {
+  query: string;
+  slug: string;
+  context?: string;
+}): void {
+  trackEvent({
+    eventType: "search_suggestion_selected",
+    projectSlug: input.slug,
+    pagePath: typeof window !== "undefined" ? window.location.pathname + window.location.search : "/explore",
+    metadata: {
+      query: input.query.trim().slice(0, 120),
+      ...(input.context ? { context: input.context } : {}),
+    },
+  });
 }
 
 export function trackSearchSubmission(input: {

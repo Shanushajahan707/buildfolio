@@ -54,6 +54,8 @@ export function createLazyPublicRepositories(): PublicRepositories {
     listPublishedTechnologies: () =>
       loadProjects().then((repo) => repo.listPublishedTechnologies()),
     explore: (query) => loadProjects().then((repo) => repo.explore(query)),
+    suggestPublished: (query, limit) =>
+      loadProjects().then((repo) => repo.suggestPublished(query, limit)),
     listDiscoveryFacets: () =>
       loadProjects().then((repo) => repo.listDiscoveryFacets()),
     getTechnologyOverview: (name, limit, page) =>

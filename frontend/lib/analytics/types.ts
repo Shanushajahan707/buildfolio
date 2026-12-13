@@ -83,6 +83,9 @@ export const ANALYTICS_EVENT_TYPES = [
   "comparison_shared",
   "comparison_filter_toggled",
   "comparison_project_opened",
+  "search_suggestion_selected",
+  "search_no_results",
+  "filter_changed",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

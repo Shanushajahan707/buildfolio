@@ -8,6 +8,7 @@ import {
   listPublicProjectCategories,
   listPublicProjectTechnologies,
   listPublicProjects,
+  suggestPublicProjects,
 } from '../usecases/public-projects.usecase.js';
 import {
   compareProjects,
@@ -20,6 +21,7 @@ import {
   parseOrThrow,
   compareQuerySchema,
   exploreQuerySchema,
+  projectSuggestQuerySchema,
   publicLimitQuerySchema,
   publicProjectsQuerySchema,
   relatedQuerySchema,
@@ -67,6 +69,11 @@ export function createPublicProjectsController(repos: PublicRepositories) {
     async latest(req: Request, res: Response): Promise<void> {
       const { limit } = parseOrThrow(publicLimitQuerySchema, req.query);
       res.json(await listLatestPublicProjects(repos, limit ?? 6));
+    },
+
+    async suggest(req: Request, res: Response): Promise<void> {
+      const { q, limit } = parseOrThrow(projectSuggestQuerySchema, req.query);
+      res.json(await suggestPublicProjects(repos, q, limit));
     },
 
     async categories(_req: Request, res: Response): Promise<void> {

@@ -34,6 +34,7 @@ describe("parseExploreState", () => {
       year: 2025,
       sort: "title-asc",
       page: 3,
+      cursor: null,
     });
   });
 
@@ -76,6 +77,7 @@ describe("exploreStateToQueryString", () => {
       categories: ["client"],
       sort: "featured",
       page: 2,
+      cursor: null,
     };
     const query = exploreStateToQueryString(state);
     expect(query).toContain("q=rental");
@@ -112,6 +114,7 @@ describe("round-trip", () => {
       year: 2024,
       sort: "updated",
       page: 4,
+      cursor: null,
     };
     const queryString = exploreStateToQueryString(state);
     const parsed = parseExploreState(new URLSearchParams(queryString));
@@ -134,6 +137,40 @@ describe("exploreStateToApiQuery", () => {
     expect(api.get("page")).toBe("2");
     expect(api.get("limit")).toBe("12");
     expect(api.get("sort")).toBe("latest");
+  });
+
+  it("sends cursor instead of page when a cursor is present", () => {
+    const api = exploreStateToApiQuery({
+      ...DEFAULT_EXPLORE_STATE,
+      cursor: "eyJvIjo12fQ",
+      page: 3,
+    });
+    expect(api.get("cursor")).toBe("eyJvIjo12fQ");
+    expect(api.get("page")).toBeNull();
+  });
+});
+
+describe("cursor state", () => {
+  it("parses a valid cursor and serializes it back", () => {
+    const state = parseExploreState(params("cursor=eyJvIjo12fQ-_"));
+    expect(state.cursor).toBe("eyJvIjo12fQ-_");
+    expect(state.page).toBe(1);
+    expect(exploreStateToQueryString(state)).toBe("?cursor=eyJvIjo12fQ-_");
+  });
+
+  it("drops malformed cursor values", () => {
+    expect(parseExploreState(params("cursor=not%20valid!!")).cursor).toBeNull();
+    expect(parseExploreState(params(`cursor=${"a".repeat(1025)}`)).cursor).toBeNull();
+  });
+
+  it("prefers cursor over page in the query string", () => {
+    const query = exploreStateToQueryString({
+      ...DEFAULT_EXPLORE_STATE,
+      cursor: "abc123",
+      page: 4,
+    });
+    expect(query).toContain("cursor=abc123");
+    expect(query).not.toContain("page=");
   });
 });
 

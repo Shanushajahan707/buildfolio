@@ -50,6 +50,9 @@ export async function exploreProjects(
   if (query.year !== undefined) {
     repoQuery.year = query.year;
   }
+  if (query.cursor !== undefined) {
+    repoQuery.cursor = query.cursor;
+  }
 
   const result = await repos.projects.explore(repoQuery);
   return {
@@ -58,6 +61,7 @@ export async function exploreProjects(
     page: result.page,
     limit: result.limit,
     totalPages: result.totalPages,
+    nextCursor: result.nextCursor,
   };
 }
 

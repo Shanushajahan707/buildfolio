@@ -232,7 +232,10 @@ function createPublicRepos(project: Project | null = createProject()): PublicRep
         return [];
       },
       async explore() {
-        return { items: [], total: 0, page: 1, limit: 12, totalPages: 1 };
+        return { items: [], total: 0, page: 1, limit: 12, totalPages: 1, nextCursor: null };
+      },
+      async suggestPublished() {
+        return [];
       },
       async listDiscoveryFacets() {
         return {

@@ -1,10 +1,6 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ExploreBrowser } from '../components/public/explore/ExploreBrowser';
-import {
-  exploreStateToApiQuery,
-  parseExploreState,
-} from '../lib/explore-state';
 import { temporaryProjects } from '../lib/project-fixtures';
 import type { DiscoveryFacets, ExploreResult } from '../types/project';
 
@@ -54,13 +50,9 @@ function renderBrowser(overrides?: {
   exploreResult?: ExploreResult | null;
 }) {
   mockQueryString = overrides?.query ?? '';
-  const apiQuery = exploreStateToApiQuery(
-    parseExploreState(new URLSearchParams(mockQueryString)),
-  ).toString();
   return render(
     <ExploreBrowser
       initialResult={overrides?.exploreResult === undefined ? result() : overrides.exploreResult}
-      initialApiQuery={apiQuery}
       facets={facets}
     />,
   );
@@ -121,6 +113,73 @@ describe('ExploreBrowser', () => {
   it('shows the empty state when nothing matches', () => {
     renderBrowser({ exploreResult: result([]) });
     expect(screen.getByText('No projects match.')).toBeInTheDocument();
+  });
+
+  it('navigates with a cursor and appends the next page of results', async () => {
+    (global.fetch as jest.Mock).mockReset().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [summary(2)],
+        total: 3,
+        page: 2,
+        limit: 12,
+        totalPages: 1,
+        nextCursor: null,
+      }),
+    });
+    const firstPage = { ...result([summary(0)]), nextCursor: 'cursor-1' };
+    const { rerender } = render(
+      <ExploreBrowser initialResult={firstPage} facets={facets} />,
+    );
+
+    fireEvent.click(screen.getByText('Load more projects'));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    const href = mockPush.mock.calls.at(-1)?.[0] as string;
+    expect(href).toContain('cursor=cursor-1');
+
+    mockQueryString = 'cursor=cursor-1';
+    rerender(<ExploreBrowser initialResult={firstPage} facets={facets} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(temporaryProjects[2 % temporaryProjects.length].title)).toBeInTheDocument();
+    });
+    expect(screen.getByText(temporaryProjects[0].title)).toBeInTheDocument();
+    expect(screen.queryByText('Load more projects')).not.toBeInTheDocument();
+  });
+
+  it('shows search suggestions and applies the selected project query', async () => {
+    (global.fetch as jest.Mock).mockReset().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            slug: 'angular-field-ops',
+            title: 'Angular Field Ops',
+            tagline: 'Field operations dashboard.',
+          },
+        ],
+      }),
+    });
+    renderBrowser({ query: '' });
+    const input = screen.getByPlaceholderText(/Try dashboard/);
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'ang' } });
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Angular Field Ops')).toBeInTheDocument();
+      },
+      { timeout: 1500 },
+    );
+
+    fireEvent.click(screen.getByText('Angular Field Ops'));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    const href = mockPush.mock.calls.at(-1)?.[0] as string;
+    expect(href).toContain('q=Angular');
   });
 
   it('shows an error state with retry when the API fails', async () => {

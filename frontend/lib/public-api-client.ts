@@ -1,6 +1,7 @@
 import type {
   CompareProject,
   ExploreResult,
+  ProjectSuggestion,
   PublicProjectSummary,
 } from "@/types/project";
 
@@ -77,6 +78,29 @@ export async function fetchExploreProjects(
     };
   } catch {
     return null;
+  }
+}
+
+export async function fetchProjectSuggestions(
+  query: string,
+): Promise<ProjectSuggestion[]> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return [];
+  }
+  try {
+    const params = new URLSearchParams({ q: trimmed, limit: "8" });
+    const response = await fetch(
+      `${API_PROXY}/public/projects/suggest?${params.toString()}`,
+      { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+    );
+    if (!response.ok) {
+      return [];
+    }
+    const data = (await response.json()) as { items?: ProjectSuggestion[] };
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return [];
   }
 }
 

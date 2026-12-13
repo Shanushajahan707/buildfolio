@@ -117,6 +117,17 @@ export interface ExploreProjectListDto {
   page: number;
   limit: number;
   totalPages: number;
+  nextCursor: string | null;
+}
+
+export interface PublicProjectSuggestionDto {
+  slug: string;
+  title: string;
+  tagline: string;
+}
+
+export interface PublicProjectSuggestionListDto {
+  items: PublicProjectSuggestionDto[];
 }
 
 export interface DiscoveryStatusFacetDto {
