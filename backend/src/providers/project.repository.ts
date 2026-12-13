@@ -896,6 +896,10 @@ export function createProjectRepository(db: Db): ProjectRepository {
           updatedAt: 1,
           approach: 1,
           complexity: 1,
+          accentColor: 1,
+          'architecture.enabled': 1,
+          'architecture.style': 1,
+          'architecture.visibility': 1,
         })
         .toArray();
       return docs.map(toProject);

@@ -4,7 +4,7 @@ Project Universe is an independent platform for presenting, documenting, managin
 
 ## Current status
 
-Phases 1–22 are complete and merged; Phase 23 (learning paths) is implemented on `feature/phase-23-learning-paths`, pending merge. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
+Phases 1–26 are complete and merged to `main`; Phase 27 (project relationship graph & ecosystem explorer) is implemented on `feature/phase-27-ecosystem-explorer`. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
 
 ## Platform features
 
@@ -12,6 +12,7 @@ Phases 1–22 are complete and merged; Phase 23 (learning paths) is implemented 
 
 - **Project storytelling pages** — typed, reorderable content sections rendered through a safe component registry (no arbitrary HTML), with featured projects, pagination, and resilient loading while the backend cold-starts.
 - **Project discovery & exploration** — explore by category and technology, plus a project comparison view.
+- **Project ecosystem explorer** (`/ecosystem`) — an interactive relationship graph where every published project is a node and deterministic, explainable edges connect projects that share technologies, categories, development approaches, complexity levels, or public architecture styles. Includes pan/zoom graph navigation, node and edge selection with human-readable explanations, URL-synced filters, a technology explorer, an accessible text list of all relationships, and comparison integration.
 - **Documentation engine** — admin-authored documentation groups and pages per project with architecture-diagram embeds and endpoint references.
 - **Architecture visualization** — interactive system diagrams with nodes linked to docs and API endpoints.
 - **Guided tours** — step-by-step walkthroughs with typed targets resolved against live project data, a public player with local progress, contextual previews, and privacy-safe analytics.
@@ -63,7 +64,8 @@ project-universe/
 │   ├── app/
 │   │   ├── (public)/         # Landing, explore, compare, projects, status pages
 │   │   └── (admin)/console/  # Private admin dashboard
-│   ├── components/           # public, projects, docs, architecture, tours,
+│   ├── components/           # public (explore, compare, ecosystem), projects,
+│   │                         # docs, architecture, tours,
 │   │                         # playgrounds, monitoring, analytics, seo,
 │   │                         # community, admin, animations, shared, status
 │   ├── __tests__/            # Frontend Jest tests

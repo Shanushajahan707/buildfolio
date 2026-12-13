@@ -5,6 +5,7 @@ import { createPublicCommunityController } from '../controllers/public-community
 import { createPublicComparisonController } from '../controllers/public-comparison.controller.js';
 import { createPublicDiscoveryController } from '../controllers/public-discovery.controller.js';
 import { createPublicDocumentationController } from '../controllers/public-documentation.controller.js';
+import { createPublicEcosystemController } from '../controllers/public-ecosystem.controller.js';
 import { createPublicLearningPathsController } from '../controllers/public-learning-paths.controller.js';
 import { createPublicMonitoringController } from '../controllers/public-monitoring.controller.js';
 import { createPublicPlaygroundsController } from '../controllers/public-playgrounds.controller.js';
@@ -85,6 +86,7 @@ export function createPublicRouter(
     playgrounds ?? createLazyPlaygroundRepository(),
     learningPaths ?? createLazyLearningPathRepository(),
   );
+  const ecosystem = createPublicEcosystemController(repos);
   const recommendationsLimiter = createRateLimit({
     windowMs: 60 * 1000,
     max: 30,
@@ -139,6 +141,8 @@ export function createPublicRouter(
   router.get('/projects/:slug', projects.detail);
 
   router.get('/comparisons/projects', comparisons.projects);
+  router.get('/ecosystem/graph', ecosystem.graph);
+  router.get('/ecosystem/projects/:slug', ecosystem.project);
   router.get('/discovery/metadata', discoveryRoutes.metadata);
   router.post(
     '/discovery/recommendations',

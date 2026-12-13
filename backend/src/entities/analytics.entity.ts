@@ -88,6 +88,12 @@ export const ANALYTICS_EVENT_TYPES = [
   'search_suggestion_selected',
   'search_no_results',
   'filter_changed',
+  'ecosystem_viewed',
+  'ecosystem_node_selected',
+  'ecosystem_relationship_selected',
+  'ecosystem_filter_changed',
+  'ecosystem_project_opened',
+  'ecosystem_technology_selected',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
@@ -172,6 +178,7 @@ export const ANALYTICS_METADATA_KEYS = [
   'action',
   'comparisonCategory',
   'filter',
+  'relationshipType',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 

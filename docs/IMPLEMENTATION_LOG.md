@@ -1403,3 +1403,61 @@ None — existing indexes cover all filters; suggest and relevance operate on th
 #### Post-verification fixes (live browser check)
 
 - Filter/search/sort changes felt like a full page reload: `ExploreBrowser.navigate` used `router.push`/`router.replace`, so every URL change re-rendered the async server component inside `<Suspense>` — the fallback skeleton replaced the whole explorer on each interaction. Navigation now uses the native History API (`window.history.pushState`/`replaceState`), which Next.js integrates into the router: `useSearchParams` updates and back/forward still work, but no RSC refetch or Suspense flash occurs — data loads through the existing client-side `fetchExploreProjects` path. Verified live: marker survived filter/search changes, URL synced (`?category=personal`, `?q=orbit`), results updated, `history.back()` restored prior filter state in the same document. Trade-off: `generateMetadata` `noindex` rules only apply to full page loads (crawlers), not client-side filter changes — which is the correct SEO behavior anyway.
+
+### Phase 27 — Project relationship graph & ecosystem explorer (2026-12-13)
+
+#### Audit findings (reused, not duplicated)
+
+- `Project` already carries every signal the graph needs: `category`, `approach`, `complexity`, `technologies[{name,category}]`, `architecture.{enabled,visibility,style}`, `accentColor`, `isFeatured`, `publishedAt`. `PUBLIC_PROJECT_FILTER` (published + public) is enforced inside the repository layer.
+- Phase 24 (`recommendation.usecase.ts`) scores projects against *visitor preferences* — not pairwise project relationships, so a new deterministic pairwise engine was required. Its conventions (weights, humanized reason labels) were reused.
+- Phase 25 comparison is field-by-field; Phase 26 discovery already provides `DiscoveryFacets` (`GET /projects/filters`), the explore URL-state pattern, and `GET /projects/technology/:name` for the technology explorer — all reused rather than duplicated.
+- No graph library is installed; `components/architecture/DiagramViewer.tsx` already implements the pan/zoom/select interaction pattern for node-link diagrams, which `ProjectGraph` adapts (pointer drag, non-passive wheel zoom, fit/reset controls, keyboard-selectable nodes).
+- Caching: public GET routes already emit `Cache-Control`; added a bounded in-memory TTL cache (60s, 50 entries) in the ecosystem usecase plus Next.js `use cache` on the server fetchers.
+
+#### Relationship model & scoring
+
+- Five deterministic types: `shared-technology` (30 + 6 per extra shared tech, cap 5), `same-category` (25), `shared-architecture` (20, only when both projects have an enabled, non-private architecture profile with the same style), `same-approach` (20), `similar-complexity` (15, only when both values are documented and equal). Pair strength is the sum clamped to 0–100; edges require ≥20, so complexity alone never creates an edge.
+- One undirected edge per project pair (`slugA::slugB`, slugs sorted); `types` lists every matched signal strongest-first, `type` is the primary. Explanations are generated from the shared attributes only — nothing is claimed that isn't in structured metadata.
+
+#### Backend
+
+- `entities/ecosystem.entity.ts`: relationship types, weights, limits (48 nodes / 240 edges / 12 related per project), shared-attribute and node shapes.
+- `usecases/ecosystem.usecase.ts`: pure `computeGraph` (filter → deterministic node order featured/newest/slug → pairwise scoring → relationship-type filter narrows edges then nodes → degree recompute), response caps with `truncated` meta, TTL cache, `getEcosystemProject` for per-project detail (top 12 incident edges).
+- `providers/project.repository.ts`: `listPublishedForScoring` projection extended with `accentColor` and `architecture.{enabled,style,visibility}` (additive; recommendation engine unaffected).
+- `entities/public.dto.ts` + `validators/public.validator.ts` (`ecosystemGraphQuerySchema`) + `controllers/public-ecosystem.controller.ts` + routes `GET /api/public/ecosystem/graph` and `GET /api/public/ecosystem/projects/:slug`.
+- Analytics: six `ecosystem_*` event types + `relationshipType` metadata key added to the shared whitelist.
+
+#### Frontend
+
+- `types/ecosystem.ts`, `lib/ecosystem-state.ts` (URL params `category|technology|approach|complexity|relationship|project`, same parse/serialize pattern as explore-state), `lib/ecosystem-layout.ts` (deterministic seeded force layout — no graph dependency, identical output every render), `lib/ecosystem-api.ts` (`use cache` server fetch) and `lib/ecosystem-api-client.ts` (`/api-proxy` client fetch).
+- `components/public/ecosystem/`: `EcosystemExplorer` (URL-synced filters via native History API, derived loading/error states, detail fallback fetch, analytics), `ProjectGraph` (SVG edges colored/styled by relationship type, HTML node buttons, pan/zoom/fit controls, neighbor highlighting, accessible relationship list), `ProjectRelationshipPanel` (node details, incident relationships with explanations, connected-project links, `AddToCompareButton`, technology chips), `EcosystemFilters` (debounced technology input), `EcosystemLegend`, `TechnologyExplorer` (facet counts → graph filter + link to `/projects/technology/:name`).
+- `app/(public)/ecosystem/page.tsx`: SSR initial graph + facets, `noindex` on any filter/selection combo via `generateMetadata`. `/ecosystem` added to `SiteHeader` nav and `sitemap.ts`.
+
+#### API changes
+
+- `GET /api/public/ecosystem/graph?category=&technology=&approach=&complexity=&relationship=` — bounded nodes+relationships+meta. All params validated; invalid values → 400.
+- `GET /api/public/ecosystem/projects/:slug` — node + top incident relationships + connected projects; 404 for unknown/non-public slugs.
+
+#### Database/index changes
+
+None — relationships are computed from existing published-project documents; no new collections or stored edges.
+
+#### SEO
+
+- Base `/ecosystem` indexable with dedicated metadata; filtered or project-selected URLs emit `noindex, follow` (verified live). Graph content is fully mirrored by the textual relationship list and panel, so no information is visual-only.
+
+#### Verification
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 22 suites / **362 tests** ✓ (14 new ecosystem tests: scoring, dedupe, threshold, private-architecture exclusion, determinism, filters, caps, cache, 404s, schema validation).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 20 suites / **180 tests** ✓ (14 new: state parse/serialize/api-query/filters, layout determinism/bounds/edge cases).
+- `npm run build` ✓ both packages (`/ecosystem` prerenders as partial-prerender route).
+- Live API: unfiltered graph (2 nodes, 1 `shared-technology` edge "Both projects use Node.js", strength 36), `technology=Node.js` filter, `relationship=same-category` → empty node set, project detail endpoint, 404 unknown slug, 400 invalid category.
+- Live browser (`/ecosystem`): graph renders Orbit + Phase 9 nodes with edge; node click → `?project=orbit-saas` URL sync + details panel (category, architecture style, tech chips, Add to compare, project + technology links); relationship row click → explanation panel with both project links; Node.js chip → `?technology=Node.js` filtered graph; `?category=client` → empty state; accessible `<details>` relationship list present.
+
+#### Known limitations
+
+- With only two published projects the graph is minimal by nature; the 48-node/240-edge caps plus filter-driven exploration are the intended scaling path.
+- Layout is a fixed-iteration force sim (320 iterations) — deterministic but not incremental; recomputed per graph change (cheap at ≤48 nodes).
+- Pinch-zoom is not implemented (pointer drag + wheel + buttons, same as `DiagramViewer`); mobile relies on fit-to-view scaling and the textual relationship list.
+- `similar-complexity` never produces a standalone edge (15 < 20 threshold) — it only strengthens pairs already connected by another signal.
+- Node selection lives in the `project` URL param; edge selection is component-local (not deep-linkable).
