@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ECOSYSTEM_RELATIONSHIP_TYPES } from '../entities/ecosystem.entity.js';
 import {
   PROJECT_APPROACHES,
   PROJECT_CATEGORIES,
@@ -99,6 +100,16 @@ export const compareQuerySchema = z.object({
     z.array(projectSlugSchema).min(2).max(3),
   ),
 });
+
+export const ecosystemGraphQuerySchema = z.object({
+  category: z.enum(PROJECT_CATEGORIES).optional(),
+  technology: z.string().trim().min(1).max(100).optional(),
+  approach: z.enum(PROJECT_APPROACHES).optional(),
+  complexity: z.enum(PROJECT_COMPLEXITIES).optional(),
+  relationship: z.enum(ECOSYSTEM_RELATIONSHIP_TYPES).optional(),
+});
+
+export type EcosystemGraphQuery = z.infer<typeof ecosystemGraphQuerySchema>;
 
 const COMPARISON_MAX_PROJECTS = 4;
 

@@ -13,6 +13,7 @@ export {
 export {
   compareQuerySchema,
   comparisonQuerySchema,
+  ecosystemGraphQuerySchema,
   exploreQuerySchema,
   projectSlugSchema,
   projectSuggestQuerySchema,
@@ -24,6 +25,7 @@ export {
   technologyQuerySchema,
 } from './public.validator.js';
 export type {
+  EcosystemGraphQuery,
   ExploreQuery,
   ProjectSuggestQuery,
   PublicProjectsQuery,

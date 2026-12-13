@@ -1076,3 +1076,56 @@ export interface ProjectComparisonResponseDto {
   missingSlugs: string[];
   generatedAt: string;
 }
+
+// ----- Phase 27: project relationship graph & ecosystem explorer -----
+
+export interface EcosystemNodeDto {
+  slug: string;
+  title: string;
+  tagline: string;
+  category: ProjectCategory;
+  accentColor: string;
+  isFeatured: boolean;
+  technologies: ProjectTechnology[];
+  approach: ProjectApproach | null;
+  complexity: ProjectComplexity | null;
+  architectureStyle: string | null;
+  href: string;
+  degree: number;
+}
+
+export interface EcosystemRelationshipDto {
+  id: string;
+  sourceSlug: string;
+  targetSlug: string;
+  types: string[];
+  type: string;
+  strength: number;
+  sharedAttributes: {
+    technologies?: string[];
+    category?: ProjectCategory;
+    approach?: ProjectApproach;
+    complexity?: ProjectComplexity;
+    architectureStyle?: string;
+  };
+  explanation: string;
+}
+
+export interface EcosystemGraphDto {
+  nodes: EcosystemNodeDto[];
+  relationships: EcosystemRelationshipDto[];
+  meta: {
+    totalProjects: number;
+    nodeCount: number;
+    relationshipCount: number;
+    truncated: boolean;
+    maxNodes: number;
+    maxRelationships: number;
+  };
+}
+
+export interface EcosystemProjectDto {
+  node: EcosystemNodeDto;
+  relationships: EcosystemRelationshipDto[];
+  connectedProjects: EcosystemNodeDto[];
+}
