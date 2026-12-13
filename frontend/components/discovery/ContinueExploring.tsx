@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchContinueExploring } from "@/lib/discovery-api-client";
 import { getRecentProjectSlugs } from "@/lib/discovery/recent";
 import type { DiscoveryRecommendations } from "@/types/discovery";
@@ -24,11 +24,8 @@ export function ContinueExploring({
 }) {
   const [result, setResult] = useState<DiscoveryRecommendations | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "empty">("loading");
-  const fired = useRef(false);
 
   useEffect(() => {
-    if (fired.current) return;
-    fired.current = true;
     let cancelled = false;
     void (async () => {
       const recent = getRecentProjectSlugs().filter((s) => s !== projectSlug);
