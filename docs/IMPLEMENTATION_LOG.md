@@ -402,7 +402,7 @@ Complete.
 - `apiGet` gained an 8s `AbortSignal.timeout` and one retry (300ms backoff) for network errors/5xx; 4xx returns null immediately without retrying.
 - Admin client `adminRequest` gained a 15s timeout.
 - Backend cache headers: public GETs send `Cache-Control: public, max-age=30, stale-while-revalidate=120`; all `/api/admin` responses send `Cache-Control: no-store` (applied before auth guards so even errors are marked uncacheable).
-- Existing `ApiConnectionIndicator` (health-check dot + manual retry, online/offline events, no polling) confirmed sufficient — no continuous polling added.
+- `ApiConnectionIndicator` health-checks on mount, on `online`/`offline` events, and via polling: 10s retry while disconnected, 30s heartbeat while connected so a backend outage is detected even though the browser stays online.
 - Empty/error states on public pages remain the safe fallback when the API is unreachable; `"use cache"` + 1m `cacheLife` keeps last-good content across requests.
 
 ### Verification
@@ -1291,3 +1291,8 @@ Phase 13 complete. Remaining known limitation: manual related-project overrides 
 - Resource recommendations only include content types the visitor prefers (or a small default set); documentation/architecture "resources" are links to the owning project's pages, not standalone entities.
 - Admin override management is per-resource; there is no bulk import or campaign scheduling.
 - Personalized results are never cached server-side (`no-store`); only metadata and per-resource discovery payloads are cached.
+
+#### Post-verification fixes (live browser check)
+
+- `ContinueExploring` used a `fired` ref guard that survived React StrictMode's dev double-effect: the first (cancelled) effect set the ref, so the remount never fetched and the section stayed empty on tour/playground pages. The guard now tracks cancellation correctly.
+- `ApiConnectionIndicator` only health-checked on mount and while already disconnected, so a backend outage after page load left the footer claiming "API connected" while pages served stale cached data. It now polls continuously — 30s heartbeat while connected, 10s retry while disconnected.
