@@ -12,6 +12,7 @@ export {
 } from './analytics.validator.js';
 export {
   compareQuerySchema,
+  comparisonQuerySchema,
   exploreQuerySchema,
   projectSlugSchema,
   publicLimitQuerySchema,

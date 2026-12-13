@@ -70,6 +70,7 @@ const PROJECT_SCOPED_TYPES = new Set<AnalyticsEventDocument['eventType']>([
   'playground_reset',
   'playground_exited',
   'playground_api_executed',
+  'comparison_project_opened',
 ]);
 
 const PROJECT_PATH_PATTERN = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)/;

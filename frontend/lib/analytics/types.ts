@@ -79,6 +79,10 @@ export const ANALYTICS_EVENT_TYPES = [
   "recommendation_clicked",
   "recommendation_dismissed",
   "related_resource_clicked",
+  "comparison_viewed",
+  "comparison_shared",
+  "comparison_filter_toggled",
+  "comparison_project_opened",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

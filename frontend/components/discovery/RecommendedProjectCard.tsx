@@ -6,6 +6,7 @@ import { trackRecommendationClick } from "@/lib/analytics/recommendations";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import type { RecommendedProject } from "@/types/discovery";
 import { ReasonChips } from "./ReasonChips";
+import { CompareCardButton } from "@/components/public/compare/CompareCardButton";
 
 export function RecommendedProjectCard({
   project,
@@ -80,6 +81,13 @@ export function RecommendedProjectCard({
               {technology.name}
             </span>
           ))}
+        </div>
+        <div className="mt-4 flex justify-end">
+          <CompareCardButton
+            slug={project.slug}
+            title={project.title}
+            sourceComponent="recommended-project-card"
+          />
         </div>
       </div>
     </article>

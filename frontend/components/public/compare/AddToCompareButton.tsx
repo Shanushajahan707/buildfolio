@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 import { GitCompareArrows } from "lucide-react";
 import {
   COMPARE_MAX_PROJECTS,
+  addCompareSlug,
+  buildCompareHref,
   readCompareSelection,
+  removeCompareSlug,
   writeCompareSelection,
 } from "@/lib/compare";
 import { trackEvent } from "@/lib/analytics";
@@ -28,21 +31,19 @@ export function AddToCompareButton({ slug }: { slug: string }) {
 
   function handleClick() {
     const next = inCompare
-      ? selected.filter((entry) => entry !== slug)
-      : [...selected, slug].slice(0, COMPARE_MAX_PROJECTS);
-    const normalized = next.filter((entry, index) => next.indexOf(entry) === index);
-    setSelected(normalized);
-    writeCompareSelection(normalized);
+      ? removeCompareSlug(selected, slug)
+      : addCompareSlug(selected, slug);
+    if (!next.changed) {
+      return;
+    }
+    setSelected(next.slugs);
+    writeCompareSelection(next.slugs);
     trackEvent({
       eventType: inCompare ? "compare_remove" : "compare_add",
       projectSlug: slug,
-      metadata: { context: "project-page" },
+      metadata: { context: "project-page", sourceComponent: "project-detail" },
     });
-    router.push(
-      normalized.length > 0
-        ? `/compare?projects=${normalized.join(",")}`
-        : "/compare",
-    );
+    router.push(buildCompareHref(next.slugs), { scroll: false });
   }
 
   return (

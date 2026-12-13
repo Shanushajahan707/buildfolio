@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Reveal } from "@/components/animations/Reveal";
+import { CompareCardButton } from "@/components/public/compare/CompareCardButton";
 import { projectCategoryLabel, projectStatusLabel } from "@/lib/project-display";
 import type { ProjectStatus, PublicProjectSummary } from "@/types/project";
 
@@ -153,13 +154,20 @@ export function ProjectListItem({
           </div>
         </div>
 
-        <Link
-          href={`/projects/${project.slug}`}
-          className="inline-flex w-fit items-center gap-2 text-sm text-foreground transition-colors hover:text-accent"
-        >
-          View project
-          <span aria-hidden="true">→</span>
-        </Link>
+        <div className="flex w-fit flex-col items-start gap-3">
+          <Link
+            href={`/projects/${project.slug}`}
+            className="inline-flex items-center gap-2 text-sm text-foreground transition-colors hover:text-accent"
+          >
+            View project
+            <span aria-hidden="true">→</span>
+          </Link>
+          <CompareCardButton
+            slug={project.slug}
+            title={project.title}
+            sourceComponent="project-list-item"
+          />
+        </div>
       </div>
     </Reveal>
   );

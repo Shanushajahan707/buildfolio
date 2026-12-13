@@ -81,6 +81,10 @@ export const ANALYTICS_EVENT_TYPES = [
   'recommendation_clicked',
   'recommendation_dismissed',
   'related_resource_clicked',
+  'comparison_viewed',
+  'comparison_shared',
+  'comparison_filter_toggled',
+  'comparison_project_opened',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
@@ -158,6 +162,12 @@ export const ANALYTICS_METADATA_KEYS = [
   'recommendationReason',
   'discoverySection',
   'preferenceCount',
+  'projectCount',
+  'comparisonCount',
+  'differenceFilterEnabled',
+  'sourceComponent',
+  'action',
+  'comparisonCategory',
 ] as const;
 export type AnalyticsMetadataKey = (typeof ANALYTICS_METADATA_KEYS)[number];
 
