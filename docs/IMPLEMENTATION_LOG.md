@@ -1670,3 +1670,10 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `GrandGuide` floating nameplate: canvas-texture sprite "✦ ULTRON / AI EXPLORATION GUIDE" above the hologram, gentle bob + opacity pulse, `depthTest:false` HUD-style.
 - `project-buildings.tsx` detail pass: `EntrancePortal` (door recess, lit door panel, glow frame, angled canopy + under-glow, door light pool), `RoofAntenna` (mast + tip light + ring, offset per building), whole-building invisible click volume, hover/selected damped scale lift (1.045x).
 - Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 11 — Voice input overhaul (ULTRON mic)
+
+- `GuidePanel` speech recognition now uses `interimResults` + `continuous=false`: live transcript streams into a visible "Listening — '…'" status line; final result auto-submits to the guide brain.
+- `onstart` confirms capture started; `onend` without any speech shows "Didn't hear anything"; manual stop no longer triggers a false error (`stoppedByUser` flag).
+- Errors surface inline (mic blocked / network / no-speech) instead of failing silently.
+- Verified: tsc ✓, eslint clean.

@@ -31,11 +31,15 @@ function pickVoice(): SpeechSynthesisVoice | null {
 interface SpeechRecognitionAlternative {
   transcript: string;
 }
-interface SpeechRecognitionResult {
-  0: SpeechRecognitionAlternative;
-}
 interface SpeechRecognitionEventLike {
-  results: { 0: SpeechRecognitionResult; length: number };
+  results: {
+    length: number;
+    [index: number]: {
+      isFinal: boolean;
+      0: SpeechRecognitionAlternative;
+      length: number;
+    };
+  };
 }
 interface SpeechRecognitionErrorEventLike {
   error?: string;
@@ -43,7 +47,9 @@ interface SpeechRecognitionErrorEventLike {
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   maxAlternatives: number;
+  onstart: (() => void) | null;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
@@ -86,6 +92,9 @@ export function GuidePanel({
   const [voiceOn, setVoiceOn] = useState(true);
   const [listening, setListening] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [liveText, setLiveText] = useState("");
+  const heardSpeech = useRef(false);
+  const stoppedByUser = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const lastSpoken = useRef(0);
@@ -138,10 +147,21 @@ export function GuidePanel({
     onSend(value);
   };
 
+  const stopListening = () => {
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    stoppedByUser.current = true;
+    setListening(false);
+    try {
+      recognition?.stop();
+    } catch {
+      /* already stopped */
+    }
+  };
+
   const toggleMic = () => {
     if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
+      stopListening();
       return;
     }
     const recognition = getRecognition();
@@ -150,18 +170,46 @@ export function GuidePanel({
       return;
     }
     recognition.lang = "en-US";
-    recognition.interimResults = false;
+    recognition.interimResults = true;
+    recognition.continuous = false;
     recognition.maxAlternatives = 1;
+    heardSpeech.current = false;
+    stoppedByUser.current = false;
+    setLiveText("");
+    recognition.onstart = () => {
+      setListening(true);
+      setMicError(null);
+    };
     recognition.onresult = (event: SpeechRecognitionEventLike) => {
-      const transcript = event.results[0]?.[0]?.transcript ?? "";
-      if (transcript) submit(transcript);
+      let finalText = "";
+      let interim = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const transcript = result?.[0]?.transcript ?? "";
+        if (!transcript) continue;
+        heardSpeech.current = true;
+        if (result.isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (finalText.trim()) {
+        setLiveText("");
+        submit(finalText);
+      } else {
+        setLiveText(interim);
+      }
     };
     recognition.onend = () => {
       setListening(false);
       recognitionRef.current = null;
+      setLiveText("");
+      if (!stoppedByUser.current && !heardSpeech.current) {
+        setMicError("Didn't hear anything — move closer to the mic or type instead.");
+      }
+      stoppedByUser.current = false;
     };
     recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
       setListening(false);
+      setLiveText("");
       recognitionRef.current = null;
       const code = event?.error ?? "";
       if (code === "not-allowed" || code === "service-not-allowed") {
@@ -177,6 +225,7 @@ export function GuidePanel({
     recognitionRef.current = recognition;
     setMicError(null);
     setListening(true);
+    setLiveText("");
     try {
       recognition.start();
     } catch {
@@ -290,6 +339,12 @@ export function GuidePanel({
           Send
         </button>
       </form>
+      {listening ? (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-red-300">
+          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
+          Listening{liveText ? ` — “${liveText}”` : " — speak now"}…
+        </p>
+      ) : null}
       {micError ? (
         <p className="mt-2 text-[11px] text-amber-300/90">{micError}</p>
       ) : null}
