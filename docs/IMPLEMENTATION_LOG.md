@@ -1497,3 +1497,49 @@ Performance 0.52 · LCP 4.2 s · TBT 4,270 ms · FCP 1.3 s · CLS 0 · TTFB 220 
 - `/projects/explore` intentionally uncached (high-cardinality query space); relies on indexes + Next.js `use cache`.
 - Client errors log to console only — no external error reporting added (optional future work).
 - LCP/INP budget compliance unproven until post-deploy field data accumulates via `web_vital` events.
+
+### 3D World Experience — Stages 1–5 (2026-12-14, branch `feature/3d-world-public-experience`)
+
+Transformation of the public experience into an admin-configurable 3D programming world. Work is incremental; each stage verified before continuing.
+
+#### Stage 1 — Audit
+
+- Theme pipeline audited end-to-end: `themes` collection → admin CRUD/publish/activate (`/api/admin/themes`) → `GET /api/public/themes/active` (active→default→fallback) → `ThemeStyle` CSS vars. `tokens` is schemaless JSON — extension requires no migration.
+- Existing 3D footprint: three.js + R3F already installed; `UniverseScene` dust/rings hero only; `DeferredMount`/`shouldSkipHeavyEffects` gating exists.
+- Public data confirmed sufficient: project `accentColor`/`technologies`/`isFeatured`, `/projects/technologies` counts, per-project architecture indexes, ecosystem graph, learning paths.
+
+#### Stage 2 — World theme tokens (`244d997`)
+
+- `ThemeTokens.world` added (entity + zod validator + frontend types): `environment`, `sky`, `fog`, `lighting`, `terrain`, `structures`, `effects`, `interface` — all optional, hex-validated, bounded numbers. Legacy themes unaffected.
+- Admin `ThemeEditorForm` gained a "3D world" section + live R3F `WorldThemePreview` (lazy `ssr:false`, reduced-motion aware).
+- Backend `admin-themes` suite 11/11 (+2 tests: world tokens accept/reject, legacy validity).
+
+#### Stage 3 — Development Nexus prototype (`64893e4`, `e23a1b6`)
+
+- New `/world` route: server-fetched theme → client-only `WorldCanvas` (`ssr:false`). Central spire city, 6 district platforms on energy links, beacon markers, god-mode damped orbit camera with one-shot focus transitions.
+- `resolveWorldPalette` maps `tokens.world` → scene palette with color-token fallbacks — published admin themes restyle the world with no redeploy.
+- Quality tiers (high/balanced/low) from deviceMemory/cores/reduced-motion control DPR, shadows, geometry and particle counts; error boundary falls back to a conventional panel.
+- Next 16 `cacheComponents` fix: theme fetch wrapped in `<Suspense>` (`e23a1b6`).
+
+#### Stage 4 — Project Archipelago (`ca56c80`)
+
+- `layoutProjectIslands`: deterministic slug-hash spiral around the Archipelago anchor (3 rings, featured = larger, cap 24). Islands tinted by `project.accentColor`.
+- Island selection → contextual panel (category/status/tech chips) → `/projects/[slug]`. Only public projects via existing API.
+
+#### Stage 5 — Technology Galaxy + Architecture District (`pending commit`)
+
+- `getPublicTechnologies()` + `layoutTechNodes` (golden-angle orbit, sized by usage count, category-colored crystals) → panel links to `/explore/technology/[name]`.
+- New "Architecture District" region: panel embeds `ArchitectureDirectory`, which lazily fetches `/api-proxy/public/projects/{slug}/architecture` for loaded projects and lists real diagram links (`/projects/{slug}/architecture/{diagramSlug}`).
+
+#### Verification (stages 2–5)
+
+- Backend `tsc --noEmit` ✓, theme tests 11/11 ✓. Frontend `tsc --noEmit` ✓, ESLint ✓ on all touched files.
+- Live: `/world` 200; canvas mounts (quality `balanced`); all 7 destination chips render; Architecture District panel lists real Orbit diagrams; project islands render from live API (2 projects in dev DB).
+
+#### Known limitations
+
+- Only God Mode; explorer/first-person modes are Stage 7. Mobile gets the same canvas with reduced quality — dedicated touch UX is Stage 8.
+- Archipelago capped at first page (24 projects); pagination/LOD strategy needed at scale.
+- `/world` still renders inside conventional header/footer chrome — floating-nav rework is Stage 9.
+- Architecture directory probes up to 12 project indexes client-side on selection (cached by browser; no backend aggregation yet).
+- `environment` preset ids stored by admin are not yet consumed by scene variants.

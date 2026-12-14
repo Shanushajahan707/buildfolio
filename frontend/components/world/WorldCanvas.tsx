@@ -3,10 +3,16 @@
 import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { Component, useMemo, useRef, useState, type ReactNode } from "react";
-import type { PublicProjectSummary, PublicTheme } from "@/types/project";
+import type {
+  PublicProjectSummary,
+  PublicProjectTechnologyCount,
+  PublicTheme,
+} from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import NexusScene, { type WorldControlsRef } from "./NexusScene";
 import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
+import { layoutTechNodes, type TechNode } from "./tech-layout";
+import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
   detectWorldQuality,
   qualityDpr,
@@ -26,6 +32,17 @@ function islandToSelection(island: ProjectIsland): WorldSelection {
     position: island.position,
     href: `/projects/${island.project.slug}`,
     project: island.project,
+  };
+}
+
+function techToSelection(node: TechNode): WorldSelection {
+  const { name, category, count } = node.technology;
+  return {
+    id: `tech:${name}`,
+    label: name,
+    description: `${category} technology used across ${count} project${count === 1 ? "" : "s"}.`,
+    position: node.position,
+    href: `/explore/technology/${encodeURIComponent(name)}`,
   };
 }
 
@@ -73,11 +90,13 @@ class WorldErrorBoundary extends Component<
 function WorldOverlay({
   quality,
   selected,
+  projects,
   onSelect,
   onClear,
 }: {
   quality: WorldQuality;
   selected: WorldSelection | null;
+  projects: PublicProjectSummary[];
   onSelect: (destination: WorldSelection) => void;
   onClear: () => void;
 }) {
@@ -137,6 +156,9 @@ function WorldOverlay({
                   ))}
                 </div>
               ) : null}
+              {selected.id === "architecture" ? (
+                <ArchitectureDirectory projects={projects} />
+              ) : null}
             </div>
             <button
               type="button"
@@ -155,11 +177,11 @@ function WorldOverlay({
               {selected.project ? "Open project" : "Enter destination"}
               <span aria-hidden="true">→</span>
             </Link>
-          ) : (
+          ) : selected.id !== "architecture" ? (
             <p className="mt-4 font-mono text-xs uppercase tracking-widest text-primary">
               You are here
             </p>
-          )}
+          ) : null}
         </div>
       ) : null}
 
@@ -186,9 +208,11 @@ function WorldOverlay({
 export default function WorldCanvas({
   theme,
   projects,
+  technologies,
 }: {
   theme: PublicTheme | null;
   projects: PublicProjectSummary[];
+  technologies: PublicProjectTechnologyCount[];
 }) {
   const [quality] = useState<WorldQuality>(() => detectWorldQuality());
   const [selected, setSelected] = useState<WorldSelection | null>(null);
@@ -196,6 +220,7 @@ export default function WorldCanvas({
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
+  const techNodes = useMemo(() => layoutTechNodes(technologies), [technologies]);
 
   const focus = selected;
 
@@ -214,15 +239,18 @@ export default function WorldCanvas({
             particlesEnabled={particlesEnabled}
             selectedId={selected?.id ?? null}
             islands={islands}
+            techNodes={techNodes}
             focus={focus}
             onSelect={setSelected}
             onSelectIsland={(island) => setSelected(islandToSelection(island))}
+            onSelectTech={(node) => setSelected(techToSelection(node))}
             controlsRef={controlsRef}
           />
         </Canvas>
         <WorldOverlay
           quality={quality}
           selected={selected}
+          projects={projects}
           onSelect={setSelected}
           onClear={() => setSelected(null)}
         />

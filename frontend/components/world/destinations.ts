@@ -43,6 +43,13 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     href: "/learning-paths",
   },
   {
+    id: "architecture",
+    label: "Architecture District",
+    description: "System architectures rendered as physical structures and diagrams.",
+    position: [-6, 0, -42],
+    href: null,
+  },
+  {
     id: "analysis",
     label: "Comparison Foundry",
     description: "Side-by-side analysis of projects, technologies and trade-offs.",

@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { WorldExperience } from "@/components/world/WorldExperience";
-import { getActiveTheme, getPublicProjectsPage } from "@/lib/public-api";
+import {
+  getActiveTheme,
+  getPublicProjectsPage,
+  getPublicTechnologies,
+} from "@/lib/public-api";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,11 +26,18 @@ function WorldFallback() {
 }
 
 async function WorldLoader() {
-  const [theme, firstPage] = await Promise.all([
+  const [theme, firstPage, technologies] = await Promise.all([
     getActiveTheme(),
     getPublicProjectsPage(),
+    getPublicTechnologies(),
   ]);
-  return <WorldExperience theme={theme} projects={firstPage.items} />;
+  return (
+    <WorldExperience
+      theme={theme}
+      projects={firstPage.items}
+      technologies={technologies}
+    />
+  );
 }
 
 export default function WorldPage() {

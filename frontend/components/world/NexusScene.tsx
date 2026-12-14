@@ -7,6 +7,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import type { ProjectIsland } from "./project-layout";
+import type { TechNode } from "./tech-layout";
 import type { WorldPalette, WorldQuality } from "./theme";
 
 function mulberry32(seed: number): () => number {
@@ -26,8 +27,10 @@ interface SceneProps {
   particlesEnabled: boolean;
   selectedId: string | null;
   islands: ProjectIsland[];
+  techNodes: TechNode[];
   onSelect: (destination: WorldDestination | null) => void;
   onSelectIsland: (island: ProjectIsland) => void;
+  onSelectTech: (node: TechNode) => void;
 }
 
 function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
@@ -376,6 +379,90 @@ function ProjectIslandMesh({
   );
 }
 
+const TECH_CATEGORY_COLORS: Record<string, string> = {
+  frontend: "#38bdf8",
+  backend: "#2dd4bf",
+  database: "#fbbf24",
+  infrastructure: "#a78bfa",
+  tool: "#94a3b8",
+  design: "#f472b6",
+};
+
+function TechNodeMesh({
+  node,
+  palette,
+  selected,
+  onSelect,
+}: {
+  node: TechNode;
+  palette: WorldPalette;
+  selected: boolean;
+  onSelect: (node: TechNode) => void;
+}) {
+  const { technology, position, scale } = node;
+  const color = TECH_CATEGORY_COLORS[technology.category] ?? palette.structureEmissive;
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      group.rotation.y += delta * (selected ? 1.4 : 0.7);
+    }
+  });
+
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    onSelect(node);
+  };
+  const handleOver = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    document.body.style.cursor = "pointer";
+  };
+  const handleOut = () => {
+    document.body.style.cursor = "auto";
+  };
+
+  return (
+    <group position={position}>
+      <group ref={groupRef} position={[0, 2.6 * scale, 0]} scale={scale}>
+        <mesh
+          onClick={handleClick}
+          onPointerOver={handleOver}
+          onPointerOut={handleOut}
+        >
+          <octahedronGeometry args={[selected ? 0.85 : 0.6]} />
+          <meshStandardMaterial
+            color={color}
+            emissive={color}
+            emissiveIntensity={selected ? 2.4 : 1.2}
+            roughness={0.2}
+            metalness={0.4}
+          />
+        </mesh>
+        <mesh position={[0, -1.1, 0]}>
+          <cylinderGeometry args={[0.05, 0.05, 1.4, 6]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={color}
+            emissiveIntensity={0.3}
+          />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.85, 0]}>
+          <ringGeometry args={[0.7, 0.85, 24]} />
+          <meshBasicMaterial
+            color={color}
+            transparent
+            opacity={selected ? 0.9 : 0.4}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 function EnergyLinks({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
   const links = useMemo(() => {
     return WORLD_DESTINATIONS.filter((d) => d.id !== "nexus").map((d) => {
@@ -493,9 +580,11 @@ export default function NexusScene({
   particlesEnabled,
   selectedId,
   islands,
+  techNodes,
   focus,
   onSelect,
   onSelectIsland,
+  onSelectTech,
   controlsRef,
 }: SceneProps & {
   focus: WorldDestination | null;
@@ -524,6 +613,15 @@ export default function NexusScene({
           quality={quality}
           selected={selectedId === `project:${island.project.slug}`}
           onSelect={onSelectIsland}
+        />
+      ))}
+      {techNodes.map((node) => (
+        <TechNodeMesh
+          key={node.technology.name}
+          node={node}
+          palette={palette}
+          selected={selectedId === `tech:${node.technology.name}`}
+          onSelect={onSelectTech}
         />
       ))}
       {particlesEnabled ? (
