@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { WorldExperience } from "@/components/world/WorldExperience";
-import { getActiveTheme } from "@/lib/public-api";
+import { getActiveTheme, getPublicProjectsPage } from "@/lib/public-api";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,8 +22,11 @@ function WorldFallback() {
 }
 
 async function WorldLoader() {
-  const theme = await getActiveTheme();
-  return <WorldExperience theme={theme} />;
+  const [theme, firstPage] = await Promise.all([
+    getActiveTheme(),
+    getPublicProjectsPage(),
+  ]);
+  return <WorldExperience theme={theme} projects={firstPage.items} />;
 }
 
 export default function WorldPage() {

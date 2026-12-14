@@ -3,15 +3,31 @@
 import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { Component, useMemo, useRef, useState, type ReactNode } from "react";
-import type { PublicTheme } from "@/types/project";
+import type { PublicProjectSummary, PublicTheme } from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
 import {
   detectWorldQuality,
   qualityDpr,
   resolveWorldPalette,
   type WorldQuality,
 } from "./theme";
+
+export interface WorldSelection extends WorldDestination {
+  project?: PublicProjectSummary | undefined;
+}
+
+function islandToSelection(island: ProjectIsland): WorldSelection {
+  return {
+    id: `project:${island.project.slug}`,
+    label: island.project.title,
+    description: island.project.tagline || island.project.shortDescription,
+    position: island.position,
+    href: `/projects/${island.project.slug}`,
+    project: island.project,
+  };
+}
 
 class WorldErrorBoundary extends Component<
   { children: ReactNode },
@@ -61,8 +77,8 @@ function WorldOverlay({
   onClear,
 }: {
   quality: WorldQuality;
-  selected: WorldDestination | null;
-  onSelect: (destination: WorldDestination) => void;
+  selected: WorldSelection | null;
+  onSelect: (destination: WorldSelection) => void;
   onClear: () => void;
 }) {
   return (
@@ -98,6 +114,29 @@ function WorldOverlay({
             <div>
               <h2 className="font-display text-lg text-foreground">{selected.label}</h2>
               <p className="mt-1 text-sm leading-6 text-muted">{selected.description}</p>
+              {selected.project ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
+                    {selected.project.category}
+                  </span>
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
+                    {selected.project.status}
+                  </span>
+                  {selected.project.isFeatured ? (
+                    <span className="rounded-full border border-accent/50 px-2 py-0.5 text-[11px] text-accent">
+                      featured
+                    </span>
+                  ) : null}
+                  {selected.project.technologies.slice(0, 4).map((tech) => (
+                    <span
+                      key={tech.name}
+                      className="rounded-full bg-surface px-2 py-0.5 text-[11px] text-muted"
+                    >
+                      {tech.name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <button
               type="button"
@@ -113,7 +152,7 @@ function WorldOverlay({
               href={selected.href}
               className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5"
             >
-              Enter destination
+              {selected.project ? "Open project" : "Enter destination"}
               <span aria-hidden="true">→</span>
             </Link>
           ) : (
@@ -144,12 +183,19 @@ function WorldOverlay({
   );
 }
 
-export default function WorldCanvas({ theme }: { theme: PublicTheme | null }) {
+export default function WorldCanvas({
+  theme,
+  projects,
+}: {
+  theme: PublicTheme | null;
+  projects: PublicProjectSummary[];
+}) {
   const [quality] = useState<WorldQuality>(() => detectWorldQuality());
-  const [selected, setSelected] = useState<WorldDestination | null>(null);
+  const [selected, setSelected] = useState<WorldSelection | null>(null);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
+  const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
 
   const focus = selected;
 
@@ -167,8 +213,10 @@ export default function WorldCanvas({ theme }: { theme: PublicTheme | null }) {
             quality={quality}
             particlesEnabled={particlesEnabled}
             selectedId={selected?.id ?? null}
+            islands={islands}
             focus={focus}
             onSelect={setSelected}
+            onSelectIsland={(island) => setSelected(islandToSelection(island))}
             controlsRef={controlsRef}
           />
         </Canvas>

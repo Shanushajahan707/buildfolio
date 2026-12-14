@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { PublicTheme } from "@/types/project";
+import type { PublicProjectSummary, PublicTheme } from "@/types/project";
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas"), {
   ssr: false,
@@ -14,6 +14,12 @@ const WorldCanvas = dynamic(() => import("./WorldCanvas"), {
   ),
 });
 
-export function WorldExperience({ theme }: { theme: PublicTheme | null }) {
-  return <WorldCanvas theme={theme} />;
+export function WorldExperience({
+  theme,
+  projects,
+}: {
+  theme: PublicTheme | null;
+  projects: PublicProjectSummary[];
+}) {
+  return <WorldCanvas theme={theme} projects={projects} />;
 }
