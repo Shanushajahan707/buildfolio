@@ -1,0 +1,184 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import Link from "next/link";
+import { Component, useMemo, useRef, useState, type ReactNode } from "react";
+import type { PublicTheme } from "@/types/project";
+import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
+import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import {
+  detectWorldQuality,
+  qualityDpr,
+  resolveWorldPalette,
+  type WorldQuality,
+} from "./theme";
+
+class WorldErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+          <p className="font-display text-2xl text-foreground">
+            The world could not be rendered on this device.
+          </p>
+          <p className="max-w-md text-sm text-muted">
+            Everything in the world is still available through the regular archive.
+          </p>
+          <div className="flex gap-3">
+            <Link
+              href="/projects"
+              className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-background"
+            >
+              Browse projects
+            </Link>
+            <Link
+              href="/"
+              className="rounded-full border border-border px-5 py-2 text-sm text-foreground"
+            >
+              Back to home
+            </Link>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function WorldOverlay({
+  quality,
+  selected,
+  onSelect,
+  onClear,
+}: {
+  quality: WorldQuality;
+  selected: WorldDestination | null;
+  onSelect: (destination: WorldDestination) => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary">
+            Project Universe
+          </p>
+          <h1 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
+            Development Nexus
+          </h1>
+          <p className="mt-1 hidden max-w-sm text-sm text-muted sm:block">
+            Drag to orbit · scroll to zoom · click a beacon to visit a district.
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <span className="rounded-full border border-border bg-surface/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-muted backdrop-blur">
+            God mode · {quality}
+          </span>
+          <Link
+            href="/"
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+          >
+            ← Exit world
+          </Link>
+        </div>
+      </div>
+
+      {selected ? (
+        <div className="pointer-events-auto mx-auto mb-24 w-full max-w-sm rounded-2xl border border-border bg-surface/90 p-5 shadow-2xl backdrop-blur-md sm:mb-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg text-foreground">{selected.label}</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">{selected.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClear}
+              className="rounded-full border border-border px-2.5 py-1 text-xs text-muted transition-colors hover:text-foreground"
+              aria-label="Close panel"
+            >
+              ✕
+            </button>
+          </div>
+          {selected.href ? (
+            <Link
+              href={selected.href}
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5"
+            >
+              Enter destination
+              <span aria-hidden="true">→</span>
+            </Link>
+          ) : (
+            <p className="mt-4 font-mono text-xs uppercase tracking-widest text-primary">
+              You are here
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {WORLD_DESTINATIONS.map((destination) => (
+          <button
+            key={destination.id}
+            type="button"
+            onClick={() => onSelect(destination)}
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+              selected?.id === destination.id
+                ? "border-accent bg-accent/15 text-accent"
+                : "border-border bg-surface/80 text-muted backdrop-blur hover:text-foreground"
+            }`}
+          >
+            {destination.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function WorldCanvas({ theme }: { theme: PublicTheme | null }) {
+  const [quality] = useState<WorldQuality>(() => detectWorldQuality());
+  const [selected, setSelected] = useState<WorldDestination | null>(null);
+  const controlsRef = useRef<WorldControlsRef["current"]>(null);
+  const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
+  const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
+
+  const focus = selected;
+
+  return (
+    <WorldErrorBoundary>
+      <div className="relative h-[100svh] w-full overflow-hidden bg-background">
+        <Canvas
+          dpr={qualityDpr(quality)}
+          camera={{ position: [26, 20, 34], fov: 50, near: 0.1, far: 400 }}
+          gl={{ antialias: quality !== "low", alpha: false }}
+          shadows={quality === "high"}
+        >
+          <NexusScene
+            palette={palette}
+            quality={quality}
+            particlesEnabled={particlesEnabled}
+            selectedId={selected?.id ?? null}
+            focus={focus}
+            onSelect={setSelected}
+            controlsRef={controlsRef}
+          />
+        </Canvas>
+        <WorldOverlay
+          quality={quality}
+          selected={selected}
+          onSelect={setSelected}
+          onClear={() => setSelected(null)}
+        />
+      </div>
+    </WorldErrorBoundary>
+  );
+}
