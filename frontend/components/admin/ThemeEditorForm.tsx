@@ -8,11 +8,13 @@ import type {
   AdminThemeColors,
   AdminThemePatch,
   AdminThemeTokens,
+  AdminThemeWorld,
   AdminThemeWrite,
 } from "@/types/admin";
 import { ApiError, createTheme, updateTheme } from "@/lib/admin/client";
 import { CheckboxField, Field, TextArea, TextInput } from "./editor/fields";
 import { useToast } from "./toast";
+import { WorldThemePreview } from "./WorldThemePreview";
 
 const DEFAULT_COLORS: AdminThemeColors = {
   background: "#0b0f0e",
@@ -42,6 +44,14 @@ const FONT_FIELDS = [
   { key: "monoFont", label: "Mono font", hint: "e.g. JetBrains Mono, monospace" },
 ] as const;
 
+const WORLD_ENVIRONMENTS = [
+  { value: "", label: "Auto (theme default)" },
+  { value: "dev-nexus", label: "Dev Nexus" },
+  { value: "circuit-garden", label: "Circuit Garden" },
+  { value: "aurora-grid", label: "Aurora Grid" },
+  { value: "void-deep", label: "Void Deep" },
+] as const;
+
 interface FormState {
   slug: string;
   name: string;
@@ -51,9 +61,24 @@ interface FormState {
   bodyFont: string;
   monoFont: string;
   smoothScroll: boolean;
+  worldEnvironment: string;
+  worldSkyTop: string;
+  worldSkyBottom: string;
+  worldFogColor: string;
+  worldFogDensity: string;
+  worldTerrainBase: string;
+  worldStructureEmissive: string;
+  worldParticles: boolean;
+  worldStars: boolean;
+  worldIntensity: string;
+  worldGuideCore: string;
+  worldGuideHologram: string;
+  worldGuideEnabled: boolean;
+  worldTouched: boolean;
 }
 
 function initialState(theme?: AdminTheme): FormState {
+  const world = theme?.tokens.world;
   return {
     slug: theme?.slug ?? "",
     name: theme?.name ?? "",
@@ -63,6 +88,69 @@ function initialState(theme?: AdminTheme): FormState {
     bodyFont: theme?.tokens.typography?.bodyFont ?? "",
     monoFont: theme?.tokens.typography?.monoFont ?? "",
     smoothScroll: theme?.tokens.motion?.smoothScroll ?? false,
+    worldEnvironment: world?.environment ?? "",
+    worldSkyTop: world?.sky?.top ?? "",
+    worldSkyBottom: world?.sky?.bottom ?? "",
+    worldFogColor: world?.fog?.color ?? "",
+    worldFogDensity: world?.fog?.density?.toString() ?? "",
+    worldTerrainBase: world?.terrain?.base ?? "",
+    worldStructureEmissive: world?.structures?.emissive ?? "",
+    worldParticles: world?.effects?.particles ?? true,
+    worldStars: world?.effects?.stars ?? true,
+    worldIntensity: world?.effects?.intensity?.toString() ?? "",
+    worldGuideCore: world?.guide?.core ?? "",
+    worldGuideHologram: world?.guide?.hologram ?? "",
+    worldGuideEnabled: world?.guide?.enabled ?? true,
+    worldTouched: Boolean(world),
+  };
+}
+
+function worldColor(value: string): string | undefined {
+  return value.trim() === "" ? undefined : value.trim();
+}
+
+function worldNumber(value: string): number | undefined {
+  if (value.trim() === "") {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function formWorld(form: FormState): AdminThemeWorld {
+  const skyTop = worldColor(form.worldSkyTop);
+  const skyBottom = worldColor(form.worldSkyBottom);
+  const fogColor = worldColor(form.worldFogColor);
+  const fogDensity = worldNumber(form.worldFogDensity);
+  const terrainBase = worldColor(form.worldTerrainBase);
+  const structureEmissive = worldColor(form.worldStructureEmissive);
+  const intensity = worldNumber(form.worldIntensity);
+  const guideCore = worldColor(form.worldGuideCore);
+  const guideHologram = worldColor(form.worldGuideHologram);
+  return {
+    ...(form.worldEnvironment ? { environment: form.worldEnvironment } : {}),
+    ...(skyTop || skyBottom
+      ? { sky: { ...(skyTop ? { top: skyTop } : {}), ...(skyBottom ? { bottom: skyBottom } : {}) } }
+      : {}),
+    ...(fogColor || fogDensity !== undefined
+      ? { fog: { ...(fogColor ? { color: fogColor } : {}), ...(fogDensity !== undefined ? { density: fogDensity } : {}) } }
+      : {}),
+    ...(terrainBase ? { terrain: { base: terrainBase } } : {}),
+    ...(structureEmissive ? { structures: { emissive: structureEmissive } } : {}),
+    effects: {
+      particles: form.worldParticles,
+      stars: form.worldStars,
+      ...(intensity !== undefined ? { intensity } : {}),
+    },
+    ...(guideCore || guideHologram || !form.worldGuideEnabled
+      ? {
+          guide: {
+            ...(guideCore ? { core: guideCore } : {}),
+            ...(guideHologram ? { hologram: guideHologram } : {}),
+            enabled: form.worldGuideEnabled,
+          },
+        }
+      : {}),
   };
 }
 
@@ -76,6 +164,7 @@ function toTokens(form: FormState): AdminThemeTokens {
     colors: form.colors,
     ...(Object.keys(typography).length > 0 ? { typography } : {}),
     motion: { smoothScroll: form.smoothScroll },
+    ...(form.worldTouched ? { world: formWorld(form) } : {}),
   };
 }
 
@@ -202,6 +291,12 @@ export function ThemeEditorForm({
       ...current,
       colors: { ...current.colors, [key]: value },
     }));
+    setDirty(true);
+    setSavedAt(null);
+  };
+
+  const setWorld = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value, worldTouched: true }));
     setDirty(true);
     setSavedAt(null);
   };
@@ -341,6 +436,127 @@ export function ThemeEditorForm({
               />
             </div>
           </section>
+
+          <section className="rounded-2xl border border-border bg-surface p-6">
+            <h2 className="font-display text-xl text-foreground">3D world</h2>
+            <p className="mt-1 text-sm text-muted">
+              Optional. Controls the public 3D world environment. Empty fields fall
+              back to the palette above.
+            </p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field label="Environment preset">
+                <select
+                  value={form.worldEnvironment}
+                  onChange={(event) => setWorld("worldEnvironment", event.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {WORLD_ENVIRONMENTS.map((env) => (
+                    <option key={env.value} value={env.value}>
+                      {env.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Terrain base">
+                <TextInput
+                  value={form.worldTerrainBase}
+                  onChange={(event) => setWorld("worldTerrainBase", event.target.value)}
+                  placeholder="#101613"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="Sky top">
+                <TextInput
+                  value={form.worldSkyTop}
+                  onChange={(event) => setWorld("worldSkyTop", event.target.value)}
+                  placeholder="#0b0f0e"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="Sky bottom">
+                <TextInput
+                  value={form.worldSkyBottom}
+                  onChange={(event) => setWorld("worldSkyBottom", event.target.value)}
+                  placeholder="#101613"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="Fog color">
+                <TextInput
+                  value={form.worldFogColor}
+                  onChange={(event) => setWorld("worldFogColor", event.target.value)}
+                  placeholder="#0b0f0e"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="Fog density (0–1)">
+                <TextInput
+                  value={form.worldFogDensity}
+                  onChange={(event) => setWorld("worldFogDensity", event.target.value)}
+                  placeholder="0.35"
+                  inputMode="decimal"
+                  className="font-mono text-xs"
+                />
+              </Field>
+              <Field label="Structure emissive">
+                <TextInput
+                  value={form.worldStructureEmissive}
+                  onChange={(event) => setWorld("worldStructureEmissive", event.target.value)}
+                  placeholder="#a7f3d0"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="Effects intensity (0–2)">
+                <TextInput
+                  value={form.worldIntensity}
+                  onChange={(event) => setWorld("worldIntensity", event.target.value)}
+                  placeholder="1"
+                  inputMode="decimal"
+                  className="font-mono text-xs"
+                />
+              </Field>
+              <Field label="AI guide core">
+                <TextInput
+                  value={form.worldGuideCore}
+                  onChange={(event) => setWorld("worldGuideCore", event.target.value)}
+                  placeholder="#2dd4bf"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="AI guide hologram">
+                <TextInput
+                  value={form.worldGuideHologram}
+                  onChange={(event) => setWorld("worldGuideHologram", event.target.value)}
+                  placeholder="#a7f3d0"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+            </div>
+            <div className="mt-5 flex flex-col gap-3">
+              <CheckboxField
+                label="Ambient particles"
+                checked={form.worldParticles}
+                onChange={(event) => setWorld("worldParticles", event.target.checked)}
+              />
+              <CheckboxField
+                label="Starfield"
+                checked={form.worldStars}
+                onChange={(event) => setWorld("worldStars", event.target.checked)}
+              />
+              <CheckboxField
+                label="AI guide (ULTRON)"
+                checked={form.worldGuideEnabled}
+                onChange={(event) => setWorld("worldGuideEnabled", event.target.checked)}
+              />
+            </div>
+          </section>
         </div>
 
         <aside className="h-fit lg:sticky lg:top-24">
@@ -351,6 +567,16 @@ export function ThemeEditorForm({
             </p>
             <div className="mt-5">
               <ThemePreview form={form} />
+            </div>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
+            <h2 className="font-display text-xl text-foreground">World preview</h2>
+            <p className="mt-1 text-sm text-muted">
+              Live 3D preview of the environment tokens — unsaved changes included.
+            </p>
+            <div className="mt-5">
+              <WorldThemePreview tokens={{ colors: form.colors }} world={formWorld(form)} />
             </div>
           </section>
         </aside>

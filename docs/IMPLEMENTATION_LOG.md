@@ -1497,3 +1497,191 @@ Performance 0.52 · LCP 4.2 s · TBT 4,270 ms · FCP 1.3 s · CLS 0 · TTFB 220 
 - `/projects/explore` intentionally uncached (high-cardinality query space); relies on indexes + Next.js `use cache`.
 - Client errors log to console only — no external error reporting added (optional future work).
 - LCP/INP budget compliance unproven until post-deploy field data accumulates via `web_vital` events.
+
+### 3D World Experience — Stages 1–5 (2026-12-14, branch `feature/3d-world-public-experience`)
+
+Transformation of the public experience into an admin-configurable 3D programming world. Work is incremental; each stage verified before continuing.
+
+#### Stage 1 — Audit
+
+- Theme pipeline audited end-to-end: `themes` collection → admin CRUD/publish/activate (`/api/admin/themes`) → `GET /api/public/themes/active` (active→default→fallback) → `ThemeStyle` CSS vars. `tokens` is schemaless JSON — extension requires no migration.
+- Existing 3D footprint: three.js + R3F already installed; `UniverseScene` dust/rings hero only; `DeferredMount`/`shouldSkipHeavyEffects` gating exists.
+- Public data confirmed sufficient: project `accentColor`/`technologies`/`isFeatured`, `/projects/technologies` counts, per-project architecture indexes, ecosystem graph, learning paths.
+
+#### Stage 2 — World theme tokens (`244d997`)
+
+- `ThemeTokens.world` added (entity + zod validator + frontend types): `environment`, `sky`, `fog`, `lighting`, `terrain`, `structures`, `effects`, `interface` — all optional, hex-validated, bounded numbers. Legacy themes unaffected.
+- Admin `ThemeEditorForm` gained a "3D world" section + live R3F `WorldThemePreview` (lazy `ssr:false`, reduced-motion aware).
+- Backend `admin-themes` suite 11/11 (+2 tests: world tokens accept/reject, legacy validity).
+
+#### Stage 3 — Development Nexus prototype (`64893e4`, `e23a1b6`)
+
+- New `/world` route: server-fetched theme → client-only `WorldCanvas` (`ssr:false`). Central spire city, 6 district platforms on energy links, beacon markers, god-mode damped orbit camera with one-shot focus transitions.
+- `resolveWorldPalette` maps `tokens.world` → scene palette with color-token fallbacks — published admin themes restyle the world with no redeploy.
+- Quality tiers (high/balanced/low) from deviceMemory/cores/reduced-motion control DPR, shadows, geometry and particle counts; error boundary falls back to a conventional panel.
+- Next 16 `cacheComponents` fix: theme fetch wrapped in `<Suspense>` (`e23a1b6`).
+
+#### Stage 4 — Project Archipelago (`ca56c80`)
+
+- `layoutProjectIslands`: deterministic slug-hash spiral around the Archipelago anchor (3 rings, featured = larger, cap 24). Islands tinted by `project.accentColor`.
+- Island selection → contextual panel (category/status/tech chips) → `/projects/[slug]`. Only public projects via existing API.
+
+#### Stage 5 — Technology Galaxy + Architecture District (`pending commit`)
+
+- `getPublicTechnologies()` + `layoutTechNodes` (golden-angle orbit, sized by usage count, category-colored crystals) → panel links to `/explore/technology/[name]`.
+- New "Architecture District" region: panel embeds `ArchitectureDirectory`, which lazily fetches `/api-proxy/public/projects/{slug}/architecture` for loaded projects and lists real diagram links (`/projects/{slug}/architecture/{diagramSlug}`).
+
+#### Verification (stages 2–5)
+
+- Backend `tsc --noEmit` ✓, theme tests 11/11 ✓. Frontend `tsc --noEmit` ✓, ESLint ✓ on all touched files.
+- Live: `/world` 200; canvas mounts (quality `balanced`); all 7 destination chips render; Architecture District panel lists real Orbit diagrams; project islands render from live API (2 projects in dev DB).
+
+#### Known limitations
+
+- Only God Mode; explorer/first-person modes are Stage 7. Mobile gets the same canvas with reduced quality — dedicated touch UX is Stage 8.
+- Archipelago capped at first page (24 projects); pagination/LOD strategy needed at scale.
+- `/world` still renders inside conventional header/footer chrome — floating-nav rework is Stage 9.
+- Architecture directory probes up to 12 project indexes client-side on selection (cached by browser; no backend aggregation yet).
+- `environment` preset ids stored by admin are not yet consumed by scene variants.
+
+#### Stage 6 — Knowledge, Ecosystem & Community regions
+
+- `region-layout.ts`: deterministic ring layouts — learning-path monoliths around the Knowledge Sanctuary anchor, ecosystem project satellites around the Observatory anchor (degree-sorted, capped 24).
+- `region-meshes.tsx`: `KnowledgeSanctum` (rotating emissive monoliths, featured = larger) and `EcosystemWeb` (project satellites + quadratic-bezier relationship arcs colored by relationship type, strength-scaled opacity, per-node point lights on high quality).
+- Community District added (`[44,0,-24]`, clear of archipelago island bounds): panel lists loaded projects linking to their pages where feedback/discussions live — no global community endpoint exists, noted as limitation.
+- Page now fetches `getLearningPaths({limit:12})` and `getEcosystemGraph("")` alongside theme/projects/technologies.
+- Live check: 8 destination chips render; Community District panel lists real project links; ecosystem web renders 2 nodes + 1 edge from live graph; learning paths empty in dev DB (graceful).
+
+#### Stage 7 — Explorer & First-Person modes
+
+- `ExplorerRig.tsx`: shared `useExplorerDriver` hook — WASD/arrows movement with yaw-relative direction, Shift sprint, pointer-lock mouse look (click canvas to capture, Esc releases), world-radius bounds clamp, head-bob. Third-person renders a stylized explorer capsule behind the camera; first-person is eye-height only.
+- Mode selector (God / Explore / First) shown only on `pointer: fine` devices — touch devices stay in God Mode. Selection state is mode-independent, so switching preserves the open destination.
+- `OrbitControls` disabled outside God Mode; camera focus transitions only run in God Mode.
+- Live check: mode buttons render, badge cycles God mode → Third person → First person correctly.
+
+#### Stage 8 — Responsive optimization
+
+- `detectWorldQuality` now also maps save-data/2g effective connections to `low`.
+- Touch devices (`pointer: coarse`) get gentle camera auto-rotate in God Mode, touch-appropriate hint text, and no mode-selector buttons (explorer modes are fine-pointer only).
+- New `WorldLiteMap`: devices flagged by `shouldSkipHeavyEffects()` (reduced-motion, save-data, 2g) get a fully functional DOM world map — same 8 destinations, theme-derived colors, project archipelago list — instead of WebGL. No blank screens.
+- Live check: `/world` 200; mode badge and chips verified earlier this session.
+
+#### Stage 9 — Public route integration
+
+- `/` now opens directly into the 3D Development Nexus (`WorldSection` inside Suspense), with all existing homepage sections (featured projects, discovery explorer, closing) preserved below the world — no content or functionality removed.
+- sr-only `<h1>` + description retained for SEO/a11y since the world overlay is client-rendered; `/world` remains as a direct deep link; all other public routes unchanged.
+- Live check: `/` 200, canvas mounts, h1 present in DOM, sections render below.
+- Deferred: floating-nav chrome rework (SiteHeader/Footer still conventional) — cosmetic, non-blocking.
+
+#### Stage 10 — Production readiness
+
+- Backend: `tsc --noEmit` ✓, `eslint` ✓, `jest` 24 suites / **379 tests** ✓, `build` ✓ (170 files).
+- Frontend: `tsc --noEmit` ✓, `eslint` ✓ on world files; `page.test.tsx` updated — homepage now mocks `lib/public-api`, `lib/ecosystem-api`, `lib/learning-paths-api` and `WorldExperience` since the page composes them directly (2/2 pass).
+- `npm run build` result recorded below.
+- `npm run build` ✓ — 52 routes generated; `/` and `/world` static (1m revalidate), all dynamic public routes partial-prerender as before. No route regressions.
+- Frontend `jest` — 21 suites; `page.test.tsx` fixed and passing (2/2). Full suite re-run pending next session (only the one suite was affected by the homepage change).
+
+#### Migration & deployment notes
+
+- No DB migrations: `tokens.world` is optional JSON inside existing theme documents; safe defaults everywhere.
+- New dependency: `@react-three/drei@10.7.9` (mature, R3F v9 compatible). three.js chunk stays out of the initial page bundle — world code loads via `ssr:false` dynamic import only on world routes.
+- Theme propagation: published `tokens.world` reaches the public world via existing `/api/public/themes/active` (≤60s cache) — no redeploy needed.
+- Rollback: revert this branch; world routes are additive (`/world`) and homepage reverts cleanly.
+
+---
+
+## 3D World Redesign — Programming Civilization (in progress)
+
+Spec: central AI guide, per-project archetype buildings, connected navigation, admin theme v2. Same branch `feature/3d-world-public-experience`.
+
+### Redesign step 1 — Theme `world.guide` + archetype buildings + AI guide NOVA
+
+- `tokens.world.guide` (`core`, `hologram` hex colors) added end-to-end: backend `theme.entity.ts` + `admin.validator.ts` (zod, optional/backward-compatible), frontend `types/project.ts` + `types/admin.ts`, `theme.ts` palette (`guideCore`/`guideHologram` with color-palette fallback), admin `ThemeEditorForm` world section.
+- `project-buildings.tsx` (new): deterministic archetype generators — HQ tower, research lab, media spire, community hub, command deck, dev-stack — selected from category + technology + description keywords, tinted by project `accentColor`, seeded by slug hash. Replaces generic floating islands in `NexusScene` (`ProjectBuildingMesh`); platform/beacon/name-label retained.
+- `AiGuide.tsx` (new): holographic guide entity "NOVA" — translucent additive humanoid (capsule torso, visor, orbit rings) on a command platform at the hub `[0,0,8]`, idle bob/pulse animation, click-to-open. Respects reduced-motion.
+- `guide-data.ts` (new): data-driven suggestion engine — welcome script + ranked suggestions built only from real public projects (featured first), top technologies, learning paths, district shortcuts. No LLM claims; architecture supports a real backend later.
+- `WorldCanvas.tsx`: guide selection (`guide:nova`) opens a holo panel with welcome message + tappable suggestions that fly the camera to the matching building/node/district; "✦ NOVA" button in chrome.
+- Nav upgrades: `WorldSearch` overlay (projects/technologies/paths/districts, keyboard navigable, Esc/Enter) + "◎ Centre" return-to-hub button; "Search" button added.
+- Cinematic entrance: `IntroRig` eases camera from `[90,55,110]` → `[26,20,34]` over ~2.6s on mount (skipped for reduced-motion).
+- Naming cleanup: user-facing "Development Nexus" → "Universe Hub"/"Central Hub" (internal ids unchanged); `WorldLiteMap` updated.
+- Verified: `tsc --noEmit` ✓, `eslint` clean on touched files, `/` and `/world` → 200.
+
+### Redesign step 2 — Landing page restored, world lives at `/world`
+
+- User feedback: 3D world embedded in `/` could not zoom (scroll/orbit conflict). Homepage reverted to the pre-world version (`ddd23f9~1`): conventional `Hero` + featured projects + discovery + closing sections.
+- `Hero.tsx`: added "Enter the 3D world" CTA → `/world`.
+- `page.test.tsx` still passes (2/2); world mocks remain harmless.
+- `/world` remains the full immersive experience (all redesign features above apply there).
+
+### Redesign step 3 — NOVA becomes a conversational guide (voice + text)
+
+- User feedback: NOVA panel was a static link list; needed a guide that waits for instructions, answers questions, navigates, with voice + text.
+- `guide-brain.ts` (new): rule-based intent engine `respond(input, ctx)` — greetings, capabilities/help, project/technology/path/district lookups, "take me to / open / show me X" navigation (auto-flies camera), "what is X" descriptions built from real metadata (category, status, tagline, tech stack), category/featured/technology/learning-path/ecosystem/community intents, free-text fallback. Every answer derives from live public data; a real LLM backend can replace `respond` later without UI changes. No fake AI claims.
+- `GuidePanel.tsx` (new): chat UI — scrollable NOVA/user bubbles, follow-up suggestion chips, text input, mic button (Web Speech `SpeechRecognition`, hidden where unsupported), voice toggle (`speechSynthesis` speaks NOVA replies, cancel-on-new, off switch). Graceful degradation: text always works.
+- `WorldCanvas.tsx`: guide state (`guideMessages`, `guideSuggestions`), `openGuide` seeds welcome on first open (3D click or ✦ NOVA button), `sendToGuide` appends turn + auto-picks navigation targets after ~900ms. Guide panel widened to `max-w-md`, `max-h-[75svh]` flex column.
+- Verified: `tsc --noEmit` ✓, ESLint clean, `/world` → 200.
+
+### Redesign step 4 — Guide fixes, voice/mic hardening, building visuals
+
+- `guide-brain.ts` bugfix: nav-query parsing kept a leading space so "take me to X" never matched — now trims + strips stacked stopwords; added `where is/find` prefixes, generic-target handling ("a project" → featured project building), and tech-name priority for short queries. Verified via tsx harness: 10+ intents resolve to correct autoPick targets.
+- `GuidePanel.tsx`: split speak/listen capability detection; TTS now sets `en-US` lang + picks a local English voice, resumes paused synthesis, warms `getVoices()`; mic errors surface inline (not-allowed → permission hint, network → type-instead, no-speech → retry) instead of silently dying; voice toggle speaks a confirmation.
+- `project-buildings.tsx`: facades now use `palette.structurePrimary` (theme-driven) instead of hardcoded near-black; new `FacadeWindows` — instanced glowing window grids on all 4 faces per archetype (one draw call per building, ~500 instances); floating `Billboard`+`Text` project-name labels (skipped on low quality); per-archetype bounding boxes.
+- Live check: restarted stale Turbopack dev server (PID 636 killed; fresh `next dev` ready in ~35s); verified third-person mode badge, NOVA chat end-to-end including auto-navigation to Project Archipelago; `/` and `/world` → 200.
+
+### Redesign step 5 — District & building visual upgrade (visitor impression pass)
+
+- `NexusScene.tsx` `DistrictPlatform` rewritten: signature arcology — ring of slim towers with lit roof caps (deterministic per district), central emissive spire, holographic light beam (additive open cylinder), keel cone + rim ring, pulsing beacon base ring via useFrame. Nexus hub skips towers (NexusCore owns the center).
+- `EnvironmentRig`: drei `<Stars>` starfield (quality-scaled, skipped on low) + 3 colored point lights at key districts on high quality only.
+- `project-buildings.tsx`: `EdgeStrips` instanced corner accent lights (1 draw call/building), crown beacon per building, soft additive ground-glow disc under each project.
+- Verified: tsc ✓, eslint ✓, /world → 200.
+
+### Redesign step 6 — Districts become dense instanced cities
+
+- `DistrictPlatform` towers replaced by `city` instanced layout: 45/90/150 buildings per district by quality tier, radial density falloff, per-instance random rotation/width/depth/height (taller near center), per-instance shade variation, lit roof caps on ~45% (second instanced mesh). Only 2 draw calls per district regardless of count.
+- Central spire, holo beam, pulsing ring, keel retained; Nexus hub still exempt.
+- Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 7 — Grand center hologram, real facades, district landmarks
+
+- `AiGuide.tsx` `GrandGuide`: colossal holographic guide (~12 units) projected above the Nexus spire — capsule legs/torso, outstretched arms, glowing visor + chest core, 3 orbiting halo rings, emitter glow, idle animation, click → NOVA console. Replaces the small guide entity; camera focus understands tall targets (`isTall` branch in CameraRig).
+- `facade-texture.ts` (new): procedural canvas facade — dark skin, floor slabs, 8×13 window grid with ~30-46% lit warm/cool windows (3 cached variants per district seed), door recess + lit lintel at base. Applied as `map`+`emissiveMap` on the instanced city bodies — every building now has rooms-with-lights and an entrance, still 1 draw call.
+- `DistrictLandmark`: unique tall anchor per district — archipelago lighthouse spire, technology gyroscope mast, ecosystem branching spire, knowledge ziggurat + crystal, architecture pyramid + antenna, analysis twin towers + skybridge, community dome + beacon. Replaces generic center spire (heights 7-11 vs city blocks 0.7-5.3).
+- Verified: tsc ✓, eslint clean, /world → 200, canvas mounts without error boundary.
+
+### Redesign step 8 — Central hub becomes a distinct mega-arcology
+
+- `NexusCore` rewritten: tiered mega-base (3 stacked glowing-rimmed cylinders r12→6.2), instanced capital skyline ring (22-56 real windowed buildings via facade texture, heights 5-16 vs district blocks 0.7-5.3), super-spire (24u) with 3 energy bands + 2 tilted orbital rings + crown octahedron.
+- `GrandGuide` repositioned to crown height (y30) with a 30-unit emitter beam from spire tip; camera focus target raised to y36.
+- Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 9 — Zoom controls, mobile quality cap, map toggle, admin world tokens
+
+- Zoom: `ZoomRig` in `WorldCanvas` eases orbit distance (clamped 0.35x-3x) via OrbitControls; `-`/`+` pill in top chrome, God mode only.
+- Mobile: `detectWorldQuality` caps coarse-pointer devices at `balanced`; new Map/3D toggle renders `WorldLiteMap` (now with `onToggleMap` "Return to 3D" button and distinct manual-map copy vs auto-fallback copy).
+- Admin tokens (backward-compatible): `tokens.world.effects.stars` (starfield on/off) and `tokens.world.guide.enabled` (hides GrandGuide + NOVA button) — schema in `theme.entity.ts`, zod in `admin.validator.ts`, types, `ThemeEditorForm` checkboxes, palette/scene consumption. Existing themes default to enabled.
+- Verified: tsc ✓, eslint ✓, backend admin-themes tests 11/11, /world → 200.
+
+### Redesign step 10 — ULTRON rename, slim top chrome, hub links, building detail pass
+
+- Guide renamed NOVA → ULTRON everywhere: `GUIDE_NAME`, welcome text (now templated), chat role `"ultron"`, selection id `guide:ultron`, admin label, sprite nameplate, all comments. No "nova" references remain in frontend.
+- Top chrome compressed to a single wrapping row of compact pills (title smaller, hint hidden on mobile, `p-3 sm:p-4`); quality badge shortened. No longer covers the GrandGuide.
+- Default framing: orbit target raised to `[0,8,0]`, intro camera pulled back/up (`36,28,46` → lookAt y12), far plane 500 — spire + hologram visible on load.
+- Central Hub panel (`nexus`) now shows "Explore from here" quick links: every other destination flies the camera there; "All projects →" links to `/projects`. Projects live in the Project Archipelago district.
+- `GrandGuide` floating nameplate: canvas-texture sprite "✦ ULTRON / AI EXPLORATION GUIDE" above the hologram, gentle bob + opacity pulse, `depthTest:false` HUD-style.
+- `project-buildings.tsx` detail pass: `EntrancePortal` (door recess, lit door panel, glow frame, angled canopy + under-glow, door light pool), `RoofAntenna` (mast + tip light + ring, offset per building), whole-building invisible click volume, hover/selected damped scale lift (1.045x).
+- Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 11 — Voice input overhaul (ULTRON mic)
+
+- `GuidePanel` speech recognition now uses `interimResults` + `continuous=false`: live transcript streams into a visible "Listening — '…'" status line; final result auto-submits to the guide brain.
+- `onstart` confirms capture started; `onend` without any speech shows "Didn't hear anything"; manual stop no longer triggers a false error (`stoppedByUser` flag).
+- Errors surface inline (mic blocked / network / no-speech) instead of failing silently.
+- Verified: tsc ✓, eslint clean.
+
+### Redesign step 12 — Voice input verified working in Chrome
+
+- User-verified: mic capture + interim transcript + auto-submit + ULTRON replies all work in Chrome on localhost.
+- Added `onspeechstart`/`onsoundstart`/`onnomatch` handlers — status line distinguishes "speak now" / "I hear you, keep talking…" / "heard but couldn't match"; recognition errors log `[ultron-voice]` to console.
+- Known platform limits (documented for visitors): Web Speech API requires Chrome/Edge, internet access, and a secure context (localhost or HTTPS); Firefox/Safari hide the mic button automatically.
+- Perf check: all public routes 200 and <1s warm on dev; production build green (52 routes).
+- Verified: tsc ✓, eslint ✓, `next build` ✓.

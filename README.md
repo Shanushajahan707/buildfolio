@@ -4,7 +4,7 @@ Project Universe is an independent platform for presenting, documenting, managin
 
 ## Current status
 
-Phases 1–26 are complete and merged to `main`; Phase 27 (project relationship graph & ecosystem explorer) is implemented on `feature/phase-27-ecosystem-explorer`. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
+Phases 1–26 are complete and merged to `main`; Phase 27 (project relationship graph & ecosystem explorer) is implemented on `feature/phase-27-ecosystem-explorer`. The interactive 3D world experience is in progress on `feature/3d-world-public-experience`. The platform is **deployed and verified in production**: frontend on Vercel (`https://shanubuildfolio.vercel.app`), backend on Render (`https://shanubuildfolio.onrender.com`), data on MongoDB Atlas. See `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` for operations, and `docs/IMPLEMENTATION_LOG.md` for the verification record.
 
 ## Platform features
 
@@ -23,6 +23,7 @@ Phases 1–26 are complete and merged to `main`; Phase 27 (project relationship 
 - **Community feedback** — visitor comments/feedback on projects with admin moderation.
 - **Privacy-safe analytics** — consent-gated, batched event pipeline with session rollups, daily aggregates, tour engagement funnels, and admin dashboards. No IPs, names, or fingerprints stored.
 - **Dynamic themes** — themes stored as data, applied via CSS variables; per-project theme overrides with a safe default fallback.
+- **Interactive 3D world** (`/world`) — an explorable programming-universe scene: a central mega-arcology hub crowned by ULTRON, a colossal guide hologram with voice + text chat (browser speech APIs, Chrome/Edge), six themed districts rendered as dense instanced cities with lit-window facades, and a unique archetype building per published project (HQ tower, research lab, media spire, community hub, command deck, dev stack) chosen from real project metadata. Includes search, district navigation, zoom controls, a flat-map fallback for touch/low-power devices, and admin theme tokens for world colors, particles, starfield, and guide visibility.
 
 ### Admin console
 
@@ -63,11 +64,13 @@ project-universe/
 ├── frontend/                 # Next.js App Router application
 │   ├── app/
 │   │   ├── (public)/         # Landing, explore, compare, projects, status pages
+│   │   │   └── world/        # Interactive 3D universe (lazy-loaded)
 │   │   └── (admin)/console/  # Private admin dashboard
 │   ├── components/           # public (explore, compare, ecosystem), projects,
 │   │                         # docs, architecture, tours,
 │   │                         # playgrounds, monitoring, analytics, seo,
-│   │                         # community, admin, animations, shared, status
+│   │                         # community, admin, animations, shared, status,
+│   │                         # world (3D scene, guide, buildings, lite map)
 │   ├── __tests__/            # Frontend Jest tests
 │   ├── .env.example
 │   └── package.json

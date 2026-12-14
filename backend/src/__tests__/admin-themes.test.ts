@@ -402,6 +402,70 @@ describe('admin themes', () => {
     expect(missingName.status).toBe(400);
   });
 
+  it('accepts optional world tokens and rejects invalid world values', async () => {
+    const { app, accessCookie } = await authenticatedApp();
+
+    const created = await request(app)
+      .post('/api/admin/themes')
+      .set('Cookie', accessCookie)
+      .send({
+        ...validTheme,
+        slug: 'worldly',
+        tokens: {
+          ...validTheme.tokens,
+          world: {
+            environment: 'dev-nexus',
+            sky: { top: '#0b1020', bottom: '#111a2e' },
+            fog: { color: '#0b1020', density: 0.4 },
+            terrain: { base: '#111a2e', emissive: '#60a5fa' },
+            structures: { primary: '#16213a', emissive: '#93c5fd' },
+            effects: { particles: true, energyStreams: false, intensity: 1.2 },
+          },
+        },
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.tokens.world.environment).toBe('dev-nexus');
+    expect(created.body.tokens.world.fog.density).toBe(0.4);
+    expect(created.body.tokens.world.effects.particles).toBe(true);
+
+    const badWorldColor = await request(app)
+      .post('/api/admin/themes')
+      .set('Cookie', accessCookie)
+      .send({
+        ...validTheme,
+        slug: 'bad-world',
+        tokens: {
+          ...validTheme.tokens,
+          world: { fog: { color: 'mist' } },
+        },
+      });
+    expect(badWorldColor.status).toBe(400);
+
+    const badWorldDensity = await request(app)
+      .post('/api/admin/themes')
+      .set('Cookie', accessCookie)
+      .send({
+        ...validTheme,
+        slug: 'bad-density',
+        tokens: {
+          ...validTheme.tokens,
+          world: { fog: { density: 5 } },
+        },
+      });
+    expect(badWorldDensity.status).toBe(400);
+  });
+
+  it('keeps legacy themes without world tokens valid', async () => {
+    const { app, accessCookie } = await authenticatedApp();
+
+    const created = await request(app)
+      .post('/api/admin/themes')
+      .set('Cookie', accessCookie)
+      .send(validTheme);
+    expect(created.status).toBe(201);
+    expect(created.body.tokens.world).toBeUndefined();
+  });
+
   it('updates theme content without changing lifecycle state', async () => {
     const { app, accessCookie } = await authenticatedApp();
     await request(app)

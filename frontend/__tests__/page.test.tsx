@@ -15,8 +15,25 @@ jest.mock('../lib/projects', () => {
       projects.filter((project) => project.isFeatured).slice(0, limit),
     ),
     getProjectBySlug: jest.fn(async () => null),
+    getActiveTheme: jest.fn(async () => null),
   };
 });
+
+jest.mock('../lib/public-api', () => ({
+  getPublicTechnologies: jest.fn(async () => []),
+}));
+
+jest.mock('../lib/ecosystem-api', () => ({
+  getEcosystemGraph: jest.fn(async () => null),
+}));
+
+jest.mock('../lib/learning-paths-api', () => ({
+  getLearningPaths: jest.fn(async () => null),
+}));
+
+jest.mock('../components/world/WorldExperience', () => ({
+  WorldExperience: () => null,
+}));
 
 describe('Home page', () => {
   it('renders the public Project Universe landing', async () => {

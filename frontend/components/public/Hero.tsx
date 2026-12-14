@@ -36,6 +36,12 @@ export function Hero() {
           >
             Search the archive
           </a>
+          <a
+            href="/world"
+            className="inline-flex w-fit items-center justify-center rounded-full border border-primary/50 px-6 py-3 text-sm text-primary transition-colors hover:border-primary hover:text-accent"
+          >
+            Enter the 3D world
+          </a>
         </Reveal>
 
         <Reveal className="mt-20 grid max-w-3xl gap-6 border-t border-border pt-8 text-sm text-muted sm:grid-cols-3">

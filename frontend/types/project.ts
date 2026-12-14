@@ -235,10 +235,69 @@ export interface PublicThemeMotion {
   smoothScroll?: boolean;
 }
 
+export interface PublicThemeWorldSky {
+  top?: string;
+  bottom?: string;
+}
+
+export interface PublicThemeWorldFog {
+  color?: string;
+  density?: number;
+}
+
+export interface PublicThemeWorldLighting {
+  ambient?: string;
+  key?: string;
+  intensity?: number;
+}
+
+export interface PublicThemeWorldTerrain {
+  base?: string;
+  accent?: string;
+  emissive?: string;
+}
+
+export interface PublicThemeWorldStructures {
+  primary?: string;
+  emissive?: string;
+  accent?: string;
+}
+
+export interface PublicThemeWorldEffects {
+  particles?: boolean;
+  energyStreams?: boolean;
+  stars?: boolean;
+  intensity?: number;
+}
+
+export interface PublicThemeWorldInterface {
+  panel?: string;
+  accent?: string;
+}
+
+export interface PublicThemeWorldGuide {
+  core?: string;
+  hologram?: string;
+  enabled?: boolean;
+}
+
+export interface PublicThemeWorld {
+  environment?: string;
+  sky?: PublicThemeWorldSky;
+  fog?: PublicThemeWorldFog;
+  lighting?: PublicThemeWorldLighting;
+  terrain?: PublicThemeWorldTerrain;
+  structures?: PublicThemeWorldStructures;
+  effects?: PublicThemeWorldEffects;
+  interface?: PublicThemeWorldInterface;
+  guide?: PublicThemeWorldGuide;
+}
+
 export interface PublicThemeTokens {
   colors: PublicThemeColors;
   typography?: PublicThemeTypography;
   motion?: PublicThemeMotion;
+  world?: PublicThemeWorld;
 }
 
 export interface PublicTheme {

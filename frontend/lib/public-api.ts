@@ -10,6 +10,7 @@ import type {
   ExploreResult,
   PublicProject,
   PublicProjectSummary,
+  PublicProjectTechnologyCount,
   PublicTheme,
   RelatedProject,
   TechnologyDetail,
@@ -139,6 +140,18 @@ export async function getDiscoveryFacets(): Promise<DiscoveryFacets | null> {
   cacheLife(PUBLIC_CACHE_LIFE);
 
   return apiGet<DiscoveryFacets>("/projects/filters");
+}
+
+export async function getPublicTechnologies(): Promise<
+  PublicProjectTechnologyCount[]
+> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+
+  const data = await apiGet<{ items: PublicProjectTechnologyCount[] }>(
+    "/projects/technologies",
+  );
+  return data?.items ?? [];
 }
 
 export async function getTechnologyDetail(
