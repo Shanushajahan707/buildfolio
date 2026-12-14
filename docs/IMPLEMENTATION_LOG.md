@@ -1627,3 +1627,10 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `GuidePanel.tsx`: split speak/listen capability detection; TTS now sets `en-US` lang + picks a local English voice, resumes paused synthesis, warms `getVoices()`; mic errors surface inline (not-allowed → permission hint, network → type-instead, no-speech → retry) instead of silently dying; voice toggle speaks a confirmation.
 - `project-buildings.tsx`: facades now use `palette.structurePrimary` (theme-driven) instead of hardcoded near-black; new `FacadeWindows` — instanced glowing window grids on all 4 faces per archetype (one draw call per building, ~500 instances); floating `Billboard`+`Text` project-name labels (skipped on low quality); per-archetype bounding boxes.
 - Live check: restarted stale Turbopack dev server (PID 636 killed; fresh `next dev` ready in ~35s); verified third-person mode badge, NOVA chat end-to-end including auto-navigation to Project Archipelago; `/` and `/world` → 200.
+
+### Redesign step 5 — District & building visual upgrade (visitor impression pass)
+
+- `NexusScene.tsx` `DistrictPlatform` rewritten: signature arcology — ring of slim towers with lit roof caps (deterministic per district), central emissive spire, holographic light beam (additive open cylinder), keel cone + rim ring, pulsing beacon base ring via useFrame. Nexus hub skips towers (NexusCore owns the center).
+- `EnvironmentRig`: drei `<Stars>` starfield (quality-scaled, skipped on low) + 3 colored point lights at key districts on high quality only.
+- `project-buildings.tsx`: `EdgeStrips` instanced corner accent lights (1 draw call/building), crown beacon per building, soft additive ground-glow disc under each project.
+- Verified: tsc ✓, eslint ✓, /world → 200.

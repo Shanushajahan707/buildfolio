@@ -1,6 +1,6 @@
 "use client";
 
-import { Line, OrbitControls } from "@react-three/drei";
+import { Line, OrbitControls, Stars } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useMemo, useRef } from "react";
@@ -64,6 +64,39 @@ function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: 
         castShadow={quality === "high"}
         shadow-mapSize={[1024, 1024]}
       />
+      {quality !== "low" ? (
+        <Stars
+          radius={220}
+          depth={60}
+          count={quality === "high" ? 2200 : 1200}
+          factor={3.2}
+          saturation={0}
+          fade
+          speed={0.4}
+        />
+      ) : null}
+      {quality === "high" ? (
+        <>
+          <pointLight
+            position={[30, 9, 6]}
+            color={palette.structureEmissive}
+            intensity={26}
+            distance={42}
+          />
+          <pointLight
+            position={[-24, 9, 22]}
+            color={palette.terrainAccent}
+            intensity={20}
+            distance={38}
+          />
+          <pointLight
+            position={[0, 12, 8]}
+            color={palette.guideCore}
+            intensity={18}
+            distance={30}
+          />
+        </>
+      ) : null}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
         <circleGeometry args={[90, 72]} />
         <meshStandardMaterial color={palette.terrainBase} roughness={0.95} metalness={0.05} />
@@ -160,33 +193,43 @@ function DistrictPlatform({
 }) {
   const [x, , z] = destination.position;
   const radius = destination.id === "nexus" ? 0 : 7;
-  const buildings = useMemo(() => {
+  const towers = useMemo(() => {
     const random = mulberry32(x * 31 + z * 17 + 7);
-    const items: { position: [number, number, number]; size: [number, number, number] }[] = [];
-    const count = quality === "low" ? 4 : quality === "balanced" ? 8 : 12;
-    for (let i = 0; i < count; i += 1) {
-      const angle = random() * Math.PI * 2;
-      const dist = 1 + random() * (radius - 2);
-      const height = 0.8 + random() * 3.2;
-      items.push({
-        position: [
-          Math.cos(angle) * dist,
-          height / 2 + 0.4,
-          Math.sin(angle) * dist,
+    const count = quality === "low" ? 5 : quality === "balanced" ? 8 : 12;
+    return Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2 + random() * 0.45;
+      const dist = 3.4 + random() * 1.7;
+      const height = 1.5 + random() * 3.8;
+      const width = 0.45 + random() * 0.45;
+      return {
+        position: [Math.cos(angle) * dist, height / 2 + 0.45, Math.sin(angle) * dist] as [
+          number,
+          number,
+          number,
         ],
-        size: [0.5 + random() * 0.9, height, 0.5 + random() * 0.9],
-      });
-    }
-    return items;
-  }, [x, z, radius, quality]);
+        size: [width, height, width] as [number, number, number],
+        lit: random() > 0.35,
+      };
+    });
+  }, [x, z, quality]);
 
+  const spireHeight = quality === "low" ? 4.5 : 6.5;
+  const ringRef = useRef<THREE.Mesh>(null);
   const beaconRef = useRef<THREE.Mesh>(null);
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const node = beaconRef.current;
-    if (!node) return;
-    const targetY = 5.5 + Math.sin(performance.now() * 0.0012 + x) * 0.35;
-    node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
-    node.rotation.y += delta * (selected ? 1.6 : 0.8);
+    if (node) {
+      const targetY = 5.5 + Math.sin(performance.now() * 0.0012 + x) * 0.35;
+      node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
+      node.rotation.y += delta * (selected ? 1.6 : 0.8);
+    }
+    const pulse = ringRef.current;
+    if (pulse && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = state.clock.elapsedTime;
+      pulse.scale.setScalar(1 + Math.sin(t * 2 + x) * 0.12);
+      (pulse.material as THREE.MeshBasicMaterial).opacity =
+        (selected ? 0.85 : 0.5) * (0.75 + Math.sin(t * 2 + x) * 0.25);
+    }
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -206,51 +249,97 @@ function DistrictPlatform({
     <group position={[x, 0, z]}>
       {destination.id !== "nexus" ? (
         <group>
-          <mesh position={[0, -0.8, 0]} receiveShadow>
-            <cylinderGeometry args={[radius, radius * 0.82, 1.6, 24]} />
-            <meshStandardMaterial
-              color={palette.structurePrimary}
-              roughness={0.7}
-              metalness={0.3}
-            />
-          </mesh>
-          <mesh position={[0, -2.2, 0]}>
-            <coneGeometry args={[radius * 0.82, 2.6, 24]} />
+          {/* underside keel */}
+          <mesh position={[0, -2.4, 0]}>
+            <coneGeometry args={[radius * 0.8, 3.2, 24]} />
             <meshStandardMaterial
               color={palette.terrainBase}
               roughness={0.9}
               metalness={0.1}
             />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-            <ringGeometry args={[radius - 0.2, radius + 0.2, 64]} />
+          {/* main deck */}
+          <mesh position={[0, -0.7, 0]} receiveShadow>
+            <cylinderGeometry args={[radius, radius * 0.86, 1.4, 28]} />
+            <meshStandardMaterial
+              color={palette.structurePrimary}
+              roughness={0.6}
+              metalness={0.4}
+            />
+          </mesh>
+          {/* glowing rim */}
+          <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[radius - 0.35, radius - 0.05, 64]} />
             <meshBasicMaterial
               color={palette.terrainAccent}
               transparent
-              opacity={selected ? 0.8 : 0.4}
+              opacity={selected ? 0.9 : 0.5}
               side={THREE.DoubleSide}
               depthWrite={false}
+            />
+          </mesh>
+          {/* holographic light beam */}
+          <mesh position={[0, 7, 0]}>
+            <cylinderGeometry args={[0.6, 1.5, 14, 16, 1, true]} />
+            <meshBasicMaterial
+              color={palette.linkColor}
+              transparent
+              opacity={selected ? 0.22 : 0.1}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+          {/* central spire */}
+          <mesh position={[0, spireHeight / 2 + 0.4, 0]} castShadow={quality === "high"}>
+            <cylinderGeometry args={[0.28, 0.55, spireHeight, 8]} />
+            <meshStandardMaterial
+              color={palette.structurePrimary}
+              emissive={palette.structureEmissive}
+              emissiveIntensity={0.7}
+              roughness={0.4}
+              metalness={0.5}
+            />
+          </mesh>
+          <mesh position={[0, spireHeight + 0.6, 0]}>
+            <octahedronGeometry args={[0.42]} />
+            <meshStandardMaterial
+              color={palette.structureEmissive}
+              emissive={palette.structureEmissive}
+              emissiveIntensity={1.8}
+              roughness={0.2}
+              metalness={0.4}
             />
           </mesh>
         </group>
       ) : null}
 
-      {buildings.map((building, index) => (
-        <mesh
-          key={index}
-          position={building.position}
-          castShadow={quality === "high"}
-        >
-          <boxGeometry args={building.size} />
-          <meshStandardMaterial
-            color={palette.structurePrimary}
-            emissive={palette.structureEmissive}
-            emissiveIntensity={selected ? 0.5 : 0.25}
-            roughness={0.55}
-            metalness={0.35}
-          />
-        </mesh>
-      ))}
+      {destination.id !== "nexus"
+        ? towers.map((tower, index) => (
+            <group key={index} position={tower.position}>
+              <mesh castShadow={quality === "high"}>
+                <boxGeometry args={tower.size} />
+                <meshStandardMaterial
+                  color={palette.structurePrimary}
+                  emissive={palette.structureEmissive}
+                  emissiveIntensity={selected ? 0.55 : tower.lit ? 0.32 : 0.15}
+                  roughness={0.5}
+                  metalness={0.4}
+                />
+              </mesh>
+              {tower.lit && quality !== "low" ? (
+                <mesh position={[0, tower.size[1] / 2 + 0.06, 0]}>
+                  <boxGeometry args={[tower.size[0] * 0.7, 0.08, tower.size[2] * 0.7]} />
+                  <meshBasicMaterial
+                    color={palette.structureEmissive}
+                    transparent
+                    opacity={0.85}
+                  />
+                </mesh>
+              ) : null}
+            </group>
+          ))
+        : null}
 
       <mesh
         ref={beaconRef}
@@ -268,7 +357,11 @@ function DistrictPlatform({
           metalness={0.4}
         />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+      <mesh
+        ref={ringRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.05, 0]}
+      >
         <ringGeometry args={[1.1, 1.35, 32]} />
         <meshBasicMaterial
           color={palette.linkColor}

@@ -94,6 +94,50 @@ function materialProps(accent: string, palette: WorldPalette, emissive = 0.5) {
   } as const;
 }
 
+/** Slim emissive corner strips — gives each building an architectural edge. */
+function EdgeStrips({
+  bounds,
+  accent,
+}: {
+  bounds: { w: number; h: number; d: number };
+  accent: string;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const corners = useMemo(() => {
+    const { w, h, d } = bounds;
+    const y = h * 0.45;
+    return [
+      [-w / 2 + 0.08, y, -d / 2 + 0.08],
+      [w / 2 - 0.08, y, -d / 2 + 0.08],
+      [-w / 2 + 0.08, y, d / 2 - 0.08],
+      [w / 2 - 0.08, y, d / 2 - 0.08],
+    ].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  }, [bounds]);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3(1, 1, 1);
+    const color = new THREE.Color(accent);
+    corners.forEach((corner, index) => {
+      matrix.compose(corner, quaternion, scale);
+      mesh.setMatrixAt(index, matrix);
+      mesh.setColorAt(index, color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [corners, accent]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, 4]} frustumCulled={false}>
+      <boxGeometry args={[0.07, bounds.h * 0.9, 0.07]} />
+      <meshBasicMaterial color={accent} transparent opacity={0.75} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
 const ARCHETYPE_BOUNDS: Record<BuildingArchetype, { w: number; h: number; d: number }> = {
   hq: { w: 3.6, h: 6.2, d: 3.6 },
   lab: { w: 4.8, h: 3.8, d: 4.8 },
@@ -500,6 +544,16 @@ export function ProjectBuildingMesh({
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <circleGeometry args={[3.6, 40]} />
+        <meshBasicMaterial
+          color={accent}
+          transparent
+          opacity={selected ? 0.16 : 0.07}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
         <ringGeometry args={[2.4, 2.7, 48]} />
         <meshBasicMaterial
           color={accent}
@@ -523,6 +577,18 @@ export function ProjectBuildingMesh({
           palette={palette}
           seed={seed}
         />
+        <EdgeStrips bounds={ARCHETYPE_BOUNDS[archetype]} accent={accent} />
+        {/* crown beacon */}
+        <mesh position={[0, ARCHETYPE_BOUNDS[archetype].h + 0.7, 0]}>
+          <octahedronGeometry args={[0.22]} />
+          <meshStandardMaterial
+            color={accent}
+            emissive={accent}
+            emissiveIntensity={2}
+            roughness={0.2}
+            metalness={0.4}
+          />
+        </mesh>
       </group>
       {quality !== "low" ? (
         <Billboard position={[0, 0.4 + ARCHETYPE_BOUNDS[archetype].h + 1.7, 0]}>
