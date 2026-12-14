@@ -1587,3 +1587,28 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - New dependency: `@react-three/drei@10.7.9` (mature, R3F v9 compatible). three.js chunk stays out of the initial page bundle — world code loads via `ssr:false` dynamic import only on world routes.
 - Theme propagation: published `tokens.world` reaches the public world via existing `/api/public/themes/active` (≤60s cache) — no redeploy needed.
 - Rollback: revert this branch; world routes are additive (`/world`) and homepage reverts cleanly.
+
+---
+
+## 3D World Redesign — Programming Civilization (in progress)
+
+Spec: central AI guide, per-project archetype buildings, connected navigation, admin theme v2. Same branch `feature/3d-world-public-experience`.
+
+### Redesign step 1 — Theme `world.guide` + archetype buildings + AI guide NOVA
+
+- `tokens.world.guide` (`core`, `hologram` hex colors) added end-to-end: backend `theme.entity.ts` + `admin.validator.ts` (zod, optional/backward-compatible), frontend `types/project.ts` + `types/admin.ts`, `theme.ts` palette (`guideCore`/`guideHologram` with color-palette fallback), admin `ThemeEditorForm` world section.
+- `project-buildings.tsx` (new): deterministic archetype generators — HQ tower, research lab, media spire, community hub, command deck, dev-stack — selected from category + technology + description keywords, tinted by project `accentColor`, seeded by slug hash. Replaces generic floating islands in `NexusScene` (`ProjectBuildingMesh`); platform/beacon/name-label retained.
+- `AiGuide.tsx` (new): holographic guide entity "NOVA" — translucent additive humanoid (capsule torso, visor, orbit rings) on a command platform at the hub `[0,0,8]`, idle bob/pulse animation, click-to-open. Respects reduced-motion.
+- `guide-data.ts` (new): data-driven suggestion engine — welcome script + ranked suggestions built only from real public projects (featured first), top technologies, learning paths, district shortcuts. No LLM claims; architecture supports a real backend later.
+- `WorldCanvas.tsx`: guide selection (`guide:nova`) opens a holo panel with welcome message + tappable suggestions that fly the camera to the matching building/node/district; "✦ NOVA" button in chrome.
+- Nav upgrades: `WorldSearch` overlay (projects/technologies/paths/districts, keyboard navigable, Esc/Enter) + "◎ Centre" return-to-hub button; "Search" button added.
+- Cinematic entrance: `IntroRig` eases camera from `[90,55,110]` → `[26,20,34]` over ~2.6s on mount (skipped for reduced-motion).
+- Naming cleanup: user-facing "Development Nexus" → "Universe Hub"/"Central Hub" (internal ids unchanged); `WorldLiteMap` updated.
+- Verified: `tsc --noEmit` ✓, `eslint` clean on touched files, `/` and `/world` → 200.
+
+### Redesign step 2 — Landing page restored, world lives at `/world`
+
+- User feedback: 3D world embedded in `/` could not zoom (scroll/orbit conflict). Homepage reverted to the pre-world version (`ddd23f9~1`): conventional `Hero` + featured projects + discovery + closing sections.
+- `Hero.tsx`: added "Enter the 3D world" CTA → `/world`.
+- `page.test.tsx` still passes (2/2); world mocks remain harmless.
+- `/world` remains the full immersive experience (all redesign features above apply there).

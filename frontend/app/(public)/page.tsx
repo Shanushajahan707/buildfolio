@@ -1,18 +1,11 @@
 import { Suspense } from "react";
+import { Hero } from "@/components/public/Hero";
 import { ProjectExplorer } from "@/components/public/ProjectExplorer";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { Reveal } from "@/components/animations/Reveal";
-import { WorldExperience } from "@/components/world/WorldExperience";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { TrackProjectClick } from "@/components/analytics/TrackProjectClick";
-import { getEcosystemGraph } from "@/lib/ecosystem-api";
-import { getLearningPaths } from "@/lib/learning-paths-api";
-import {
-  getActiveTheme,
-  getFeaturedProjects,
-  getPublicProjectsPage,
-} from "@/lib/projects";
-import { getPublicTechnologies } from "@/lib/public-api";
+import { getFeaturedProjects, getPublicProjectsPage } from "@/lib/projects";
 
 function HomeProjectsFallback() {
   return (
@@ -36,28 +29,8 @@ function HomeProjectsFallback() {
   );
 }
 
-async function WorldSection() {
-  const [theme, firstPage, technologies, pathsResult, ecosystem] =
-    await Promise.all([
-      getActiveTheme(),
-      getPublicProjectsPage(),
-      getPublicTechnologies(),
-      getLearningPaths({ limit: 12 }),
-      getEcosystemGraph(""),
-    ]);
-  return (
-    <WorldExperience
-      theme={theme}
-      projects={firstPage.items}
-      technologies={technologies}
-      learningPaths={pathsResult?.items ?? []}
-      ecosystem={ecosystem}
-    />
-  );
-}
-
 export async function HomeProjects() {
-  const [featuredProjects, projectsPage] = await Promise.all([
+  const [featuredProjects, firstPage] = await Promise.all([
     getFeaturedProjects(4),
     getPublicProjectsPage(),
   ]);
@@ -100,7 +73,7 @@ export async function HomeProjects() {
             description="Filter projects by topic, technology, category, and current state."
           />
           <div className="mt-12">
-            <ProjectExplorer projects={projectsPage.items} nextCursor={projectsPage.nextCursor} />
+            <ProjectExplorer projects={firstPage.items} nextCursor={firstPage.nextCursor} />
           </div>
         </div>
       </section>
@@ -140,25 +113,7 @@ export async function HomeProjects() {
 export default function Home() {
   return (
     <>
-      <div className="sr-only">
-        <h1>Project Universe — every project has a story.</h1>
-        <p>
-          An independent archive of software projects, experiments and
-          real-world systems — explore the 3D development nexus or browse the
-          archive below.
-        </p>
-      </div>
-      <Suspense
-        fallback={
-          <div className="flex h-[100svh] w-full items-center justify-center bg-background">
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted">
-              Initializing world…
-            </p>
-          </div>
-        }
-      >
-        <WorldSection />
-      </Suspense>
+      <Hero />
       <Suspense fallback={<HomeProjectsFallback />}>
         <HomeProjects />
       </Suspense>
