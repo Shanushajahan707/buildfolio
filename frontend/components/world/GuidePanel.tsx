@@ -50,9 +50,12 @@ interface SpeechRecognitionLike {
   continuous: boolean;
   maxAlternatives: number;
   onstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onsoundstart: (() => void) | null;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onnomatch: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
@@ -93,6 +96,7 @@ export function GuidePanel({
   const [listening, setListening] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
   const [liveText, setLiveText] = useState("");
+  const [heardYou, setHeardYou] = useState(false);
   const heardSpeech = useRef(false);
   const stoppedByUser = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -176,9 +180,21 @@ export function GuidePanel({
     heardSpeech.current = false;
     stoppedByUser.current = false;
     setLiveText("");
+    setHeardYou(false);
     recognition.onstart = () => {
       setListening(true);
       setMicError(null);
+    };
+    recognition.onsoundstart = () => {
+      setMicError(null);
+    };
+    recognition.onspeechstart = () => {
+      heardSpeech.current = true;
+      setHeardYou(true);
+      setMicError(null);
+    };
+    recognition.onnomatch = () => {
+      setMicError("Heard you but couldn't make out the words — try again or type.");
     };
     recognition.onresult = (event: SpeechRecognitionEventLike) => {
       let finalText = "";
@@ -202,6 +218,7 @@ export function GuidePanel({
       setListening(false);
       recognitionRef.current = null;
       setLiveText("");
+      setHeardYou(false);
       if (!stoppedByUser.current && !heardSpeech.current) {
         setMicError("Didn't hear anything — move closer to the mic or type instead.");
       }
@@ -212,6 +229,7 @@ export function GuidePanel({
       setLiveText("");
       recognitionRef.current = null;
       const code = event?.error ?? "";
+      console.warn("[ultron-voice] recognition error:", code, event);
       if (code === "not-allowed" || code === "service-not-allowed") {
         setMicError("Microphone blocked — allow mic access for this site and try again.");
       } else if (code === "network") {
@@ -342,7 +360,13 @@ export function GuidePanel({
       {listening ? (
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-red-300">
           <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
-          Listening{liveText ? ` — “${liveText}”` : " — speak now"}…
+          Listening
+          {liveText
+            ? ` — “${liveText}”`
+            : heardYou
+              ? " — I hear you, keep talking…"
+              : " — speak now"}
+          …
         </p>
       ) : null}
       {micError ? (
