@@ -307,6 +307,31 @@ const INTRO_FROM = new THREE.Vector3(90, 55, 110);
 const INTRO_TO = new THREE.Vector3(26, 20, 34);
 const INTRO_MS = 2600;
 
+function ZoomRig({
+  zoom,
+  controlsRef,
+}: {
+  zoom: number;
+  controlsRef: WorldControlsRef;
+}) {
+  const applied = useRef(1);
+  useFrame((state) => {
+    if (Math.abs(zoom - applied.current) < 1e-4) return;
+    const controls = controlsRef.current;
+    if (!controls) {
+      applied.current = zoom;
+      return;
+    }
+    const offset = state.camera.position.clone().sub(controls.target);
+    state.camera.position
+      .copy(controls.target)
+      .addScaledVector(offset, zoom / applied.current);
+    controls.update();
+    applied.current = zoom;
+  });
+  return null;
+}
+
 function IntroRig() {
   const done = useRef(false);
   const start = useRef<number | null>(null);
@@ -349,6 +374,12 @@ function WorldOverlay({
   onOpenGuide,
   onOpenSearch,
   onReturnCentre,
+  onZoomIn,
+  onZoomOut,
+  canZoom,
+  mapMode,
+  onToggleMap,
+  guideEnabled,
   guideMessages,
   guideSuggestions,
   onGuideSend,
@@ -365,6 +396,12 @@ function WorldOverlay({
   onOpenGuide: () => void;
   onOpenSearch: () => void;
   onReturnCentre: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  canZoom: boolean;
+  mapMode: boolean;
+  onToggleMap: () => void;
+  guideEnabled: boolean;
   guideMessages: GuideMessage[];
   guideSuggestions: GuideSuggestion[];
   onGuideSend: (text: string) => void;
@@ -409,6 +446,34 @@ function WorldOverlay({
           <span className="rounded-full border border-border bg-surface/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-muted backdrop-blur">
             {mode === "god" ? "God mode" : mode === "explore" ? "Third person" : "First person"} · {quality}
           </span>
+          {canZoom ? (
+            <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 backdrop-blur">
+              <button
+                type="button"
+                onClick={onZoomOut}
+                className="px-3 py-1 text-sm text-muted transition-colors hover:text-foreground"
+                aria-label="Zoom out"
+              >
+                −
+              </button>
+              <span className="w-px bg-border" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={onZoomIn}
+                className="px-3 py-1 text-sm text-muted transition-colors hover:text-foreground"
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={onToggleMap}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+          >
+            {mapMode ? "3D" : "Map"}
+          </button>
           <button
             type="button"
             onClick={onOpenSearch}
@@ -423,13 +488,15 @@ function WorldOverlay({
           >
             ◎ Centre
           </button>
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="pointer-events-auto rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent backdrop-blur transition-colors hover:bg-accent/25"
-          >
-            ✦ {GUIDE_NAME}
-          </button>
+          {guideEnabled ? (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="pointer-events-auto rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent backdrop-blur transition-colors hover:bg-accent/25"
+            >
+              ✦ {GUIDE_NAME}
+            </button>
+          ) : null}
           <Link
             href="/"
             className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
@@ -573,10 +640,14 @@ export default function WorldCanvas({
   const [searchOpen, setSearchOpen] = useState(false);
   const [guideMessages, setGuideMessages] = useState<GuideMessage[]>([]);
   const [guideSuggestions, setGuideSuggestions] = useState<GuideSuggestion[]>([]);
+  const [zoom, setZoom] = useState(1);
+  const [mapMode, setMapMode] = useState(false);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
+  const starsEnabled = theme?.tokens.world?.effects?.stars !== false;
+  const guideEnabled = theme?.tokens.world?.guide?.enabled !== false;
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
   const techNodes = useMemo(() => layoutTechNodes(technologies), [technologies]);
   const pathMonoliths = useMemo(
@@ -654,6 +725,16 @@ export default function WorldCanvas({
     return <WorldLiteMap theme={theme} projects={projects} />;
   }
 
+  if (mapMode) {
+    return (
+      <WorldLiteMap
+        theme={theme}
+        projects={projects}
+        onToggleMap={() => setMapMode(false)}
+      />
+    );
+  }
+
   return (
     <WorldErrorBoundary>
       <div
@@ -676,10 +757,13 @@ export default function WorldCanvas({
           shadows={quality === "high"}
         >
           <IntroRig />
+          <ZoomRig zoom={zoom} controlsRef={controlsRef} />
           <NexusScene
             palette={palette}
             quality={quality}
             particlesEnabled={particlesEnabled}
+            starsEnabled={starsEnabled}
+            guideEnabled={guideEnabled}
             selectedId={selected?.id ?? null}
             islands={islands}
             techNodes={techNodes}
@@ -724,6 +808,12 @@ export default function WorldCanvas({
           onReturnCentre={() =>
             setSelected(WORLD_DESTINATIONS.find((d) => d.id === "nexus") ?? null)
           }
+          onZoomIn={() => setZoom((z) => Math.min(3, +(z * 1.3).toFixed(3)))}
+          onZoomOut={() => setZoom((z) => Math.max(0.35, +(z / 1.3).toFixed(3)))}
+          canZoom={mode === "god"}
+          mapMode={mapMode}
+          onToggleMap={() => setMapMode((m) => !m)}
+          guideEnabled={guideEnabled}
         />
         {searchOpen ? (
           <WorldSearch

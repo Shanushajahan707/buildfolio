@@ -31,6 +31,8 @@ interface SceneProps {
   palette: WorldPalette;
   quality: WorldQuality;
   particlesEnabled: boolean;
+  starsEnabled: boolean;
+  guideEnabled: boolean;
   selectedId: string | null;
   islands: ProjectIsland[];
   techNodes: TechNode[];
@@ -47,7 +49,7 @@ interface SceneProps {
   autoRotate: boolean;
 }
 
-function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
+function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPalette; quality: WorldQuality; starsEnabled: boolean }) {
   const fogNear = quality === "low" ? 14 : 10;
   const fogFar = quality === "low" ? 46 : 70;
   return (
@@ -65,7 +67,7 @@ function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: 
         castShadow={quality === "high"}
         shadow-mapSize={[1024, 1024]}
       />
-      {quality !== "low" ? (
+      {quality !== "low" && starsEnabled ? (
         <Stars
           radius={220}
           depth={60}
@@ -923,6 +925,8 @@ export default function NexusScene({
   palette,
   quality,
   particlesEnabled,
+  starsEnabled,
+  guideEnabled,
   selectedId,
   islands,
   techNodes,
@@ -945,14 +949,16 @@ export default function NexusScene({
 }) {
   return (
     <>
-      <EnvironmentRig palette={palette} quality={quality} />
+      <EnvironmentRig palette={palette} quality={quality} starsEnabled={starsEnabled} />
       <NexusCore palette={palette} quality={quality} />
-      <GrandGuide
-        palette={palette}
-        quality={quality}
-        selected={selectedId === "guide:nova"}
-        onSelect={onSelectGuide}
-      />
+      {guideEnabled ? (
+        <GrandGuide
+          palette={palette}
+          quality={quality}
+          selected={selectedId === "guide:nova"}
+          onSelect={onSelectGuide}
+        />
+      ) : null}
       {WORLD_DESTINATIONS.map((destination) => (
         <DistrictPlatform
           key={destination.id}

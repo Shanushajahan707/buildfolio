@@ -447,6 +447,7 @@ export interface AdminThemeWorldStructures {
 export interface AdminThemeWorldEffects {
   particles?: boolean;
   energyStreams?: boolean;
+  stars?: boolean;
   intensity?: number;
 }
 
@@ -458,6 +459,7 @@ export interface AdminThemeWorldInterface {
 export interface AdminThemeWorldGuide {
   core?: string;
   hologram?: string;
+  enabled?: boolean;
 }
 
 export interface AdminThemeWorld {

@@ -435,6 +435,7 @@ const themeWorldStructuresSchema = z.object({
 const themeWorldEffectsSchema = z.object({
   particles: z.boolean().optional(),
   energyStreams: z.boolean().optional(),
+  stars: z.boolean().optional(),
   intensity: z.number().min(0).max(2).optional(),
 });
 
@@ -446,6 +447,7 @@ const themeWorldInterfaceSchema = z.object({
 const themeWorldGuideSchema = z.object({
   core: hexColorSchema.optional(),
   hologram: hexColorSchema.optional(),
+  enabled: z.boolean().optional(),
 });
 
 const themeWorldSchema = z.object({

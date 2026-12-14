@@ -6,9 +6,11 @@ import { resolveWorldPalette } from "./theme";
 export function WorldLiteMap({
   theme,
   projects,
+  onToggleMap,
 }: {
   theme: PublicTheme | null;
   projects: PublicProjectSummary[];
+  onToggleMap?: () => void;
 }) {
   const palette = resolveWorldPalette(theme?.tokens);
   const accent = palette.particleColor;
@@ -19,16 +21,31 @@ export function WorldLiteMap({
       style={{ backgroundColor: palette.skyTop, color: palette.panelColor }}
     >
       <div className="mx-auto max-w-5xl">
-        <p className="font-mono text-xs uppercase tracking-[0.3em]" style={{ color: accent }}>
-          Project Universe
-        </p>
-        <h1 className="mt-2 font-display text-4xl sm:text-5xl" style={{ color: palette.structureEmissive }}>
-          Universe Hub
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-6" style={{ color: palette.particleColor }}>
-          Your device opted out of the full 3D world (data saver, slow network, or
-          reduced motion). Every destination is still available below.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.3em]" style={{ color: accent }}>
+              Project Universe
+            </p>
+            <h1 className="mt-2 font-display text-4xl sm:text-5xl" style={{ color: palette.structureEmissive }}>
+              Universe Hub
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6" style={{ color: palette.particleColor }}>
+              {onToggleMap
+                ? "The flat map of the universe. Every destination is available below."
+                : "Your device opted out of the full 3D world (data saver, slow network, or reduced motion). Every destination is still available below."}
+            </p>
+          </div>
+          {onToggleMap ? (
+            <button
+              type="button"
+              onClick={onToggleMap}
+              className="rounded-full px-4 py-2 text-sm font-semibold"
+              style={{ backgroundColor: accent, color: palette.skyTop }}
+            >
+              Return to 3D →
+            </button>
+          ) : null}
+        </div>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {WORLD_DESTINATIONS.map((destination) => (

@@ -69,9 +69,11 @@ interface FormState {
   worldTerrainBase: string;
   worldStructureEmissive: string;
   worldParticles: boolean;
+  worldStars: boolean;
   worldIntensity: string;
   worldGuideCore: string;
   worldGuideHologram: string;
+  worldGuideEnabled: boolean;
   worldTouched: boolean;
 }
 
@@ -94,9 +96,11 @@ function initialState(theme?: AdminTheme): FormState {
     worldTerrainBase: world?.terrain?.base ?? "",
     worldStructureEmissive: world?.structures?.emissive ?? "",
     worldParticles: world?.effects?.particles ?? true,
+    worldStars: world?.effects?.stars ?? true,
     worldIntensity: world?.effects?.intensity?.toString() ?? "",
     worldGuideCore: world?.guide?.core ?? "",
     worldGuideHologram: world?.guide?.hologram ?? "",
+    worldGuideEnabled: world?.guide?.enabled ?? true,
     worldTouched: Boolean(world),
   };
 }
@@ -135,13 +139,15 @@ function formWorld(form: FormState): AdminThemeWorld {
     ...(structureEmissive ? { structures: { emissive: structureEmissive } } : {}),
     effects: {
       particles: form.worldParticles,
+      stars: form.worldStars,
       ...(intensity !== undefined ? { intensity } : {}),
     },
-    ...(guideCore || guideHologram
+    ...(guideCore || guideHologram || !form.worldGuideEnabled
       ? {
           guide: {
             ...(guideCore ? { core: guideCore } : {}),
             ...(guideHologram ? { hologram: guideHologram } : {}),
+            enabled: form.worldGuideEnabled,
           },
         }
       : {}),
@@ -533,11 +539,21 @@ export function ThemeEditorForm({
                 />
               </Field>
             </div>
-            <div className="mt-5">
+            <div className="mt-5 flex flex-col gap-3">
               <CheckboxField
                 label="Ambient particles"
                 checked={form.worldParticles}
                 onChange={(event) => setWorld("worldParticles", event.target.checked)}
+              />
+              <CheckboxField
+                label="Starfield"
+                checked={form.worldStars}
+                onChange={(event) => setWorld("worldStars", event.target.checked)}
+              />
+              <CheckboxField
+                label="AI guide (NOVA)"
+                checked={form.worldGuideEnabled}
+                onChange={(event) => setWorld("worldGuideEnabled", event.target.checked)}
               />
             </div>
           </section>

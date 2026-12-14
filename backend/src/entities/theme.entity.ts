@@ -53,6 +53,7 @@ export interface ThemeWorldStructureTokens {
 export interface ThemeWorldEffectsTokens {
   particles?: boolean | undefined;
   energyStreams?: boolean | undefined;
+  stars?: boolean | undefined;
   intensity?: number | undefined;
 }
 
@@ -64,6 +65,7 @@ export interface ThemeWorldInterfaceTokens {
 export interface ThemeWorldGuideTokens {
   core?: string | undefined;
   hologram?: string | undefined;
+  enabled?: boolean | undefined;
 }
 
 export interface ThemeWorldTokens {

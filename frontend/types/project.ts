@@ -266,6 +266,7 @@ export interface PublicThemeWorldStructures {
 export interface PublicThemeWorldEffects {
   particles?: boolean;
   energyStreams?: boolean;
+  stars?: boolean;
   intensity?: number;
 }
 
@@ -277,6 +278,7 @@ export interface PublicThemeWorldInterface {
 export interface PublicThemeWorldGuide {
   core?: string;
   hologram?: string;
+  enabled?: boolean;
 }
 
 export interface PublicThemeWorld {

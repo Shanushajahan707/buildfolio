@@ -93,13 +93,23 @@ export function detectWorldQuality(): WorldQuality {
   }
   const memory = nav.deviceMemory ?? 8;
   const cores = nav.hardwareConcurrency ?? 8;
+  let quality: WorldQuality;
   if (memory <= 4 || cores <= 4) {
-    return "low";
+    quality = "low";
+  } else if (memory <= 8 || cores <= 6) {
+    quality = "balanced";
+  } else {
+    quality = "high";
   }
-  if (memory <= 8 || cores <= 6) {
+  // Touch devices never get the heaviest tier — mobile GPUs vary wildly.
+  if (
+    quality === "high" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  ) {
     return "balanced";
   }
-  return "high";
+  return quality;
 }
 
 export function qualityDpr(quality: WorldQuality): [number, number] {
