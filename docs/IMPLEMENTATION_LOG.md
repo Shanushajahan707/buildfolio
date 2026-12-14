@@ -1565,3 +1565,10 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - Touch devices (`pointer: coarse`) get gentle camera auto-rotate in God Mode, touch-appropriate hint text, and no mode-selector buttons (explorer modes are fine-pointer only).
 - New `WorldLiteMap`: devices flagged by `shouldSkipHeavyEffects()` (reduced-motion, save-data, 2g) get a fully functional DOM world map — same 8 destinations, theme-derived colors, project archipelago list — instead of WebGL. No blank screens.
 - Live check: `/world` 200; mode badge and chips verified earlier this session.
+
+#### Stage 9 — Public route integration
+
+- `/` now opens directly into the 3D Development Nexus (`WorldSection` inside Suspense), with all existing homepage sections (featured projects, discovery explorer, closing) preserved below the world — no content or functionality removed.
+- sr-only `<h1>` + description retained for SEO/a11y since the world overlay is client-rendered; `/world` remains as a direct deep link; all other public routes unchanged.
+- Live check: `/` 200, canvas mounts, h1 present in DOM, sections render below.
+- Deferred: floating-nav chrome rework (SiteHeader/Footer still conventional) — cosmetic, non-blocking.
