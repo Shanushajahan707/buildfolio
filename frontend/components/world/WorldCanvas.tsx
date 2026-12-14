@@ -27,6 +27,8 @@ import {
   type GuideSuggestion,
 } from "./guide-data";
 import { GUIDE_POSITION } from "./AiGuide";
+import { GuidePanel, type GuideMessage } from "./GuidePanel";
+import { respond as guideRespond } from "./guide-brain";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
   detectWorldQuality,
@@ -341,7 +343,6 @@ function WorldOverlay({
   finePointer,
   selected,
   projects,
-  suggestions,
   onSelect,
   onModeChange,
   onClear,
@@ -349,13 +350,15 @@ function WorldOverlay({
   onOpenGuide,
   onOpenSearch,
   onReturnCentre,
+  guideMessages,
+  guideSuggestions,
+  onGuideSend,
 }: {
   quality: WorldQuality;
   mode: WorldMode;
   finePointer: boolean;
   selected: WorldSelection | null;
   projects: PublicProjectSummary[];
-  suggestions: GuideSuggestion[];
   onSelect: (destination: WorldSelection) => void;
   onModeChange: (mode: WorldMode) => void;
   onClear: () => void;
@@ -363,6 +366,9 @@ function WorldOverlay({
   onOpenGuide: () => void;
   onOpenSearch: () => void;
   onReturnCentre: () => void;
+  guideMessages: GuideMessage[];
+  guideSuggestions: GuideSuggestion[];
+  onGuideSend: (text: string) => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6">
@@ -435,11 +441,19 @@ function WorldOverlay({
       </div>
 
       {selected ? (
-        <div className="pointer-events-auto mx-auto mb-24 w-full max-w-sm rounded-2xl border border-border bg-surface/90 p-5 shadow-2xl backdrop-blur-md sm:mb-6">
+        <div
+          className={`pointer-events-auto mx-auto mb-24 w-full rounded-2xl border border-border bg-surface/90 p-5 shadow-2xl backdrop-blur-md sm:mb-6 ${
+            selected.id === "guide:nova"
+              ? "flex max-h-[75svh] max-w-md flex-col"
+              : "max-w-sm"
+          }`}
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-lg text-foreground">{selected.label}</h2>
-              <p className="mt-1 text-sm leading-6 text-muted">{selected.description}</p>
+              {selected.id !== "guide:nova" ? (
+                <p className="mt-1 text-sm leading-6 text-muted">{selected.description}</p>
+              ) : null}
               {selected.project ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
@@ -464,27 +478,12 @@ function WorldOverlay({
                 </div>
               ) : null}
               {selected.id === "guide:nova" ? (
-                <div className="mt-3">
-                  <p className="text-xs leading-5 text-muted">{GUIDE_INTRO}</p>
-                  <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                    {suggestions.map((suggestion) => (
-                      <li key={suggestion.id}>
-                        <button
-                          type="button"
-                          onClick={() => onGuidePick(suggestion)}
-                          className="block w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-left transition-colors hover:border-accent"
-                        >
-                          <span className="block truncate text-xs font-medium text-foreground">
-                            {suggestion.label}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[11px] text-muted">
-                            {suggestion.detail}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <GuidePanel
+                  messages={guideMessages}
+                  suggestions={guideSuggestions}
+                  onSend={onGuideSend}
+                  onPickSuggestion={onGuidePick}
+                />
               ) : null}
               {selected.id === "architecture" ? (
                 <ArchitectureDirectory projects={projects} />
@@ -573,6 +572,8 @@ export default function WorldCanvas({
   const [finePointer, setFinePointer] = useState(false);
   const [selected, setSelected] = useState<WorldSelection | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [guideMessages, setGuideMessages] = useState<GuideMessage[]>([]);
+  const [guideSuggestions, setGuideSuggestions] = useState<GuideSuggestion[]>([]);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
@@ -610,6 +611,33 @@ export default function WorldCanvas({
     }
     const destination = WORLD_DESTINATIONS.find((d) => d.id === suggestion.ref);
     if (destination) setSelected(destination);
+  };
+
+  const openGuide = () => {
+    setSelected(guideToSelection());
+    setGuideMessages((prev) =>
+      prev.length
+        ? prev
+        : [{ role: "nova", text: `${GUIDE_WELCOME} ${GUIDE_INTRO}` }],
+    );
+    setGuideSuggestions((prev) => (prev.length ? prev : suggestions));
+  };
+
+  const sendToGuide = (text: string) => {
+    setGuideMessages((prev) => [...prev, { role: "user", text }]);
+    const reply = guideRespond(text, {
+      projects,
+      technologies,
+      learningPaths,
+      destinations: WORLD_DESTINATIONS,
+      suggestions,
+    });
+    setGuideMessages((prev) => [...prev, { role: "nova", text: reply.text }]);
+    setGuideSuggestions(reply.suggestions);
+    if (reply.autoPick) {
+      const target = reply.autoPick;
+      window.setTimeout(() => pickGuideSuggestion(target), 900);
+    }
   };
 
   useEffect(() => {
@@ -667,7 +695,7 @@ export default function WorldCanvas({
             onSelectEcoNode={(slug) =>
               ecosystem && setSelected(ecoToSelection(slug, ecosystem, ecoSatellites))
             }
-            onSelectGuide={() => setSelected(guideToSelection())}
+            onSelectGuide={openGuide}
             controlsRef={controlsRef}
             orbitEnabled={mode === "god"}
             autoRotate={mode === "god" && !finePointer && quality !== "low"}
@@ -685,12 +713,14 @@ export default function WorldCanvas({
           finePointer={finePointer}
           selected={selected}
           projects={projects}
-          suggestions={suggestions}
           onSelect={setSelected}
           onModeChange={setMode}
           onClear={() => setSelected(null)}
           onGuidePick={pickGuideSuggestion}
-          onOpenGuide={() => setSelected(guideToSelection())}
+          onOpenGuide={openGuide}
+          guideMessages={guideMessages}
+          guideSuggestions={guideSuggestions}
+          onGuideSend={sendToGuide}
           onOpenSearch={() => setSearchOpen(true)}
           onReturnCentre={() =>
             setSelected(WORLD_DESTINATIONS.find((d) => d.id === "nexus") ?? null)

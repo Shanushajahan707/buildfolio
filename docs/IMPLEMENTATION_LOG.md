@@ -1612,3 +1612,11 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `Hero.tsx`: added "Enter the 3D world" CTA → `/world`.
 - `page.test.tsx` still passes (2/2); world mocks remain harmless.
 - `/world` remains the full immersive experience (all redesign features above apply there).
+
+### Redesign step 3 — NOVA becomes a conversational guide (voice + text)
+
+- User feedback: NOVA panel was a static link list; needed a guide that waits for instructions, answers questions, navigates, with voice + text.
+- `guide-brain.ts` (new): rule-based intent engine `respond(input, ctx)` — greetings, capabilities/help, project/technology/path/district lookups, "take me to / open / show me X" navigation (auto-flies camera), "what is X" descriptions built from real metadata (category, status, tagline, tech stack), category/featured/technology/learning-path/ecosystem/community intents, free-text fallback. Every answer derives from live public data; a real LLM backend can replace `respond` later without UI changes. No fake AI claims.
+- `GuidePanel.tsx` (new): chat UI — scrollable NOVA/user bubbles, follow-up suggestion chips, text input, mic button (Web Speech `SpeechRecognition`, hidden where unsupported), voice toggle (`speechSynthesis` speaks NOVA replies, cancel-on-new, off switch). Graceful degradation: text always works.
+- `WorldCanvas.tsx`: guide state (`guideMessages`, `guideSuggestions`), `openGuide` seeds welcome on first open (3D click or ✦ NOVA button), `sendToGuide` appends turn + auto-picks navigation targets after ~900ms. Guide panel widened to `max-w-md`, `max-h-[75svh]` flex column.
+- Verified: `tsc --noEmit` ✓, ESLint clean, `/world` → 200.
