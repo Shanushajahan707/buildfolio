@@ -23,7 +23,7 @@ export function WorldLiteMap({
           Project Universe
         </p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl" style={{ color: palette.structureEmissive }}>
-          Development Nexus
+          Universe Hub
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-6" style={{ color: palette.particleColor }}>
           Your device opted out of the full 3D world (data saver, slow network, or

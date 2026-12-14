@@ -17,6 +17,8 @@ export interface WorldPalette {
   particleColor: string;
   particleIntensity: number;
   panelColor: string;
+  guideCore: string;
+  guideHologram: string;
 }
 
 const DEFAULT_TOKENS: PublicThemeTokens = {
@@ -58,6 +60,8 @@ export function resolveWorldPalette(
       : colors.primary,
     particleIntensity: world?.effects?.intensity ?? 1,
     panelColor: world?.interface?.panel ?? colors.surface,
+    guideCore: world?.guide?.core ?? colors.primary,
+    guideHologram: world?.guide?.hologram ?? colors.accent,
   };
 }
 

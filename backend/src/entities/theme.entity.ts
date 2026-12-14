@@ -61,6 +61,11 @@ export interface ThemeWorldInterfaceTokens {
   accent?: string | undefined;
 }
 
+export interface ThemeWorldGuideTokens {
+  core?: string | undefined;
+  hologram?: string | undefined;
+}
+
 export interface ThemeWorldTokens {
   environment?: string | undefined;
   sky?: ThemeWorldSkyTokens | undefined;
@@ -70,6 +75,7 @@ export interface ThemeWorldTokens {
   structures?: ThemeWorldStructureTokens | undefined;
   effects?: ThemeWorldEffectsTokens | undefined;
   interface?: ThemeWorldInterfaceTokens | undefined;
+  guide?: ThemeWorldGuideTokens | undefined;
 }
 
 export interface ThemeTokens {

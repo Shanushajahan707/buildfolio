@@ -1,6 +1,7 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import Link from "next/link";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EcosystemGraph } from "@/types/ecosystem";
@@ -18,6 +19,14 @@ import { WorldLiteMap } from "./WorldLiteMap";
 import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
 import { layoutTechNodes, type TechNode } from "./tech-layout";
 import { layoutEcoSatellites, layoutPathMonoliths, type PathMonolith } from "./region-layout";
+import {
+  buildGuideSuggestions,
+  GUIDE_INTRO,
+  GUIDE_NAME,
+  GUIDE_WELCOME,
+  type GuideSuggestion,
+} from "./guide-data";
+import { GUIDE_POSITION } from "./AiGuide";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
   detectWorldQuality,
@@ -65,6 +74,16 @@ function pathToSelection(monolith: PathMonolith): WorldSelection {
   };
 }
 
+function guideToSelection(): WorldSelection {
+  return {
+    id: "guide:nova",
+    label: `${GUIDE_NAME} — AI Exploration Guide`,
+    description: GUIDE_WELCOME,
+    position: GUIDE_POSITION,
+    href: null,
+  };
+}
+
 function ecoToSelection(
   slug: string,
   graph: EcosystemGraph,
@@ -79,6 +98,167 @@ function ecoToSelection(
     position,
     href: `/ecosystem?project=${encodeURIComponent(slug)}`,
   };
+}
+
+function WorldSearch({
+  projects,
+  technologies,
+  learningPaths,
+  islands,
+  techNodes,
+  pathMonoliths,
+  onPick,
+  onClose,
+}: {
+  projects: PublicProjectSummary[];
+  technologies: PublicProjectTechnologyCount[];
+  learningPaths: PublicLearningPathSummary[];
+  islands: ProjectIsland[];
+  techNodes: TechNode[];
+  pathMonoliths: PathMonolith[];
+  onPick: (selection: WorldSelection) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const q = query.trim().toLowerCase();
+  const results: { key: string; label: string; detail: string; pick: () => void }[] = [];
+
+  if (q) {
+    for (const destination of WORLD_DESTINATIONS) {
+      if (destination.label.toLowerCase().includes(q)) {
+        results.push({
+          key: `d:${destination.id}`,
+          label: destination.label,
+          detail: "District",
+          pick: () => onPick(destination),
+        });
+      }
+    }
+    for (const project of projects) {
+      if (
+        project.title.toLowerCase().includes(q) ||
+        project.tagline?.toLowerCase().includes(q) ||
+        project.category.toLowerCase().includes(q)
+      ) {
+        results.push({
+          key: `p:${project.slug}`,
+          label: project.title,
+          detail: `Project · ${project.category}`,
+          pick: () => {
+            const island = islands.find((i) => i.project.slug === project.slug);
+            if (island) onPick(islandToSelection(island));
+            else
+              onPick({
+                id: `project:${project.slug}`,
+                label: project.title,
+                description: project.tagline || project.shortDescription,
+                position: [0, 0, 0],
+                href: `/projects/${project.slug}`,
+                project,
+              });
+          },
+        });
+      }
+    }
+    for (const tech of technologies) {
+      if (tech.name.toLowerCase().includes(q)) {
+        results.push({
+          key: `t:${tech.name}`,
+          label: tech.name,
+          detail: `Technology · ${tech.category}`,
+          pick: () => {
+            const node = techNodes.find((n) => n.technology.name === tech.name);
+            if (node) onPick(techToSelection(node));
+          },
+        });
+      }
+    }
+    for (const path of learningPaths) {
+      if (path.title.toLowerCase().includes(q)) {
+        results.push({
+          key: `lp:${path.slug}`,
+          label: path.title,
+          detail: "Learning path",
+          pick: () => {
+            const monolith = pathMonoliths.find((m) => m.path.slug === path.slug);
+            if (monolith) onPick(pathToSelection(monolith));
+          },
+        });
+      }
+    }
+  }
+
+  return (
+    <div
+      className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex justify-center px-4 pt-20 sm:pt-24"
+      role="dialog"
+      aria-label="Search the world"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-surface/95 p-4 shadow-2xl backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") onClose();
+              if (event.key === "Enter" && results[0]) {
+                results[0].pick();
+                onClose();
+              }
+            }}
+            placeholder="Search projects, technologies, districts…"
+            className="w-full rounded-full border border-border bg-background px-4 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:text-foreground"
+            aria-label="Close search"
+          >
+            ✕
+          </button>
+        </div>
+        {q ? (
+          <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto">
+            {results.length === 0 ? (
+              <li className="px-3 py-2 text-xs text-muted">
+                Nothing in the universe matches “{query}”.
+              </li>
+            ) : (
+              results.slice(0, 12).map((result) => (
+                <li key={result.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      result.pick();
+                      onClose();
+                    }}
+                    className="block w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-raised"
+                  >
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {result.label}
+                    </span>
+                    <span className="block text-[11px] text-muted">{result.detail}</span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        ) : (
+          <p className="mt-3 px-1 text-[11px] text-muted">
+            Type to find a project building, technology node, learning path, or district.
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
 
 class WorldErrorBoundary extends Component<
@@ -122,6 +302,37 @@ class WorldErrorBoundary extends Component<
   }
 }
 
+const INTRO_FROM = new THREE.Vector3(90, 55, 110);
+const INTRO_TO = new THREE.Vector3(26, 20, 34);
+const INTRO_MS = 2600;
+
+function IntroRig() {
+  const done = useRef(false);
+  const start = useRef<number | null>(null);
+  useFrame((state, delta) => {
+    if (done.current) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      done.current = true;
+      state.camera.position.copy(INTRO_TO);
+      return;
+    }
+    if (start.current === null) start.current = state.clock.elapsedTime;
+    const t = Math.min(
+      (state.clock.elapsedTime - start.current) * 1000,
+      INTRO_MS,
+    );
+    const k = 1 - Math.pow(1 - t / INTRO_MS, 3);
+    state.camera.position.lerpVectors(INTRO_FROM, INTRO_TO, k);
+    state.camera.lookAt(0, 4, 0);
+    if (t >= INTRO_MS) done.current = true;
+    void delta;
+  });
+  return null;
+}
+
 type WorldMode = "god" | ExplorerMode;
 
 function WorldOverlay({
@@ -130,18 +341,28 @@ function WorldOverlay({
   finePointer,
   selected,
   projects,
+  suggestions,
   onSelect,
   onModeChange,
   onClear,
+  onGuidePick,
+  onOpenGuide,
+  onOpenSearch,
+  onReturnCentre,
 }: {
   quality: WorldQuality;
   mode: WorldMode;
   finePointer: boolean;
   selected: WorldSelection | null;
   projects: PublicProjectSummary[];
+  suggestions: GuideSuggestion[];
   onSelect: (destination: WorldSelection) => void;
   onModeChange: (mode: WorldMode) => void;
   onClear: () => void;
+  onGuidePick: (suggestion: GuideSuggestion) => void;
+  onOpenGuide: () => void;
+  onOpenSearch: () => void;
+  onReturnCentre: () => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6">
@@ -151,7 +372,7 @@ function WorldOverlay({
             Project Universe
           </p>
           <h1 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-            Development Nexus
+            Universe Hub
           </h1>
           <p className="mt-1 max-w-sm text-sm text-muted">
             {mode !== "god"
@@ -183,6 +404,27 @@ function WorldOverlay({
           <span className="rounded-full border border-border bg-surface/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-muted backdrop-blur">
             {mode === "god" ? "God mode" : mode === "explore" ? "Third person" : "First person"} · {quality}
           </span>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+          >
+            Search
+          </button>
+          <button
+            type="button"
+            onClick={onReturnCentre}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+          >
+            ◎ Centre
+          </button>
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="pointer-events-auto rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent backdrop-blur transition-colors hover:bg-accent/25"
+          >
+            ✦ {GUIDE_NAME}
+          </button>
           <Link
             href="/"
             className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
@@ -219,6 +461,29 @@ function WorldOverlay({
                       {tech.name}
                     </span>
                   ))}
+                </div>
+              ) : null}
+              {selected.id === "guide:nova" ? (
+                <div className="mt-3">
+                  <p className="text-xs leading-5 text-muted">{GUIDE_INTRO}</p>
+                  <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                    {suggestions.map((suggestion) => (
+                      <li key={suggestion.id}>
+                        <button
+                          type="button"
+                          onClick={() => onGuidePick(suggestion)}
+                          className="block w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-left transition-colors hover:border-accent"
+                        >
+                          <span className="block truncate text-xs font-medium text-foreground">
+                            {suggestion.label}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[11px] text-muted">
+                            {suggestion.detail}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ) : null}
               {selected.id === "architecture" ? (
@@ -307,6 +572,7 @@ export default function WorldCanvas({
   const [mode, setMode] = useState<WorldMode>("god");
   const [finePointer, setFinePointer] = useState(false);
   const [selected, setSelected] = useState<WorldSelection | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
@@ -321,6 +587,30 @@ export default function WorldCanvas({
     () => (ecosystem ? layoutEcoSatellites(ecosystem.nodes) : []),
     [ecosystem],
   );
+  const suggestions = useMemo(
+    () => buildGuideSuggestions(projects, technologies, learningPaths),
+    [projects, technologies, learningPaths],
+  );
+
+  const pickGuideSuggestion = (suggestion: GuideSuggestion) => {
+    if (suggestion.kind === "project") {
+      const island = islands.find((i) => i.project.slug === suggestion.ref);
+      if (island) setSelected(islandToSelection(island));
+      return;
+    }
+    if (suggestion.kind === "technology") {
+      const node = techNodes.find((n) => n.technology.name === suggestion.ref);
+      if (node) setSelected(techToSelection(node));
+      return;
+    }
+    if (suggestion.kind === "path") {
+      const monolith = pathMonoliths.find((m) => m.path.slug === suggestion.ref);
+      if (monolith) setSelected(pathToSelection(monolith));
+      return;
+    }
+    const destination = WORLD_DESTINATIONS.find((d) => d.id === suggestion.ref);
+    if (destination) setSelected(destination);
+  };
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -358,6 +648,7 @@ export default function WorldCanvas({
           gl={{ antialias: quality !== "low", alpha: false }}
           shadows={quality === "high"}
         >
+          <IntroRig />
           <NexusScene
             palette={palette}
             quality={quality}
@@ -376,6 +667,7 @@ export default function WorldCanvas({
             onSelectEcoNode={(slug) =>
               ecosystem && setSelected(ecoToSelection(slug, ecosystem, ecoSatellites))
             }
+            onSelectGuide={() => setSelected(guideToSelection())}
             controlsRef={controlsRef}
             orbitEnabled={mode === "god"}
             autoRotate={mode === "god" && !finePointer && quality !== "low"}
@@ -393,10 +685,29 @@ export default function WorldCanvas({
           finePointer={finePointer}
           selected={selected}
           projects={projects}
+          suggestions={suggestions}
           onSelect={setSelected}
           onModeChange={setMode}
           onClear={() => setSelected(null)}
+          onGuidePick={pickGuideSuggestion}
+          onOpenGuide={() => setSelected(guideToSelection())}
+          onOpenSearch={() => setSearchOpen(true)}
+          onReturnCentre={() =>
+            setSelected(WORLD_DESTINATIONS.find((d) => d.id === "nexus") ?? null)
+          }
         />
+        {searchOpen ? (
+          <WorldSearch
+            projects={projects}
+            technologies={technologies}
+            learningPaths={learningPaths}
+            islands={islands}
+            techNodes={techNodes}
+            pathMonoliths={pathMonoliths}
+            onPick={setSelected}
+            onClose={() => setSearchOpen(false)}
+          />
+        ) : null}
       </div>
     </WorldErrorBoundary>
   );

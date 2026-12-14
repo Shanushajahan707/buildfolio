@@ -9,7 +9,7 @@ export interface WorldDestination {
 export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: "nexus",
-    label: "Development Nexus",
+    label: "Central Hub",
     description: "The heart of Project Universe — a living city of software engineering.",
     position: [0, 0, 0],
     href: null,

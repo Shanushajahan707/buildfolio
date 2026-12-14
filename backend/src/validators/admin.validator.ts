@@ -443,6 +443,11 @@ const themeWorldInterfaceSchema = z.object({
   accent: hexColorSchema.optional(),
 });
 
+const themeWorldGuideSchema = z.object({
+  core: hexColorSchema.optional(),
+  hologram: hexColorSchema.optional(),
+});
+
 const themeWorldSchema = z.object({
   environment: z.string().trim().min(1).max(60).optional(),
   sky: themeWorldSkySchema.optional(),
@@ -452,6 +457,7 @@ const themeWorldSchema = z.object({
   structures: themeWorldStructuresSchema.optional(),
   effects: themeWorldEffectsSchema.optional(),
   interface: themeWorldInterfaceSchema.optional(),
+  guide: themeWorldGuideSchema.optional(),
 });
 
 const themeTokensSchema = z.object({

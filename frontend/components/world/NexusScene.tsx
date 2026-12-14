@@ -7,8 +7,10 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import type { ProjectIsland } from "./project-layout";
+import { ProjectBuildingMesh } from "./project-buildings";
 import type { PathMonolith } from "./region-layout";
 import { EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
+import { AiGuide } from "./AiGuide";
 import type { TechNode } from "./tech-layout";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { WorldPalette, WorldQuality } from "./theme";
@@ -39,6 +41,7 @@ interface SceneProps {
   onSelectTech: (node: TechNode) => void;
   onSelectPath: (monolith: PathMonolith) => void;
   onSelectEcoNode: (slug: string) => void;
+  onSelectGuide: () => void;
   orbitEnabled: boolean;
   autoRotate: boolean;
 }
@@ -279,115 +282,6 @@ function DistrictPlatform({
   );
 }
 
-function ProjectIslandMesh({
-  island,
-  palette,
-  quality,
-  selected,
-  onSelect,
-}: {
-  island: ProjectIsland;
-  palette: WorldPalette;
-  quality: WorldQuality;
-  selected: boolean;
-  onSelect: (island: ProjectIsland) => void;
-}) {
-  const { project, position, scale } = island;
-  const accent = project.accentColor || palette.structureEmissive;
-  const radius = 2.4 * scale;
-
-  const buildings = useMemo(() => {
-    const random = mulberry32(
-      project.slug.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0),
-    );
-    const items: { position: [number, number, number]; size: [number, number, number] }[] = [];
-    const count = quality === "low" ? 2 : quality === "balanced" ? 3 : 4;
-    for (let i = 0; i < count; i += 1) {
-      const angle = random() * Math.PI * 2;
-      const dist = random() * radius * 0.55;
-      const height = (0.7 + random() * 1.8) * scale;
-      items.push({
-        position: [Math.cos(angle) * dist, height / 2 + 0.35, Math.sin(angle) * dist],
-        size: [
-          (0.4 + random() * 0.6) * scale,
-          height,
-          (0.4 + random() * 0.6) * scale,
-        ],
-      });
-    }
-    return items;
-  }, [project.slug, radius, scale, quality]);
-
-  const beaconRef = useRef<THREE.Mesh>(null);
-  useFrame((_, delta) => {
-    const node = beaconRef.current;
-    if (!node) return;
-    const targetY = 3.4 * scale + Math.sin(performance.now() * 0.001 + position[0]) * 0.25;
-    node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
-    node.rotation.y += delta * (selected ? 1.8 : 0.9);
-  });
-
-  const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    event.stopPropagation();
-    onSelect(island);
-  };
-  const handleOver = (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation();
-    document.body.style.cursor = "pointer";
-  };
-  const handleOut = () => {
-    document.body.style.cursor = "auto";
-  };
-
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, -0.7, 0]} receiveShadow>
-        <cylinderGeometry args={[radius, radius * 0.8, 1.4, 18]} />
-        <meshStandardMaterial
-          color={palette.structurePrimary}
-          roughness={0.75}
-          metalness={0.25}
-        />
-      </mesh>
-      <mesh position={[0, -2, 0]}>
-        <coneGeometry args={[radius * 0.8, 2.2, 18]} />
-        <meshStandardMaterial color={palette.terrainBase} roughness={0.9} />
-      </mesh>
-      {buildings.map((building, index) => (
-        <mesh
-          key={index}
-          position={building.position}
-          castShadow={quality === "high"}
-        >
-          <boxGeometry args={building.size} />
-          <meshStandardMaterial
-            color={palette.structurePrimary}
-            emissive={accent}
-            emissiveIntensity={selected ? 0.8 : 0.4}
-            roughness={0.5}
-            metalness={0.4}
-          />
-        </mesh>
-      ))}
-      <mesh
-        ref={beaconRef}
-        position={[0, 3.4, 0]}
-        onClick={handleClick}
-        onPointerOver={handleOver}
-        onPointerOut={handleOut}
-      >
-        <octahedronGeometry args={[selected ? 0.55 : 0.4]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={selected ? 2.4 : 1.4}
-          roughness={0.2}
-          metalness={0.4}
-        />
-      </mesh>
-    </group>
-  );
-}
 
 const TECH_CATEGORY_COLORS: Record<string, string> = {
   frontend: "#38bdf8",
@@ -600,6 +494,7 @@ export default function NexusScene({
   onSelectTech,
   onSelectPath,
   onSelectEcoNode,
+  onSelectGuide,
   orbitEnabled,
   autoRotate,
   controlsRef,
@@ -611,6 +506,12 @@ export default function NexusScene({
     <>
       <EnvironmentRig palette={palette} quality={quality} />
       <NexusCore palette={palette} quality={quality} />
+      <AiGuide
+        palette={palette}
+        quality={quality}
+        selected={selectedId === "guide:nova"}
+        onSelect={onSelectGuide}
+      />
       {WORLD_DESTINATIONS.map((destination) => (
         <DistrictPlatform
           key={destination.id}
@@ -623,7 +524,7 @@ export default function NexusScene({
       ))}
       <EnergyLinks palette={palette} quality={quality} />
       {islands.map((island) => (
-        <ProjectIslandMesh
+        <ProjectBuildingMesh
           key={island.project.slug}
           island={island}
           palette={palette}

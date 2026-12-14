@@ -274,6 +274,11 @@ export interface PublicThemeWorldInterface {
   accent?: string;
 }
 
+export interface PublicThemeWorldGuide {
+  core?: string;
+  hologram?: string;
+}
+
 export interface PublicThemeWorld {
   environment?: string;
   sky?: PublicThemeWorldSky;
@@ -283,6 +288,7 @@ export interface PublicThemeWorld {
   structures?: PublicThemeWorldStructures;
   effects?: PublicThemeWorldEffects;
   interface?: PublicThemeWorldInterface;
+  guide?: PublicThemeWorldGuide;
 }
 
 export interface PublicThemeTokens {

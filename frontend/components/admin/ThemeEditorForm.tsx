@@ -70,6 +70,8 @@ interface FormState {
   worldStructureEmissive: string;
   worldParticles: boolean;
   worldIntensity: string;
+  worldGuideCore: string;
+  worldGuideHologram: string;
   worldTouched: boolean;
 }
 
@@ -93,6 +95,8 @@ function initialState(theme?: AdminTheme): FormState {
     worldStructureEmissive: world?.structures?.emissive ?? "",
     worldParticles: world?.effects?.particles ?? true,
     worldIntensity: world?.effects?.intensity?.toString() ?? "",
+    worldGuideCore: world?.guide?.core ?? "",
+    worldGuideHologram: world?.guide?.hologram ?? "",
     worldTouched: Boolean(world),
   };
 }
@@ -117,6 +121,8 @@ function formWorld(form: FormState): AdminThemeWorld {
   const terrainBase = worldColor(form.worldTerrainBase);
   const structureEmissive = worldColor(form.worldStructureEmissive);
   const intensity = worldNumber(form.worldIntensity);
+  const guideCore = worldColor(form.worldGuideCore);
+  const guideHologram = worldColor(form.worldGuideHologram);
   return {
     ...(form.worldEnvironment ? { environment: form.worldEnvironment } : {}),
     ...(skyTop || skyBottom
@@ -131,6 +137,14 @@ function formWorld(form: FormState): AdminThemeWorld {
       particles: form.worldParticles,
       ...(intensity !== undefined ? { intensity } : {}),
     },
+    ...(guideCore || guideHologram
+      ? {
+          guide: {
+            ...(guideCore ? { core: guideCore } : {}),
+            ...(guideHologram ? { hologram: guideHologram } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -498,6 +512,24 @@ export function ThemeEditorForm({
                   placeholder="1"
                   inputMode="decimal"
                   className="font-mono text-xs"
+                />
+              </Field>
+              <Field label="AI guide core">
+                <TextInput
+                  value={form.worldGuideCore}
+                  onChange={(event) => setWorld("worldGuideCore", event.target.value)}
+                  placeholder="#2dd4bf"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
+                />
+              </Field>
+              <Field label="AI guide hologram">
+                <TextInput
+                  value={form.worldGuideHologram}
+                  onChange={(event) => setWorld("worldGuideHologram", event.target.value)}
+                  placeholder="#a7f3d0"
+                  className="font-mono text-xs"
+                  pattern="^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})?$"
                 />
               </Field>
             </div>

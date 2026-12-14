@@ -455,6 +455,11 @@ export interface AdminThemeWorldInterface {
   accent?: string;
 }
 
+export interface AdminThemeWorldGuide {
+  core?: string;
+  hologram?: string;
+}
+
 export interface AdminThemeWorld {
   environment?: string;
   sky?: AdminThemeWorldSky;
@@ -464,6 +469,7 @@ export interface AdminThemeWorld {
   structures?: AdminThemeWorldStructures;
   effects?: AdminThemeWorldEffects;
   interface?: AdminThemeWorldInterface;
+  guide?: AdminThemeWorldGuide;
 }
 
 export interface AdminThemeTokens {
