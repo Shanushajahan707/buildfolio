@@ -5,7 +5,7 @@ import { GUIDE_NAME } from "./guide-data";
 import type { GuideSuggestion } from "./guide-data";
 
 export interface GuideMessage {
-  role: "nova" | "user";
+  role: "ultron" | "user";
   text: string;
 }
 
@@ -121,11 +121,11 @@ export function GuidePanel({
     window.speechSynthesis.speak(utterance);
   };
 
-  // Speak the latest NOVA reply (only once per message, only when voice is on)
+  // Speak the latest ULTRON reply (only once per message, only when voice is on)
   useEffect(() => {
     if (!voiceOn) return;
     const last = messages[messages.length - 1];
-    if (!last || last.role !== "nova" || messages.length === lastSpoken.current) return;
+    if (!last || last.role !== "ultron" || messages.length === lastSpoken.current) return;
     lastSpoken.current = messages.length;
     speak(last.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,7 +204,7 @@ export function GuidePanel({
                   : "border border-primary/30 bg-primary/10 text-foreground"
               }`}
             >
-              {message.role === "nova" ? (
+              {message.role === "ultron" ? (
                 <span className="mr-1.5 font-mono text-[10px] uppercase tracking-widest text-primary">
                   {GUIDE_NAME}
                 </span>

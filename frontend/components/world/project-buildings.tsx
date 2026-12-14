@@ -2,7 +2,7 @@
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { PublicProjectSummary } from "@/types/project";
 import type { ProjectIsland } from "./project-layout";
@@ -135,6 +135,123 @@ function EdgeStrips({
       <boxGeometry args={[0.07, bounds.h * 0.9, 0.07]} />
       <meshBasicMaterial color={accent} transparent opacity={0.75} depthWrite={false} />
     </instancedMesh>
+  );
+}
+
+/** Glowing entrance on the front face — door recess, frame and canopy. */
+function EntrancePortal({
+  bounds,
+  accent,
+  palette,
+}: {
+  bounds: { w: number; h: number; d: number };
+  accent: string;
+  palette: WorldPalette;
+}) {
+  const doorW = Math.min(1.1, bounds.w * 0.3);
+  const doorH = Math.min(2.1, bounds.h * 0.4);
+  const doorY = 0.9;
+  const z = bounds.d / 2 + 0.03;
+  return (
+    <group>
+      {/* door recess */}
+      <mesh position={[0, doorY + doorH / 2, z - 0.02]}>
+        <boxGeometry args={[doorW, doorH, 0.08]} />
+        <meshStandardMaterial
+          color="#05070c"
+          roughness={0.9}
+          metalness={0.2}
+        />
+      </mesh>
+      {/* lit door panel */}
+      <mesh position={[0, doorY + doorH / 2, z + 0.02]}>
+        <boxGeometry args={[doorW * 0.72, doorH * 0.86, 0.04]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+      {/* frame strips */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[(doorW / 2 + 0.09) * side, doorY + doorH / 2, z + 0.02]}
+        >
+          <boxGeometry args={[0.06, doorH + 0.24, 0.06]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.9} depthWrite={false} />
+        </mesh>
+      ))}
+      {/* lintel */}
+      <mesh position={[0, doorY + doorH + 0.12, z + 0.02]}>
+        <boxGeometry args={[doorW + 0.5, 0.07, 0.07]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.9} depthWrite={false} />
+      </mesh>
+      {/* canopy slab */}
+      <mesh position={[0, doorY + doorH + 0.42, z + 0.28]} rotation={[-0.5, 0, 0]}>
+        <boxGeometry args={[doorW + 0.9, 0.08, 0.7]} />
+        <meshStandardMaterial
+          color={palette.structurePrimary}
+          emissive={accent}
+          emissiveIntensity={0.5}
+          roughness={0.4}
+          metalness={0.6}
+        />
+      </mesh>
+      {/* under-canopy glow */}
+      <mesh position={[0, doorY + doorH + 0.36, z + 0.34]}>
+        <boxGeometry args={[doorW + 0.7, 0.03, 0.5]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.7} depthWrite={false} />
+      </mesh>
+      {/* door glow pool on the deck */}
+      <mesh position={[0, 0.05, z + 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[doorW * 1.1, 24]} />
+        <meshBasicMaterial
+          color={accent}
+          transparent
+          opacity={0.25}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/** Slim roof antenna with a tip light — skyline punctuation per building. */
+function RoofAntenna({
+  bounds,
+  accent,
+  palette,
+}: {
+  bounds: { w: number; h: number; d: number };
+  accent: string;
+  palette: WorldPalette;
+}) {
+  const mastH = Math.min(2.2, bounds.h * 0.4);
+  return (
+    <group position={[0, bounds.h + 0.7, 0]}>
+      <mesh position={[0, mastH / 2, 0]}>
+        <cylinderGeometry args={[0.035, 0.06, mastH, 6]} />
+        <meshStandardMaterial
+          color={palette.structurePrimary}
+          emissive={accent}
+          emissiveIntensity={0.35}
+          roughness={0.5}
+          metalness={0.6}
+        />
+      </mesh>
+      <mesh position={[0, mastH + 0.1, 0]}>
+        <sphereGeometry args={[0.09, 10, 10]} />
+        <meshBasicMaterial
+          color={accent}
+          transparent
+          opacity={0.95}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, mastH * 0.55, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <torusGeometry args={[0.22, 0.02, 6, 16]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.6} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }
 
@@ -512,13 +629,23 @@ export function ProjectBuildingMesh({
     .split("")
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
 
+  const bounds = ARCHETYPE_BOUNDS[archetype];
+  const [hovered, setHovered] = useState(false);
+  const bodyRef = useRef<THREE.Group>(null);
   const beaconRef = useRef<THREE.Mesh>(null);
   useFrame((_, delta) => {
     const node = beaconRef.current;
-    if (!node) return;
-    const targetY = 6.2 * scale + Math.sin(performance.now() * 0.001 + position[0]) * 0.3;
-    node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
-    node.rotation.y += delta * (selected ? 1.8 : 0.9);
+    if (node) {
+      const targetY = bounds.h + 1.9 + Math.sin(performance.now() * 0.001 + position[0]) * 0.3;
+      node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
+      node.rotation.y += delta * (selected ? 1.8 : 0.9);
+    }
+    const body = bodyRef.current;
+    if (body) {
+      const target = hovered || selected ? 1.045 : 1;
+      const next = THREE.MathUtils.damp(body.scale.x, target, 8, delta);
+      body.scale.setScalar(next);
+    }
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -563,7 +690,24 @@ export function ProjectBuildingMesh({
           depthWrite={false}
         />
       </mesh>
-      <group position={[0, 0.4, 0]}>
+      {/* invisible bounding volume — whole building is clickable/hoverable */}
+      <mesh
+        position={[0, bounds.h / 2 + 0.6, 0]}
+        onClick={handleClick}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+          handleOver(e);
+        }}
+        onPointerOut={() => {
+          setHovered(false);
+          handleOut();
+        }}
+      >
+        <cylinderGeometry args={[Math.max(bounds.w, bounds.d) * 0.75, Math.max(bounds.w, bounds.d) * 0.75, bounds.h + 4, 12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <group ref={bodyRef} position={[0, 0.4, 0]}>
         <Building
           accent={accent}
           palette={palette}
@@ -572,14 +716,18 @@ export function ProjectBuildingMesh({
           seed={seed}
         />
         <FacadeWindows
-          bounds={ARCHETYPE_BOUNDS[archetype]}
+          bounds={bounds}
           accent={accent}
           palette={palette}
           seed={seed}
         />
-        <EdgeStrips bounds={ARCHETYPE_BOUNDS[archetype]} accent={accent} />
+        <EdgeStrips bounds={bounds} accent={accent} />
+        <EntrancePortal bounds={bounds} accent={accent} palette={palette} />
+        <group position={[bounds.w * 0.3, 0, 0]}>
+          <RoofAntenna bounds={bounds} accent={accent} palette={palette} />
+        </group>
         {/* crown beacon */}
-        <mesh position={[0, ARCHETYPE_BOUNDS[archetype].h + 0.7, 0]}>
+        <mesh position={[0, bounds.h + 2.4, 0]}>
           <octahedronGeometry args={[0.22]} />
           <meshStandardMaterial
             color={accent}
@@ -591,7 +739,7 @@ export function ProjectBuildingMesh({
         </mesh>
       </group>
       {quality !== "low" ? (
-        <Billboard position={[0, 0.4 + ARCHETYPE_BOUNDS[archetype].h + 1.7, 0]}>
+        <Billboard position={[0, 0.4 + bounds.h + 1.7, 0]}>
           <Text
             fontSize={0.42}
             maxWidth={7}
@@ -619,7 +767,7 @@ export function ProjectBuildingMesh({
       </mesh>
       <mesh
         ref={beaconRef}
-        position={[0, 6.2, 0]}
+        position={[0, bounds.h + 1.9, 0]}
         onClick={handleClick}
         onPointerOver={handleOver}
         onPointerOut={handleOut}

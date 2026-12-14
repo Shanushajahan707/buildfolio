@@ -77,7 +77,7 @@ function pathToSelection(monolith: PathMonolith): WorldSelection {
 
 function guideToSelection(): WorldSelection {
   return {
-    id: "guide:nova",
+    id: "guide:ultron",
     label: `${GUIDE_NAME} — AI Exploration Guide`,
     description: GUIDE_WELCOME,
     position: [0, 36, 0],
@@ -509,7 +509,7 @@ function WorldOverlay({
       {selected ? (
         <div
           className={`pointer-events-auto mx-auto mb-24 w-full rounded-2xl border border-border bg-surface/90 p-5 shadow-2xl backdrop-blur-md sm:mb-6 ${
-            selected.id === "guide:nova"
+            selected.id === "guide:ultron"
               ? "flex max-h-[75svh] max-w-md flex-col"
               : "max-w-sm"
           }`}
@@ -517,7 +517,7 @@ function WorldOverlay({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-lg text-foreground">{selected.label}</h2>
-              {selected.id !== "guide:nova" ? (
+              {selected.id !== "guide:ultron" ? (
                 <p className="mt-1 text-sm leading-6 text-muted">{selected.description}</p>
               ) : null}
               {selected.project ? (
@@ -543,7 +543,7 @@ function WorldOverlay({
                   ))}
                 </div>
               ) : null}
-              {selected.id === "guide:nova" ? (
+              {selected.id === "guide:ultron" ? (
                 <GuidePanel
                   messages={guideMessages}
                   suggestions={guideSuggestions}
@@ -572,6 +572,33 @@ function WorldOverlay({
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {selected.id === "nexus" ? (
+                <div className="mt-4">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted">
+                    Explore from here
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {WORLD_DESTINATIONS.filter(
+                      (d) => d.id !== "nexus" && d.id !== "community",
+                    ).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => onSelect(d)}
+                        className="rounded-full border border-border bg-background/60 px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent"
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                    <Link
+                      href="/projects"
+                      className="rounded-full border border-accent/50 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20"
+                    >
+                      All projects →
+                    </Link>
+                  </div>
+                </div>
               ) : null}
             </div>
             <button
@@ -688,7 +715,7 @@ export default function WorldCanvas({
     setGuideMessages((prev) =>
       prev.length
         ? prev
-        : [{ role: "nova", text: `${GUIDE_WELCOME} ${GUIDE_INTRO}` }],
+        : [{ role: "ultron", text: `${GUIDE_WELCOME} ${GUIDE_INTRO}` }],
     );
     setGuideSuggestions((prev) => (prev.length ? prev : suggestions));
   };
@@ -702,7 +729,7 @@ export default function WorldCanvas({
       destinations: WORLD_DESTINATIONS,
       suggestions,
     });
-    setGuideMessages((prev) => [...prev, { role: "nova", text: reply.text }]);
+    setGuideMessages((prev) => [...prev, { role: "ultron", text: reply.text }]);
     setGuideSuggestions(reply.suggestions);
     if (reply.autoPick) {
       const target = reply.autoPick;

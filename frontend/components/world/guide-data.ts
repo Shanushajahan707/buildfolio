@@ -1,10 +1,9 @@
 import type { PublicProjectSummary, PublicProjectTechnologyCount } from "@/types/project";
 import type { PublicLearningPathSummary } from "@/types/learning-path";
 
-export const GUIDE_NAME = "NOVA";
+export const GUIDE_NAME = "ULTRON";
 
-export const GUIDE_WELCOME =
-  "Welcome to Project Universe. I'm NOVA, your AI exploration guide. Every building in this world represents an idea brought to life through code. Where would you like to begin?";
+export const GUIDE_WELCOME = `Welcome to Project Universe. I'm ${GUIDE_NAME}, your AI exploration guide. Every building in this world represents an idea brought to life through code. Where would you like to begin?`;
 
 export const GUIDE_INTRO =
   "I can walk you to any project, explain what a district holds, or take you back to the Central Hub overview. Pick a suggestion below, or click any beacon in the world.";

@@ -551,7 +551,7 @@ export function ThemeEditorForm({
                 onChange={(event) => setWorld("worldStars", event.target.checked)}
               />
               <CheckboxField
-                label="AI guide (NOVA)"
+                label="AI guide (ULTRON)"
                 checked={form.worldGuideEnabled}
                 onChange={(event) => setWorld("worldGuideEnabled", event.target.checked)}
               />

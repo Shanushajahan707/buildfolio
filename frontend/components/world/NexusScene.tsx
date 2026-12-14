@@ -955,7 +955,7 @@ export default function NexusScene({
         <GrandGuide
           palette={palette}
           quality={quality}
-          selected={selectedId === "guide:nova"}
+          selected={selectedId === "guide:ultron"}
           onSelect={onSelectGuide}
         />
       ) : null}

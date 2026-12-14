@@ -1,15 +1,16 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import { GUIDE_NAME } from "./guide-data";
 import type { WorldPalette, WorldQuality } from "./theme";
 
 export const GUIDE_POSITION: [number, number, number] = [0, 0, 8];
 
 /**
  * The grand holographic guide — a colossal projection crowning the Nexus
- * spire. Same click target as the guide: opens the NOVA console.
+ * spire. Same click target as the guide: opens the ULTRON console.
  */
 export function GrandGuide({
   palette,
@@ -27,6 +28,41 @@ export function GrandGuide({
   const ringA = useRef<THREE.Mesh>(null);
   const ringB = useRef<THREE.Mesh>(null);
   const ringC = useRef<THREE.Mesh>(null);
+  const label = useRef<THREE.Sprite>(null);
+
+  const labelTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      gradient.addColorStop(0, "rgba(0,0,0,0)");
+      gradient.addColorStop(0.18, "rgba(0,0,0,0.55)");
+      gradient.addColorStop(0.82, "rgba(0,0,0,0.55)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 26, canvas.width, 76);
+      ctx.strokeStyle = palette.guideCore;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(6, 30, canvas.width - 12, 68);
+      ctx.font = "600 44px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = palette.guideCore;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = palette.guideCore;
+      ctx.fillText(`✦ ${GUIDE_NAME}`, canvas.width / 2, 52);
+      ctx.font = "500 22px ui-sans-serif, system-ui, sans-serif";
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillText("AI EXPLORATION GUIDE", canvas.width / 2, 92);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 4;
+    return texture;
+  }, [palette.guideCore]);
 
   useFrame((state) => {
     if (!figure.current) return;
@@ -39,6 +75,11 @@ export function GrandGuide({
     if (ringC.current) ringC.current.rotation.x = t * 0.3;
     const pulse = selected ? 1.12 : 1 + Math.sin(t * 1.6) * 0.03;
     figure.current.scale.setScalar(THREE.MathUtils.lerp(figure.current.scale.x, pulse, 0.06));
+    if (label.current) {
+      label.current.position.y = 11.2 + Math.sin(t * 1.1) * 0.35;
+      const mat = label.current.material as THREE.SpriteMaterial;
+      mat.opacity = THREE.MathUtils.lerp(mat.opacity, selected ? 1 : 0.85 + Math.sin(t * 2) * 0.1, 0.08);
+    }
   });
 
   const opacity = quality === "low" ? 0.35 : 0.6;
@@ -135,6 +176,17 @@ export function GrandGuide({
           </mesh>
         ) : null}
       </group>
+
+      {/* floating nameplate above the hologram */}
+      <sprite ref={label} position={[0, 11.2, 0]} scale={[9, 2.25, 1]} renderOrder={10}>
+        <spriteMaterial
+          map={labelTexture}
+          transparent
+          depthTest={false}
+          depthWrite={false}
+          opacity={0.9}
+        />
+      </sprite>
     </group>
   );
 }

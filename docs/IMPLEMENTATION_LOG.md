@@ -1653,3 +1653,20 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `NexusCore` rewritten: tiered mega-base (3 stacked glowing-rimmed cylinders r12→6.2), instanced capital skyline ring (22-56 real windowed buildings via facade texture, heights 5-16 vs district blocks 0.7-5.3), super-spire (24u) with 3 energy bands + 2 tilted orbital rings + crown octahedron.
 - `GrandGuide` repositioned to crown height (y30) with a 30-unit emitter beam from spire tip; camera focus target raised to y36.
 - Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 9 — Zoom controls, mobile quality cap, map toggle, admin world tokens
+
+- Zoom: `ZoomRig` in `WorldCanvas` eases orbit distance (clamped 0.35x-3x) via OrbitControls; `-`/`+` pill in top chrome, God mode only.
+- Mobile: `detectWorldQuality` caps coarse-pointer devices at `balanced`; new Map/3D toggle renders `WorldLiteMap` (now with `onToggleMap` "Return to 3D" button and distinct manual-map copy vs auto-fallback copy).
+- Admin tokens (backward-compatible): `tokens.world.effects.stars` (starfield on/off) and `tokens.world.guide.enabled` (hides GrandGuide + NOVA button) — schema in `theme.entity.ts`, zod in `admin.validator.ts`, types, `ThemeEditorForm` checkboxes, palette/scene consumption. Existing themes default to enabled.
+- Verified: tsc ✓, eslint ✓, backend admin-themes tests 11/11, /world → 200.
+
+### Redesign step 10 — ULTRON rename, slim top chrome, hub links, building detail pass
+
+- Guide renamed NOVA → ULTRON everywhere: `GUIDE_NAME`, welcome text (now templated), chat role `"ultron"`, selection id `guide:ultron`, admin label, sprite nameplate, all comments. No "nova" references remain in frontend.
+- Top chrome compressed to a single wrapping row of compact pills (title smaller, hint hidden on mobile, `p-3 sm:p-4`); quality badge shortened. No longer covers the GrandGuide.
+- Default framing: orbit target raised to `[0,8,0]`, intro camera pulled back/up (`36,28,46` → lookAt y12), far plane 500 — spire + hologram visible on load.
+- Central Hub panel (`nexus`) now shows "Explore from here" quick links: every other destination flies the camera there; "All projects →" links to `/projects`. Projects live in the Project Archipelago district.
+- `GrandGuide` floating nameplate: canvas-texture sprite "✦ ULTRON / AI EXPLORATION GUIDE" above the hologram, gentle bob + opacity pulse, `depthTest:false` HUD-style.
+- `project-buildings.tsx` detail pass: `EntrancePortal` (door recess, lit door panel, glow frame, angled canopy + under-glow, door light pool), `RoofAntenna` (mast + tip light + ring, offset per building), whole-building invisible click volume, hover/selected damped scale lift (1.045x).
+- Verified: tsc ✓, eslint clean, /world → 200.
