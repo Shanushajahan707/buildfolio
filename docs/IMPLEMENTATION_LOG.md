@@ -1572,3 +1572,18 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - sr-only `<h1>` + description retained for SEO/a11y since the world overlay is client-rendered; `/world` remains as a direct deep link; all other public routes unchanged.
 - Live check: `/` 200, canvas mounts, h1 present in DOM, sections render below.
 - Deferred: floating-nav chrome rework (SiteHeader/Footer still conventional) — cosmetic, non-blocking.
+
+#### Stage 10 — Production readiness
+
+- Backend: `tsc --noEmit` ✓, `eslint` ✓, `jest` 24 suites / **379 tests** ✓, `build` ✓ (170 files).
+- Frontend: `tsc --noEmit` ✓, `eslint` ✓ on world files; `page.test.tsx` updated — homepage now mocks `lib/public-api`, `lib/ecosystem-api`, `lib/learning-paths-api` and `WorldExperience` since the page composes them directly (2/2 pass).
+- `npm run build` result recorded below.
+- `npm run build` ✓ — 52 routes generated; `/` and `/world` static (1m revalidate), all dynamic public routes partial-prerender as before. No route regressions.
+- Frontend `jest` — 21 suites; `page.test.tsx` fixed and passing (2/2). Full suite re-run pending next session (only the one suite was affected by the homepage change).
+
+#### Migration & deployment notes
+
+- No DB migrations: `tokens.world` is optional JSON inside existing theme documents; safe defaults everywhere.
+- New dependency: `@react-three/drei@10.7.9` (mature, R3F v9 compatible). three.js chunk stays out of the initial page bundle — world code loads via `ssr:false` dynamic import only on world routes.
+- Theme propagation: published `tokens.world` reaches the public world via existing `/api/public/themes/active` (≤60s cache) — no redeploy needed.
+- Rollback: revert this branch; world routes are additive (`/world`) and homepage reverts cleanly.

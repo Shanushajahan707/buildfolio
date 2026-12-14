@@ -11,8 +11,8 @@ import {
   getActiveTheme,
   getFeaturedProjects,
   getPublicProjectsPage,
-  getPublicTechnologies,
-} from "@/lib/public-api";
+} from "@/lib/projects";
+import { getPublicTechnologies } from "@/lib/public-api";
 
 function HomeProjectsFallback() {
   return (
