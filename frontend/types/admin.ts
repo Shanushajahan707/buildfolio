@@ -416,10 +416,61 @@ export interface AdminThemeMotion {
   smoothScroll?: boolean;
 }
 
+export interface AdminThemeWorldSky {
+  top?: string;
+  bottom?: string;
+}
+
+export interface AdminThemeWorldFog {
+  color?: string;
+  density?: number;
+}
+
+export interface AdminThemeWorldLighting {
+  ambient?: string;
+  key?: string;
+  intensity?: number;
+}
+
+export interface AdminThemeWorldTerrain {
+  base?: string;
+  accent?: string;
+  emissive?: string;
+}
+
+export interface AdminThemeWorldStructures {
+  primary?: string;
+  emissive?: string;
+  accent?: string;
+}
+
+export interface AdminThemeWorldEffects {
+  particles?: boolean;
+  energyStreams?: boolean;
+  intensity?: number;
+}
+
+export interface AdminThemeWorldInterface {
+  panel?: string;
+  accent?: string;
+}
+
+export interface AdminThemeWorld {
+  environment?: string;
+  sky?: AdminThemeWorldSky;
+  fog?: AdminThemeWorldFog;
+  lighting?: AdminThemeWorldLighting;
+  terrain?: AdminThemeWorldTerrain;
+  structures?: AdminThemeWorldStructures;
+  effects?: AdminThemeWorldEffects;
+  interface?: AdminThemeWorldInterface;
+}
+
 export interface AdminThemeTokens {
   colors: AdminThemeColors;
   typography?: AdminThemeTypography;
   motion?: AdminThemeMotion;
+  world?: AdminThemeWorld;
 }
 
 export interface AdminTheme {

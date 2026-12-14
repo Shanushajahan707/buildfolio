@@ -404,6 +404,56 @@ const themeColorsSchema = z.object({
   border: hexColorSchema,
 });
 
+const themeWorldSkySchema = z.object({
+  top: hexColorSchema.optional(),
+  bottom: hexColorSchema.optional(),
+});
+
+const themeWorldFogSchema = z.object({
+  color: hexColorSchema.optional(),
+  density: z.number().min(0).max(1).optional(),
+});
+
+const themeWorldLightingSchema = z.object({
+  ambient: hexColorSchema.optional(),
+  key: hexColorSchema.optional(),
+  intensity: z.number().min(0).max(5).optional(),
+});
+
+const themeWorldTerrainSchema = z.object({
+  base: hexColorSchema.optional(),
+  accent: hexColorSchema.optional(),
+  emissive: hexColorSchema.optional(),
+});
+
+const themeWorldStructuresSchema = z.object({
+  primary: hexColorSchema.optional(),
+  emissive: hexColorSchema.optional(),
+  accent: hexColorSchema.optional(),
+});
+
+const themeWorldEffectsSchema = z.object({
+  particles: z.boolean().optional(),
+  energyStreams: z.boolean().optional(),
+  intensity: z.number().min(0).max(2).optional(),
+});
+
+const themeWorldInterfaceSchema = z.object({
+  panel: hexColorSchema.optional(),
+  accent: hexColorSchema.optional(),
+});
+
+const themeWorldSchema = z.object({
+  environment: z.string().trim().min(1).max(60).optional(),
+  sky: themeWorldSkySchema.optional(),
+  fog: themeWorldFogSchema.optional(),
+  lighting: themeWorldLightingSchema.optional(),
+  terrain: themeWorldTerrainSchema.optional(),
+  structures: themeWorldStructuresSchema.optional(),
+  effects: themeWorldEffectsSchema.optional(),
+  interface: themeWorldInterfaceSchema.optional(),
+});
+
 const themeTokensSchema = z.object({
   colors: themeColorsSchema,
   typography: z
@@ -418,6 +468,7 @@ const themeTokensSchema = z.object({
       smoothScroll: z.boolean().optional(),
     })
     .optional(),
+  world: themeWorldSchema.optional(),
 });
 
 export const themeWriteSchema = z.object({

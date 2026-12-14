@@ -22,10 +22,61 @@ export interface ThemeMotionTokens {
   smoothScroll?: boolean | undefined;
 }
 
+export interface ThemeWorldSkyTokens {
+  top?: string | undefined;
+  bottom?: string | undefined;
+}
+
+export interface ThemeWorldFogTokens {
+  color?: string | undefined;
+  density?: number | undefined;
+}
+
+export interface ThemeWorldLightingTokens {
+  ambient?: string | undefined;
+  key?: string | undefined;
+  intensity?: number | undefined;
+}
+
+export interface ThemeWorldTerrainTokens {
+  base?: string | undefined;
+  accent?: string | undefined;
+  emissive?: string | undefined;
+}
+
+export interface ThemeWorldStructureTokens {
+  primary?: string | undefined;
+  emissive?: string | undefined;
+  accent?: string | undefined;
+}
+
+export interface ThemeWorldEffectsTokens {
+  particles?: boolean | undefined;
+  energyStreams?: boolean | undefined;
+  intensity?: number | undefined;
+}
+
+export interface ThemeWorldInterfaceTokens {
+  panel?: string | undefined;
+  accent?: string | undefined;
+}
+
+export interface ThemeWorldTokens {
+  environment?: string | undefined;
+  sky?: ThemeWorldSkyTokens | undefined;
+  fog?: ThemeWorldFogTokens | undefined;
+  lighting?: ThemeWorldLightingTokens | undefined;
+  terrain?: ThemeWorldTerrainTokens | undefined;
+  structures?: ThemeWorldStructureTokens | undefined;
+  effects?: ThemeWorldEffectsTokens | undefined;
+  interface?: ThemeWorldInterfaceTokens | undefined;
+}
+
 export interface ThemeTokens {
   colors: ThemeColorTokens;
   typography?: ThemeTypographyTokens | undefined;
   motion?: ThemeMotionTokens | undefined;
+  world?: ThemeWorldTokens | undefined;
 }
 
 export interface Theme {
