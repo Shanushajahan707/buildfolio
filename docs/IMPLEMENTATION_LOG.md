@@ -1634,3 +1634,9 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `EnvironmentRig`: drei `<Stars>` starfield (quality-scaled, skipped on low) + 3 colored point lights at key districts on high quality only.
 - `project-buildings.tsx`: `EdgeStrips` instanced corner accent lights (1 draw call/building), crown beacon per building, soft additive ground-glow disc under each project.
 - Verified: tsc ✓, eslint ✓, /world → 200.
+
+### Redesign step 6 — Districts become dense instanced cities
+
+- `DistrictPlatform` towers replaced by `city` instanced layout: 45/90/150 buildings per district by quality tier, radial density falloff, per-instance random rotation/width/depth/height (taller near center), per-instance shade variation, lit roof caps on ~45% (second instanced mesh). Only 2 draw calls per district regardless of count.
+- Central spire, holo beam, pulsing ring, keel retained; Nexus hub still exempt.
+- Verified: tsc ✓, eslint clean, /world → 200.

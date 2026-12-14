@@ -3,7 +3,7 @@
 import { Line, OrbitControls, Stars } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import type { ProjectIsland } from "./project-layout";
@@ -193,25 +193,79 @@ function DistrictPlatform({
 }) {
   const [x, , z] = destination.position;
   const radius = destination.id === "nexus" ? 0 : 7;
-  const towers = useMemo(() => {
+  const city = useMemo(() => {
     const random = mulberry32(x * 31 + z * 17 + 7);
-    const count = quality === "low" ? 5 : quality === "balanced" ? 8 : 12;
-    return Array.from({ length: count }, (_, i) => {
-      const angle = (i / count) * Math.PI * 2 + random() * 0.45;
-      const dist = 3.4 + random() * 1.7;
-      const height = 1.5 + random() * 3.8;
-      const width = 0.45 + random() * 0.45;
-      return {
-        position: [Math.cos(angle) * dist, height / 2 + 0.45, Math.sin(angle) * dist] as [
-          number,
-          number,
-          number,
-        ],
-        size: [width, height, width] as [number, number, number],
-        lit: random() > 0.35,
-      };
+    const count = quality === "low" ? 45 : quality === "balanced" ? 90 : 150;
+    const bodies: {
+      position: THREE.Vector3;
+      rotation: THREE.Euler;
+      scale: THREE.Vector3;
+      shade: number;
+    }[] = [];
+    const caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
+    let placed = 0;
+    let guard = 0;
+    while (placed < count && guard < count * 30) {
+      guard += 1;
+      const angle = random() * Math.PI * 2;
+      // density falls off toward the rim; keep clear of the central spire
+      const dist = 1.4 + Math.pow(random(), 0.6) * (radius - 1.6);
+      const height = 0.7 + Math.pow(random(), 1.6) * 4.6;
+      const width = 0.45 + random() * 0.85;
+      const depth = 0.45 + random() * 0.85;
+      bodies.push({
+        position: new THREE.Vector3(
+          Math.cos(angle) * dist,
+          height / 2 + 0.05,
+          Math.sin(angle) * dist,
+        ),
+        rotation: new THREE.Euler(0, random() * Math.PI, 0),
+        scale: new THREE.Vector3(width, height, depth),
+        shade: 0.75 + random() * 0.5,
+      });
+      if (random() > 0.55 && quality !== "low") {
+        caps.push({
+          position: new THREE.Vector3(
+            Math.cos(angle) * dist,
+            height + 0.1,
+            Math.sin(angle) * dist,
+          ),
+          scale: new THREE.Vector3(width * 0.8, 0.12, depth * 0.8),
+        });
+      }
+      placed += 1;
+    }
+    return { bodies, caps };
+  }, [x, z, radius, quality]);
+
+  const bodyRef = useRef<THREE.InstancedMesh>(null);
+  const capRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    city.bodies.forEach((b, i) => {
+      quaternion.setFromEuler(b.rotation);
+      matrix.compose(b.position, quaternion, b.scale);
+      body.setMatrixAt(i, matrix);
+      const shade = new THREE.Color(palette.structurePrimary).multiplyScalar(b.shade);
+      body.setColorAt(i, shade);
     });
-  }, [x, z, quality]);
+    body.instanceMatrix.needsUpdate = true;
+    if (body.instanceColor) body.instanceColor.needsUpdate = true;
+  }, [city, palette]);
+  useLayoutEffect(() => {
+    const cap = capRef.current;
+    if (!cap) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    city.caps.forEach((c, i) => {
+      matrix.compose(c.position, quaternion, c.scale);
+      cap.setMatrixAt(i, matrix);
+    });
+    cap.instanceMatrix.needsUpdate = true;
+  }, [city]);
 
   const spireHeight = quality === "low" ? 4.5 : 6.5;
   const ringRef = useRef<THREE.Mesh>(null);
@@ -314,32 +368,39 @@ function DistrictPlatform({
         </group>
       ) : null}
 
-      {destination.id !== "nexus"
-        ? towers.map((tower, index) => (
-            <group key={index} position={tower.position}>
-              <mesh castShadow={quality === "high"}>
-                <boxGeometry args={tower.size} />
-                <meshStandardMaterial
-                  color={palette.structurePrimary}
-                  emissive={palette.structureEmissive}
-                  emissiveIntensity={selected ? 0.55 : tower.lit ? 0.32 : 0.15}
-                  roughness={0.5}
-                  metalness={0.4}
-                />
-              </mesh>
-              {tower.lit && quality !== "low" ? (
-                <mesh position={[0, tower.size[1] / 2 + 0.06, 0]}>
-                  <boxGeometry args={[tower.size[0] * 0.7, 0.08, tower.size[2] * 0.7]} />
-                  <meshBasicMaterial
-                    color={palette.structureEmissive}
-                    transparent
-                    opacity={0.85}
-                  />
-                </mesh>
-              ) : null}
-            </group>
-          ))
-        : null}
+      {destination.id !== "nexus" ? (
+        <>
+          <instancedMesh
+            ref={bodyRef}
+            args={[undefined, undefined, city.bodies.length]}
+            frustumCulled={false}
+            castShadow={quality === "high"}
+          >
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial
+              color={palette.structurePrimary}
+              emissive={palette.structureEmissive}
+              emissiveIntensity={selected ? 0.4 : 0.22}
+              roughness={0.55}
+              metalness={0.4}
+            />
+          </instancedMesh>
+          {city.caps.length > 0 ? (
+            <instancedMesh
+              ref={capRef}
+              args={[undefined, undefined, city.caps.length]}
+              frustumCulled={false}
+            >
+              <boxGeometry args={[1, 1, 1]} />
+              <meshBasicMaterial
+                color={palette.structureEmissive}
+                transparent
+                opacity={0.9}
+              />
+            </instancedMesh>
+          ) : null}
+        </>
+      ) : null}
 
       <mesh
         ref={beaconRef}
