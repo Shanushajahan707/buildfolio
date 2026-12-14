@@ -11,7 +11,7 @@ import {
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Development Nexus — Project Universe",
+  title: "Universe Hub — Project Universe",
   description:
     "Explore Project Universe as a living 3D programming civilization — projects, technologies and architecture as destinations in a navigable world.",
   path: "/world",
