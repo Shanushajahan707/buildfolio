@@ -40,6 +40,7 @@ interface SceneProps {
   onSelectPath: (monolith: PathMonolith) => void;
   onSelectEcoNode: (slug: string) => void;
   orbitEnabled: boolean;
+  autoRotate: boolean;
 }
 
 function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
@@ -600,6 +601,7 @@ export default function NexusScene({
   onSelectPath,
   onSelectEcoNode,
   orbitEnabled,
+  autoRotate,
   controlsRef,
 }: SceneProps & {
   focus: WorldDestination | null;
@@ -662,6 +664,8 @@ export default function NexusScene({
         ref={controlsRef}
         makeDefault
         enabled={orbitEnabled}
+        autoRotate={autoRotate}
+        autoRotateSpeed={0.5}
         enableDamping
         dampingFactor={0.08}
         minDistance={quality === "low" ? 14 : 8}

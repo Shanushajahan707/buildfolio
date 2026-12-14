@@ -77,7 +77,16 @@ export function detectWorldQuality(): WorldQuality {
   ) {
     return "low";
   }
-  const nav = navigator as NavigatorWithDeviceMemory;
+  const nav = navigator as NavigatorWithDeviceMemory & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  };
+  if (
+    nav.connection?.saveData ||
+    nav.connection?.effectiveType === "slow-2g" ||
+    nav.connection?.effectiveType === "2g"
+  ) {
+    return "low";
+  }
   const memory = nav.deviceMemory ?? 8;
   const cores = nav.hardwareConcurrency ?? 8;
   if (memory <= 4 || cores <= 4) {

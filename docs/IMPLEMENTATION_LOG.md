@@ -1558,3 +1558,10 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - Mode selector (God / Explore / First) shown only on `pointer: fine` devices — touch devices stay in God Mode. Selection state is mode-independent, so switching preserves the open destination.
 - `OrbitControls` disabled outside God Mode; camera focus transitions only run in God Mode.
 - Live check: mode buttons render, badge cycles God mode → Third person → First person correctly.
+
+#### Stage 8 — Responsive optimization
+
+- `detectWorldQuality` now also maps save-data/2g effective connections to `low`.
+- Touch devices (`pointer: coarse`) get gentle camera auto-rotate in God Mode, touch-appropriate hint text, and no mode-selector buttons (explorer modes are fine-pointer only).
+- New `WorldLiteMap`: devices flagged by `shouldSkipHeavyEffects()` (reduced-motion, save-data, 2g) get a fully functional DOM world map — same 8 destinations, theme-derived colors, project archipelago list — instead of WebGL. No blank screens.
+- Live check: `/world` 200; mode badge and chips verified earlier this session.

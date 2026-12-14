@@ -12,7 +12,9 @@ import type {
 } from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import { shouldSkipHeavyEffects } from "@/components/animations/DeferredMount";
 import { ExplorerRig, type ExplorerMode } from "./ExplorerRig";
+import { WorldLiteMap } from "./WorldLiteMap";
 import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
 import { layoutTechNodes, type TechNode } from "./tech-layout";
 import { layoutEcoSatellites, layoutPathMonoliths, type PathMonolith } from "./region-layout";
@@ -151,10 +153,12 @@ function WorldOverlay({
           <h1 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
             Development Nexus
           </h1>
-          <p className="mt-1 hidden max-w-sm text-sm text-muted sm:block">
-            {mode === "god"
-              ? "Drag to orbit · scroll to zoom · click a beacon to visit a district."
-              : "Click the world to capture the mouse · WASD to move · Shift to sprint · Esc to release."}
+          <p className="mt-1 max-w-sm text-sm text-muted">
+            {mode !== "god"
+              ? "Click the world to capture the mouse · WASD to move · Shift to sprint · Esc to release."
+              : finePointer
+                ? "Drag to orbit · scroll to zoom · click a beacon to visit a district."
+                : "Drag to explore · pinch to zoom · tap a beacon to visit a district."}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -298,6 +302,7 @@ export default function WorldCanvas({
   learningPaths: PublicLearningPathSummary[];
   ecosystem: EcosystemGraph | null;
 }) {
+  const [liteMode] = useState(() => shouldSkipHeavyEffects());
   const [quality] = useState<WorldQuality>(() => detectWorldQuality());
   const [mode, setMode] = useState<WorldMode>("god");
   const [finePointer, setFinePointer] = useState(false);
@@ -327,6 +332,10 @@ export default function WorldCanvas({
   }, []);
 
   const focus = selected;
+
+  if (liteMode) {
+    return <WorldLiteMap theme={theme} projects={projects} />;
+  }
 
   return (
     <WorldErrorBoundary>
@@ -369,6 +378,7 @@ export default function WorldCanvas({
             }
             controlsRef={controlsRef}
             orbitEnabled={mode === "god"}
+            autoRotate={mode === "god" && !finePointer && quality !== "low"}
           />
           {mode !== "god" ? (
             <ExplorerRig
