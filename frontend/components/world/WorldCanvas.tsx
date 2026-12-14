@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
-import { Component, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { PublicLearningPathSummary } from "@/types/learning-path";
 import type {
@@ -12,6 +12,7 @@ import type {
 } from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import { ExplorerRig, type ExplorerMode } from "./ExplorerRig";
 import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
 import { layoutTechNodes, type TechNode } from "./tech-layout";
 import { layoutEcoSatellites, layoutPathMonoliths, type PathMonolith } from "./region-layout";
@@ -119,17 +120,25 @@ class WorldErrorBoundary extends Component<
   }
 }
 
+type WorldMode = "god" | ExplorerMode;
+
 function WorldOverlay({
   quality,
+  mode,
+  finePointer,
   selected,
   projects,
   onSelect,
+  onModeChange,
   onClear,
 }: {
   quality: WorldQuality;
+  mode: WorldMode;
+  finePointer: boolean;
   selected: WorldSelection | null;
   projects: PublicProjectSummary[];
   onSelect: (destination: WorldSelection) => void;
+  onModeChange: (mode: WorldMode) => void;
   onClear: () => void;
 }) {
   return (
@@ -143,12 +152,32 @@ function WorldOverlay({
             Development Nexus
           </h1>
           <p className="mt-1 hidden max-w-sm text-sm text-muted sm:block">
-            Drag to orbit · scroll to zoom · click a beacon to visit a district.
+            {mode === "god"
+              ? "Drag to orbit · scroll to zoom · click a beacon to visit a district."
+              : "Click the world to capture the mouse · WASD to move · Shift to sprint · Esc to release."}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
+          {finePointer ? (
+            <div className="flex rounded-full border border-border bg-surface/80 p-1 backdrop-blur">
+              {(["god", "explore", "first"] as const).map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  onClick={() => onModeChange(candidate)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                    mode === candidate
+                      ? "bg-accent text-background"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {candidate === "god" ? "God" : candidate === "explore" ? "Explore" : "First"}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <span className="rounded-full border border-border bg-surface/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-muted backdrop-blur">
-            God mode · {quality}
+            {mode === "god" ? "God mode" : mode === "explore" ? "Third person" : "First person"} · {quality}
           </span>
           <Link
             href="/"
@@ -270,8 +299,11 @@ export default function WorldCanvas({
   ecosystem: EcosystemGraph | null;
 }) {
   const [quality] = useState<WorldQuality>(() => detectWorldQuality());
+  const [mode, setMode] = useState<WorldMode>("god");
+  const [finePointer, setFinePointer] = useState(false);
   const [selected, setSelected] = useState<WorldSelection | null>(null);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
@@ -285,11 +317,32 @@ export default function WorldCanvas({
     [ecosystem],
   );
 
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(pointer: fine)");
+    const update = () => setFinePointer(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   const focus = selected;
 
   return (
     <WorldErrorBoundary>
-      <div className="relative h-[100svh] w-full overflow-hidden bg-background">
+      <div
+        ref={containerRef}
+        className="relative h-[100svh] w-full overflow-hidden bg-background"
+        onClick={(event) => {
+          if (mode === "god") return;
+          const target = event.target as HTMLElement;
+          if (target.closest("button, a, input, select, textarea")) return;
+          const canvas = containerRef.current?.querySelector("canvas");
+          if (canvas && document.pointerLockElement !== canvas) {
+            canvas.requestPointerLock();
+          }
+        }}
+      >
         <Canvas
           dpr={qualityDpr(quality)}
           camera={{ position: [26, 20, 34], fov: 50, near: 0.1, far: 400 }}
@@ -306,7 +359,7 @@ export default function WorldCanvas({
             pathMonoliths={pathMonoliths}
             ecoGraph={ecosystem}
             ecoSatellites={ecoSatellites}
-            focus={focus}
+            focus={mode === "god" ? focus : null}
             onSelect={setSelected}
             onSelectIsland={(island) => setSelected(islandToSelection(island))}
             onSelectTech={(node) => setSelected(techToSelection(node))}
@@ -315,13 +368,23 @@ export default function WorldCanvas({
               ecosystem && setSelected(ecoToSelection(slug, ecosystem, ecoSatellites))
             }
             controlsRef={controlsRef}
+            orbitEnabled={mode === "god"}
           />
+          {mode !== "god" ? (
+            <ExplorerRig
+              mode={mode}
+              palette={palette}
+            />
+          ) : null}
         </Canvas>
         <WorldOverlay
           quality={quality}
+          mode={mode}
+          finePointer={finePointer}
           selected={selected}
           projects={projects}
           onSelect={setSelected}
+          onModeChange={setMode}
           onClear={() => setSelected(null)}
         />
       </div>

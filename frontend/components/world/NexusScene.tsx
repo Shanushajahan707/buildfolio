@@ -39,6 +39,7 @@ interface SceneProps {
   onSelectTech: (node: TechNode) => void;
   onSelectPath: (monolith: PathMonolith) => void;
   onSelectEcoNode: (slug: string) => void;
+  orbitEnabled: boolean;
 }
 
 function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
@@ -598,6 +599,7 @@ export default function NexusScene({
   onSelectTech,
   onSelectPath,
   onSelectEcoNode,
+  orbitEnabled,
   controlsRef,
 }: SceneProps & {
   focus: WorldDestination | null;
@@ -659,6 +661,7 @@ export default function NexusScene({
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        enabled={orbitEnabled}
         enableDamping
         dampingFactor={0.08}
         minDistance={quality === "low" ? 14 : 8}

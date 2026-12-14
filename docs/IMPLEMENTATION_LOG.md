@@ -1551,3 +1551,10 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - Community District added (`[44,0,-24]`, clear of archipelago island bounds): panel lists loaded projects linking to their pages where feedback/discussions live — no global community endpoint exists, noted as limitation.
 - Page now fetches `getLearningPaths({limit:12})` and `getEcosystemGraph("")` alongside theme/projects/technologies.
 - Live check: 8 destination chips render; Community District panel lists real project links; ecosystem web renders 2 nodes + 1 edge from live graph; learning paths empty in dev DB (graceful).
+
+#### Stage 7 — Explorer & First-Person modes
+
+- `ExplorerRig.tsx`: shared `useExplorerDriver` hook — WASD/arrows movement with yaw-relative direction, Shift sprint, pointer-lock mouse look (click canvas to capture, Esc releases), world-radius bounds clamp, head-bob. Third-person renders a stylized explorer capsule behind the camera; first-person is eye-height only.
+- Mode selector (God / Explore / First) shown only on `pointer: fine` devices — touch devices stay in God Mode. Selection state is mode-independent, so switching preserves the open destination.
+- `OrbitControls` disabled outside God Mode; camera focus transitions only run in God Mode.
+- Live check: mode buttons render, badge cycles God mode → Third person → First person correctly.
