@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { EcosystemGraph } from "@/types/ecosystem";
+import type { PublicLearningPathSummary } from "@/types/learning-path";
 import type {
   PublicProjectSummary,
   PublicProjectTechnologyCount,
@@ -22,12 +24,22 @@ export function WorldExperience({
   theme,
   projects,
   technologies,
+  learningPaths,
+  ecosystem,
 }: {
   theme: PublicTheme | null;
   projects: PublicProjectSummary[];
   technologies: PublicProjectTechnologyCount[];
+  learningPaths: PublicLearningPathSummary[];
+  ecosystem: EcosystemGraph | null;
 }) {
   return (
-    <WorldCanvas theme={theme} projects={projects} technologies={technologies} />
+    <WorldCanvas
+      theme={theme}
+      projects={projects}
+      technologies={technologies}
+      learningPaths={learningPaths}
+      ecosystem={ecosystem}
+    />
   );
 }

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { WorldExperience } from "@/components/world/WorldExperience";
+import { getEcosystemGraph } from "@/lib/ecosystem-api";
+import { getLearningPaths } from "@/lib/learning-paths-api";
 import {
   getActiveTheme,
   getPublicProjectsPage,
@@ -26,16 +28,21 @@ function WorldFallback() {
 }
 
 async function WorldLoader() {
-  const [theme, firstPage, technologies] = await Promise.all([
-    getActiveTheme(),
-    getPublicProjectsPage(),
-    getPublicTechnologies(),
-  ]);
+  const [theme, firstPage, technologies, pathsResult, ecosystem] =
+    await Promise.all([
+      getActiveTheme(),
+      getPublicProjectsPage(),
+      getPublicTechnologies(),
+      getLearningPaths({ limit: 12 }),
+      getEcosystemGraph(""),
+    ]);
   return (
     <WorldExperience
       theme={theme}
       projects={firstPage.items}
       technologies={technologies}
+      learningPaths={pathsResult?.items ?? []}
+      ecosystem={ecosystem}
     />
   );
 }

@@ -56,4 +56,11 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     position: [8, 0, 30],
     href: "/compare",
   },
+  {
+    id: "community",
+    label: "Community District",
+    description: "Feedback and discussions from the people who use these projects.",
+    position: [44, 0, -24],
+    href: null,
+  },
 ];

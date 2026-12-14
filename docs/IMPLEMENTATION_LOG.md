@@ -1543,3 +1543,11 @@ Transformation of the public experience into an admin-configurable 3D programmin
 - `/world` still renders inside conventional header/footer chrome — floating-nav rework is Stage 9.
 - Architecture directory probes up to 12 project indexes client-side on selection (cached by browser; no backend aggregation yet).
 - `environment` preset ids stored by admin are not yet consumed by scene variants.
+
+#### Stage 6 — Knowledge, Ecosystem & Community regions
+
+- `region-layout.ts`: deterministic ring layouts — learning-path monoliths around the Knowledge Sanctuary anchor, ecosystem project satellites around the Observatory anchor (degree-sorted, capped 24).
+- `region-meshes.tsx`: `KnowledgeSanctum` (rotating emissive monoliths, featured = larger) and `EcosystemWeb` (project satellites + quadratic-bezier relationship arcs colored by relationship type, strength-scaled opacity, per-node point lights on high quality).
+- Community District added (`[44,0,-24]`, clear of archipelago island bounds): panel lists loaded projects linking to their pages where feedback/discussions live — no global community endpoint exists, noted as limitation.
+- Page now fetches `getLearningPaths({limit:12})` and `getEcosystemGraph("")` alongside theme/projects/technologies.
+- Live check: 8 destination chips render; Community District panel lists real project links; ecosystem web renders 2 nodes + 1 edge from live graph; learning paths empty in dev DB (graceful).

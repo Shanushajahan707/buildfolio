@@ -7,7 +7,10 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import type { ProjectIsland } from "./project-layout";
+import type { PathMonolith } from "./region-layout";
+import { EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
 import type { TechNode } from "./tech-layout";
+import type { EcosystemGraph } from "@/types/ecosystem";
 import type { WorldPalette, WorldQuality } from "./theme";
 
 function mulberry32(seed: number): () => number {
@@ -28,9 +31,14 @@ interface SceneProps {
   selectedId: string | null;
   islands: ProjectIsland[];
   techNodes: TechNode[];
+  pathMonoliths: PathMonolith[];
+  ecoGraph: EcosystemGraph | null;
+  ecoSatellites: { node: EcosystemGraph["nodes"][number]; position: [number, number, number] }[];
   onSelect: (destination: WorldDestination | null) => void;
   onSelectIsland: (island: ProjectIsland) => void;
   onSelectTech: (node: TechNode) => void;
+  onSelectPath: (monolith: PathMonolith) => void;
+  onSelectEcoNode: (slug: string) => void;
 }
 
 function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
@@ -581,10 +589,15 @@ export default function NexusScene({
   selectedId,
   islands,
   techNodes,
+  pathMonoliths,
+  ecoGraph,
+  ecoSatellites,
   focus,
   onSelect,
   onSelectIsland,
   onSelectTech,
+  onSelectPath,
+  onSelectEcoNode,
   controlsRef,
 }: SceneProps & {
   focus: WorldDestination | null;
@@ -624,6 +637,22 @@ export default function NexusScene({
           onSelect={onSelectTech}
         />
       ))}
+      <KnowledgeSanctum
+        monoliths={pathMonoliths}
+        palette={palette}
+        selectedId={selectedId}
+        onSelect={onSelectPath}
+      />
+      {ecoGraph ? (
+        <EcosystemWeb
+          graph={ecoGraph}
+          satellites={ecoSatellites}
+          palette={palette}
+          quality={quality}
+          selectedId={selectedId}
+          onSelectNode={onSelectEcoNode}
+        />
+      ) : null}
       {particlesEnabled ? (
         <ParticleField palette={palette} quality={quality} />
       ) : null}

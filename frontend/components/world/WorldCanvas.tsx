@@ -3,6 +3,8 @@
 import { Canvas } from "@react-three/fiber";
 import Link from "next/link";
 import { Component, useMemo, useRef, useState, type ReactNode } from "react";
+import type { EcosystemGraph } from "@/types/ecosystem";
+import type { PublicLearningPathSummary } from "@/types/learning-path";
 import type {
   PublicProjectSummary,
   PublicProjectTechnologyCount,
@@ -12,6 +14,7 @@ import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import NexusScene, { type WorldControlsRef } from "./NexusScene";
 import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
 import { layoutTechNodes, type TechNode } from "./tech-layout";
+import { layoutEcoSatellites, layoutPathMonoliths, type PathMonolith } from "./region-layout";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
   detectWorldQuality,
@@ -43,6 +46,35 @@ function techToSelection(node: TechNode): WorldSelection {
     description: `${category} technology used across ${count} project${count === 1 ? "" : "s"}.`,
     position: node.position,
     href: `/explore/technology/${encodeURIComponent(name)}`,
+  };
+}
+
+function pathToSelection(monolith: PathMonolith): WorldSelection {
+  const { path, position } = monolith;
+  return {
+    id: `path:${path.slug}`,
+    label: path.title,
+    description:
+      path.subtitle ??
+      `${path.itemCount} items${path.estimatedDurationMinutes ? ` · ~${path.estimatedDurationMinutes} min` : ""}`,
+    position,
+    href: `/learning-paths/${path.slug}`,
+  };
+}
+
+function ecoToSelection(
+  slug: string,
+  graph: EcosystemGraph,
+  satellites: { node: EcosystemGraph["nodes"][number]; position: [number, number, number] }[],
+): WorldSelection {
+  const node = graph.nodes.find((n) => n.slug === slug);
+  const position = satellites.find((s) => s.node.slug === slug)?.position ?? [0, 0, 0];
+  return {
+    id: `eco:${slug}`,
+    label: node?.title ?? slug,
+    description: node?.tagline ?? "Ecosystem project",
+    position,
+    href: `/ecosystem?project=${encodeURIComponent(slug)}`,
   };
 }
 
@@ -159,6 +191,25 @@ function WorldOverlay({
               {selected.id === "architecture" ? (
                 <ArchitectureDirectory projects={projects} />
               ) : null}
+              {selected.id === "community" ? (
+                <ul className="mt-3 max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                  {projects.slice(0, 8).map((project) => (
+                    <li key={project.slug}>
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="block rounded-lg border border-border bg-background/60 px-3 py-2 transition-colors hover:border-accent"
+                      >
+                        <span className="block truncate text-xs font-medium text-foreground">
+                          {project.title}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-muted">
+                          Feedback &amp; discussions on the project page
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
             <button
               type="button"
@@ -177,7 +228,7 @@ function WorldOverlay({
               {selected.project ? "Open project" : "Enter destination"}
               <span aria-hidden="true">→</span>
             </Link>
-          ) : selected.id !== "architecture" ? (
+          ) : selected.id !== "architecture" && selected.id !== "community" ? (
             <p className="mt-4 font-mono text-xs uppercase tracking-widest text-primary">
               You are here
             </p>
@@ -209,10 +260,14 @@ export default function WorldCanvas({
   theme,
   projects,
   technologies,
+  learningPaths,
+  ecosystem,
 }: {
   theme: PublicTheme | null;
   projects: PublicProjectSummary[];
   technologies: PublicProjectTechnologyCount[];
+  learningPaths: PublicLearningPathSummary[];
+  ecosystem: EcosystemGraph | null;
 }) {
   const [quality] = useState<WorldQuality>(() => detectWorldQuality());
   const [selected, setSelected] = useState<WorldSelection | null>(null);
@@ -221,6 +276,14 @@ export default function WorldCanvas({
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
   const techNodes = useMemo(() => layoutTechNodes(technologies), [technologies]);
+  const pathMonoliths = useMemo(
+    () => layoutPathMonoliths(learningPaths),
+    [learningPaths],
+  );
+  const ecoSatellites = useMemo(
+    () => (ecosystem ? layoutEcoSatellites(ecosystem.nodes) : []),
+    [ecosystem],
+  );
 
   const focus = selected;
 
@@ -240,10 +303,17 @@ export default function WorldCanvas({
             selectedId={selected?.id ?? null}
             islands={islands}
             techNodes={techNodes}
+            pathMonoliths={pathMonoliths}
+            ecoGraph={ecosystem}
+            ecoSatellites={ecoSatellites}
             focus={focus}
             onSelect={setSelected}
             onSelectIsland={(island) => setSelected(islandToSelection(island))}
             onSelectTech={(node) => setSelected(techToSelection(node))}
+            onSelectPath={(monolith) => setSelected(pathToSelection(monolith))}
+            onSelectEcoNode={(slug) =>
+              ecosystem && setSelected(ecoToSelection(slug, ecosystem, ecoSatellites))
+            }
             controlsRef={controlsRef}
           />
         </Canvas>
