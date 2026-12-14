@@ -83,6 +83,8 @@ export function RecommendedPathCard({
           <img
             src={path.coverImage.url}
             alt={path.coverImage.alt}
+            loading="lazy"
+            decoding="async"
             className="hidden h-16 w-24 shrink-0 rounded-xl border border-border object-cover sm:block"
           />
         ) : null}

@@ -24,7 +24,7 @@ function GalleryGrid({ images }: { images: ProjectGalleryItem[] }) {
           <img
             src={image.url}
             alt={image.alt}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="w-full rounded-2xl border border-border object-cover"
           />
           {image.caption ? (
@@ -182,7 +182,7 @@ function StoryBlockView({ block }: { block: StoryBlock }) {
           <img
             src={block.image.url}
             alt={block.image.alt}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="w-full rounded-2xl border border-border object-cover"
           />
           {block.image.caption || block.title ? (
@@ -278,7 +278,7 @@ function StoryBlockView({ block }: { block: StoryBlock }) {
               <img
                 src={block.media.url}
                 alt={block.media.alt}
-                loading="lazy"
+                loading="lazy" decoding="async"
                 className="w-full rounded-2xl border border-border object-cover"
               />
               {block.media.caption ? (

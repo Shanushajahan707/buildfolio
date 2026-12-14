@@ -50,7 +50,7 @@ export function PlaygroundCard({
           src={playground.coverImage.url}
           alt={playground.coverImage.alt}
           className="h-36 w-full object-cover"
-          loading="lazy"
+          loading="lazy" decoding="async"
         />
       ) : (
         <div
@@ -139,7 +139,7 @@ export function FeaturedPlaygroundCard({
           src={playground.coverImage.url}
           alt={playground.coverImage.alt}
           className="h-32 w-full shrink-0 rounded-xl object-cover sm:w-48"
-          loading="lazy"
+          loading="lazy" decoding="async"
         />
       ) : null}
       <div className="min-w-0 flex-1">

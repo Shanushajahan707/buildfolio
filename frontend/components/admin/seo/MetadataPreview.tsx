@@ -67,6 +67,8 @@ export function MetadataPreview({
           <img
             src={image}
             alt={title ? `Preview image for ${title}` : "Social preview image"}
+            loading="lazy"
+            decoding="async"
             className="aspect-[1.91/1] w-full border-t border-border object-cover"
           />
         ) : (

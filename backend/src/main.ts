@@ -121,12 +121,57 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
-async function shutdown(): Promise<void> {
-  server.close(async () => {
-    await closeDatabase();
-    process.exit(0);
-  });
+function logFatal(kind: string, error: unknown): void {
+  console.error(
+    JSON.stringify({
+      ts: new Date().toISOString(),
+      level: 'error',
+      msg: kind,
+      error:
+        error instanceof Error
+          ? { name: error.name, message: error.message, stack: error.stack }
+          : { message: String(error) },
+    }),
+  );
 }
 
-process.on('SIGINT', () => void shutdown());
-process.on('SIGTERM', () => void shutdown());
+process.on('unhandledRejection', (reason) => {
+  logFatal('unhandled_rejection', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  logFatal('uncaught_exception', error);
+  process.exit(1);
+});
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+async function shutdown(signal: string): Promise<void> {
+  console.log(
+    JSON.stringify({
+      ts: new Date().toISOString(),
+      level: 'info',
+      msg: 'shutdown_started',
+      signal,
+    }),
+  );
+  const forceExit = setTimeout(() => {
+    console.error('Graceful shutdown timed out; forcing exit');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExit.unref();
+
+  server.close(async () => {
+    try {
+      await closeDatabase();
+    } finally {
+      clearTimeout(forceExit);
+      process.exit(0);
+    }
+  });
+  // Node >=18.2: close idle keep-alive sockets so server.close() can finish.
+  server.closeIdleConnections?.();
+}
+
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

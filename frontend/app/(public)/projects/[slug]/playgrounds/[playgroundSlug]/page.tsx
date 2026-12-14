@@ -116,6 +116,9 @@ async function PlaygroundPage({
           <img
             src={playground.coverImage.url}
             alt={playground.coverImage.alt}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
             className="h-52 w-full object-cover sm:h-72"
           />
           {playground.coverImage.caption ? (

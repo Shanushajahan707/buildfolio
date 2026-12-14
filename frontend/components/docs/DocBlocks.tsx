@@ -40,7 +40,7 @@ function GalleryGrid({ images }: { images: ProjectGalleryItem[] }) {
           <img
             src={image.url}
             alt={image.alt}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="w-full rounded-2xl border border-border object-cover"
           />
           {image.caption ? (
@@ -194,7 +194,7 @@ function DocBlockView({
           <img
             src={block.image.url}
             alt={block.image.alt}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="w-full rounded-2xl border border-border object-cover"
           />
           {block.image.caption || block.title ? (

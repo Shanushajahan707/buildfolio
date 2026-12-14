@@ -598,6 +598,8 @@ export function DiagramViewer({
                       <img
                         src={node.imageUrl}
                         alt={node.imageAlt ?? ""}
+                        loading="lazy"
+                        decoding="async"
                         className="h-8 w-8 shrink-0 rounded-lg border border-border object-cover"
                       />
                     ) : (

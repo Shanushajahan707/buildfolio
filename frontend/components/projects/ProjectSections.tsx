@@ -74,6 +74,8 @@ function ProjectSectionBlock({ section }: { section: ProjectSection }) {
                 <img
                   src={image.url}
                   alt={image.alt}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full rounded-2xl border border-border object-cover"
                 />
                 {image.caption ? (

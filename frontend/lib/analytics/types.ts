@@ -92,6 +92,7 @@ export const ANALYTICS_EVENT_TYPES = [
   "ecosystem_filter_changed",
   "ecosystem_project_opened",
   "ecosystem_technology_selected",
+  "web_vital",
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];

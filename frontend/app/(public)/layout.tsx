@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
+import { WebVitals } from "@/components/analytics/WebVitals";
 import { PublicEffects } from "@/components/animations/PublicEffects";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteHeader } from "@/components/public/SiteHeader";
@@ -29,6 +30,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <JsonLd data={siteJsonLd()} />
       <Suspense fallback={null}>
         <AnalyticsTracker />
+        <WebVitals />
       </Suspense>
       <SiteHeader />
       <main id="main" className="flex-1">

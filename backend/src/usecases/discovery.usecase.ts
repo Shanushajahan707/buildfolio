@@ -9,12 +9,34 @@ import type { Project } from '../entities/project.entity.js';
 import type { PublicRepositories } from '../repositories/index.js';
 import type { ExploreProjectQuery } from '../repositories/project.repository.js';
 import { AppError } from '../utils/app-error.js';
+import { createTtlCache } from '../utils/ttl-cache.js';
 import { toPublicProjectSummary } from './mappers.js';
 import type { ExploreQuery } from '../validators/index.js';
 
 const RELATED_LIMIT_DEFAULT = 6;
 const RELATED_LIMIT_MAX = 12;
 const RELATED_MIN_RESULTS = 3;
+
+// Facets and related lists are derived from the full published catalog;
+// cache them briefly so repeat requests skip the aggregations/scoring pass.
+// Staleness is bounded by the TTL and matches the public Cache-Control window.
+const PUBLIC_DERIVED_CACHE_TTL_MS = 60_000;
+
+const facetsCache = createTtlCache<DiscoveryFacetsDto>({
+  ttlMs: PUBLIC_DERIVED_CACHE_TTL_MS,
+  maxEntries: 4,
+});
+
+const relatedCache = createTtlCache<RelatedProjectsDto>({
+  ttlMs: PUBLIC_DERIVED_CACHE_TTL_MS,
+  maxEntries: 200,
+});
+
+/** Test hook — clears the cached facets and related-project responses. */
+export function clearDiscoveryCaches(): void {
+  facetsCache.clear();
+  relatedCache.clear();
+}
 
 export async function exploreProjects(
   repos: PublicRepositories,
@@ -68,7 +90,13 @@ export async function exploreProjects(
 export async function getDiscoveryFacets(
   repos: PublicRepositories,
 ): Promise<DiscoveryFacetsDto> {
-  return repos.projects.listDiscoveryFacets();
+  const cached = facetsCache.get('facets');
+  if (cached) {
+    return cached;
+  }
+  const facets = await repos.projects.listDiscoveryFacets();
+  facetsCache.set('facets', facets);
+  return facets;
 }
 
 export async function getTechnologyDetail(
@@ -162,6 +190,11 @@ export async function getRelatedProjects(
   limit: number = RELATED_LIMIT_DEFAULT,
 ): Promise<RelatedProjectsDto> {
   const boundedLimit = Math.min(Math.max(limit, 1), RELATED_LIMIT_MAX);
+  const cacheKey = `${slug}::${boundedLimit}`;
+  const cached = relatedCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
   const source = await repos.projects.findPublishedBySlug(slug);
   if (!source) {
     throw new AppError(404, 'Project not found', 'PROJECT_NOT_FOUND');
@@ -190,12 +223,14 @@ export async function getRelatedProjects(
     }
   }
 
-  return {
+  const result: RelatedProjectsDto = {
     items: selected.map((entry) => ({
       ...toPublicProjectSummary(entry.project),
       sharedTechnologies: entry.sharedTechnologies,
     })),
   };
+  relatedCache.set(cacheKey, result);
+  return result;
 }
 
 export async function compareProjects(

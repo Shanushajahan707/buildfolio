@@ -7,6 +7,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  const requestId = res.locals.requestId as string | undefined;
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
       error: {
@@ -18,7 +19,18 @@ export function errorHandler(
     return;
   }
 
-  console.error('Unhandled request error:', error);
+  console.error(
+    JSON.stringify({
+      ts: new Date().toISOString(),
+      level: 'error',
+      msg: 'unhandled_request_error',
+      requestId: requestId ?? null,
+      error:
+        error instanceof Error
+          ? { name: error.name, message: error.message }
+          : { message: String(error) },
+    }),
+  );
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',

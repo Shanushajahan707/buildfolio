@@ -259,6 +259,13 @@ export async function ensureIndexes(): Promise<void> {
   ]);
 }
 
+export async function pingDatabase(): Promise<{ ok: boolean; latencyMs: number }> {
+  const db = await getDatabase();
+  const start = Date.now();
+  await db.command({ ping: 1 });
+  return { ok: true, latencyMs: Date.now() - start };
+}
+
 export async function closeDatabase(): Promise<void> {
   if (client) {
     await client.close();
