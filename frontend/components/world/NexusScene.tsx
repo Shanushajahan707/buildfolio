@@ -1016,10 +1016,10 @@ export default function NexusScene({
         autoRotateSpeed={0.5}
         enableDamping
         dampingFactor={0.08}
-        minDistance={quality === "low" ? 14 : 8}
-        maxDistance={110}
+        minDistance={quality === "low" ? 16 : 10}
+        maxDistance={130}
         maxPolarAngle={Math.PI / 2.15}
-        target={[0, 3, 0]}
+        target={[0, 8, 0]}
       />
       <CameraRig focus={focus} controlsRef={controlsRef} />
     </>

@@ -303,8 +303,8 @@ class WorldErrorBoundary extends Component<
   }
 }
 
-const INTRO_FROM = new THREE.Vector3(90, 55, 110);
-const INTRO_TO = new THREE.Vector3(26, 20, 34);
+const INTRO_FROM = new THREE.Vector3(110, 70, 140);
+const INTRO_TO = new THREE.Vector3(36, 28, 46);
 const INTRO_MS = 2600;
 
 function ZoomRig({
@@ -352,7 +352,7 @@ function IntroRig() {
     );
     const k = 1 - Math.pow(1 - t / INTRO_MS, 3);
     state.camera.position.lerpVectors(INTRO_FROM, INTRO_TO, k);
-    state.camera.lookAt(0, 4, 0);
+    state.camera.lookAt(0, 12, 0);
     if (t >= INTRO_MS) done.current = true;
     void delta;
   });
@@ -407,32 +407,32 @@ function WorldOverlay({
   onGuideSend: (text: string) => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary">
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
             Project Universe
           </p>
-          <h1 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
+          <h1 className="font-display text-xl leading-tight text-foreground sm:text-2xl">
             Universe Hub
           </h1>
-          <p className="mt-1 max-w-sm text-sm text-muted">
+          <p className="mt-0.5 hidden max-w-sm truncate text-xs text-muted sm:block">
             {mode !== "god"
-              ? "Click the world to capture the mouse · WASD to move · Shift to sprint · Esc to release."
+              ? "Click to capture mouse · WASD move · Shift sprint · Esc release."
               : finePointer
-                ? "Drag to orbit · scroll to zoom · click a beacon to visit a district."
-                : "Drag to explore · pinch to zoom · tap a beacon to visit a district."}
+                ? "Drag to orbit · scroll to zoom · click a beacon."
+                : "Drag to explore · pinch to zoom · tap a beacon."}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex max-w-[60%] flex-wrap items-center justify-end gap-1.5">
           {finePointer ? (
-            <div className="flex rounded-full border border-border bg-surface/80 p-1 backdrop-blur">
+            <div className="flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
               {(["god", "explore", "first"] as const).map((candidate) => (
                 <button
                   key={candidate}
                   type="button"
                   onClick={() => onModeChange(candidate)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     mode === candidate
                       ? "bg-accent text-background"
                       : "text-muted hover:text-foreground"
@@ -443,24 +443,24 @@ function WorldOverlay({
               ))}
             </div>
           ) : null}
-          <span className="rounded-full border border-border bg-surface/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-muted backdrop-blur">
-            {mode === "god" ? "God mode" : mode === "explore" ? "Third person" : "First person"} · {quality}
+          <span className="rounded-full border border-border bg-surface/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-muted backdrop-blur">
+            {mode === "god" ? "God" : mode === "explore" ? "3rd" : "1st"} · {quality}
           </span>
           {canZoom ? (
-            <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 backdrop-blur">
+            <div className="pointer-events-auto flex items-center rounded-full border border-border bg-surface/80 backdrop-blur">
               <button
                 type="button"
                 onClick={onZoomOut}
-                className="px-3 py-1 text-sm text-muted transition-colors hover:text-foreground"
+                className="px-2.5 py-1 text-sm leading-none text-muted transition-colors hover:text-foreground"
                 aria-label="Zoom out"
               >
                 −
               </button>
-              <span className="w-px bg-border" aria-hidden="true" />
+              <span className="h-3 w-px bg-border" aria-hidden="true" />
               <button
                 type="button"
                 onClick={onZoomIn}
-                className="px-3 py-1 text-sm text-muted transition-colors hover:text-foreground"
+                className="px-2.5 py-1 text-sm leading-none text-muted transition-colors hover:text-foreground"
                 aria-label="Zoom in"
               >
                 +
@@ -470,21 +470,21 @@ function WorldOverlay({
           <button
             type="button"
             onClick={onToggleMap}
-            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
           >
             {mapMode ? "3D" : "Map"}
           </button>
           <button
             type="button"
             onClick={onOpenSearch}
-            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
           >
             Search
           </button>
           <button
             type="button"
             onClick={onReturnCentre}
-            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
           >
             ◎ Centre
           </button>
@@ -492,16 +492,16 @@ function WorldOverlay({
             <button
               type="button"
               onClick={onOpenGuide}
-              className="pointer-events-auto rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent backdrop-blur transition-colors hover:bg-accent/25"
+              className="pointer-events-auto rounded-full border border-accent/60 bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent backdrop-blur transition-colors hover:bg-accent/25"
             >
               ✦ {GUIDE_NAME}
             </button>
           ) : null}
           <Link
             href="/"
-            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-3 py-1 text-xs text-muted backdrop-blur transition-colors hover:text-accent"
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
           >
-            ← Exit world
+            ← Exit
           </Link>
         </div>
       </div>
@@ -752,7 +752,7 @@ export default function WorldCanvas({
       >
         <Canvas
           dpr={qualityDpr(quality)}
-          camera={{ position: [26, 20, 34], fov: 50, near: 0.1, far: 400 }}
+          camera={{ position: [36, 28, 46], fov: 50, near: 0.1, far: 500 }}
           gl={{ antialias: quality !== "low", alpha: false }}
           shadows={quality === "high"}
         >
