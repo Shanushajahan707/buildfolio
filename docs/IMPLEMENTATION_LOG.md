@@ -1677,3 +1677,11 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `onstart` confirms capture started; `onend` without any speech shows "Didn't hear anything"; manual stop no longer triggers a false error (`stoppedByUser` flag).
 - Errors surface inline (mic blocked / network / no-speech) instead of failing silently.
 - Verified: tsc ✓, eslint clean.
+
+### Redesign step 12 — Voice input verified working in Chrome
+
+- User-verified: mic capture + interim transcript + auto-submit + ULTRON replies all work in Chrome on localhost.
+- Added `onspeechstart`/`onsoundstart`/`onnomatch` handlers — status line distinguishes "speak now" / "I hear you, keep talking…" / "heard but couldn't match"; recognition errors log `[ultron-voice]` to console.
+- Known platform limits (documented for visitors): Web Speech API requires Chrome/Edge, internet access, and a secure context (localhost or HTTPS); Firefox/Safari hide the mic button automatically.
+- Perf check: all public routes 200 and <1s warm on dev; production build green (52 routes).
+- Verified: tsc ✓, eslint ✓, `next build` ✓.
