@@ -102,8 +102,50 @@ export function respond(input: string, ctx: GuideContext): GuideReply {
 
   // Navigation commands: "take me to rentals", "open tech galaxy"
   const navMatch = q.match(NAV_VERBS);
-  const navQuery = navMatch ? q.slice(navMatch[0].length).replace(/^(to|the|a|an)\s+/, "") : q;
+  const whereMatch = q.match(/^(where is|where's|find)\s+/);
+  const navQuery = (
+    navMatch
+      ? q.slice(navMatch[0].length)
+      : whereMatch
+        ? q.slice(whereMatch[0].length)
+        : q
+  )
+    .trim()
+    .replace(/^((to|the|a|an|some|any)\s+)+/, "");
+  const GENERIC_TARGETS = new Set([
+    "project",
+    "projects",
+    "a project",
+    "building",
+    "buildings",
+    "a building",
+    "somewhere",
+    "anywhere",
+    "thing",
+    "stuff",
+    "world",
+  ]);
   if (navMatch || /^(where is|where's|find)\b/.test(q)) {
+    if (GENERIC_TARGETS.has(navQuery) && ctx.projects.length > 0) {
+      const featured = ctx.projects.find((p) => p.isFeatured) ?? ctx.projects[0];
+      const suggestion = projectSuggestion(featured);
+      return {
+        text: `No specific destination named — taking you to ${featured.title} instead. Ask me for any project by name.`,
+        suggestions: [suggestion],
+        autoPick: suggestion,
+      };
+    }
+    if (GENERIC_TARGETS.has(navQuery)) {
+      const archipelago = ctx.destinations.find((d) => d.id === "archipelago");
+      if (archipelago) {
+        const suggestion = districtSuggestion(archipelago);
+        return {
+          text: "The Project Archipelago holds every building — heading there now.",
+          suggestions: [suggestion],
+          autoPick: suggestion,
+        };
+      }
+    }
     const target =
       ctx.destinations.find((d) => norm(d.label).includes(navQuery) || norm(d.id) === navQuery) ??
       (() => {
@@ -118,7 +160,10 @@ export function respond(input: string, ctx: GuideContext): GuideReply {
         autoPick: suggestion,
       };
     }
-    const project = findProject(ctx, navQuery);
+    const techFirst =
+      navQuery.length >= 3 &&
+      ctx.technologies.some((t) => norm(t.name).includes(navQuery));
+    const project = techFirst ? undefined : findProject(ctx, navQuery);
     if (project) {
       const suggestion = projectSuggestion(project);
       return {

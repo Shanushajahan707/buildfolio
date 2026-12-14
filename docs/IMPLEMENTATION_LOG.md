@@ -1620,3 +1620,10 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `GuidePanel.tsx` (new): chat UI — scrollable NOVA/user bubbles, follow-up suggestion chips, text input, mic button (Web Speech `SpeechRecognition`, hidden where unsupported), voice toggle (`speechSynthesis` speaks NOVA replies, cancel-on-new, off switch). Graceful degradation: text always works.
 - `WorldCanvas.tsx`: guide state (`guideMessages`, `guideSuggestions`), `openGuide` seeds welcome on first open (3D click or ✦ NOVA button), `sendToGuide` appends turn + auto-picks navigation targets after ~900ms. Guide panel widened to `max-w-md`, `max-h-[75svh]` flex column.
 - Verified: `tsc --noEmit` ✓, ESLint clean, `/world` → 200.
+
+### Redesign step 4 — Guide fixes, voice/mic hardening, building visuals
+
+- `guide-brain.ts` bugfix: nav-query parsing kept a leading space so "take me to X" never matched — now trims + strips stacked stopwords; added `where is/find` prefixes, generic-target handling ("a project" → featured project building), and tech-name priority for short queries. Verified via tsx harness: 10+ intents resolve to correct autoPick targets.
+- `GuidePanel.tsx`: split speak/listen capability detection; TTS now sets `en-US` lang + picks a local English voice, resumes paused synthesis, warms `getVoices()`; mic errors surface inline (not-allowed → permission hint, network → type-instead, no-speech → retry) instead of silently dying; voice toggle speaks a confirmation.
+- `project-buildings.tsx`: facades now use `palette.structurePrimary` (theme-driven) instead of hardcoded near-black; new `FacadeWindows` — instanced glowing window grids on all 4 faces per archetype (one draw call per building, ~500 instances); floating `Billboard`+`Text` project-name labels (skipped on low quality); per-archetype bounding boxes.
+- Live check: restarted stale Turbopack dev server (PID 636 killed; fresh `next dev` ready in ~35s); verified third-person mode badge, NOVA chat end-to-end including auto-navigation to Project Archipelago; `/` and `/world` → 200.

@@ -9,12 +9,22 @@ export interface GuideMessage {
   text: string;
 }
 
-function speechSupported() {
+function canSpeak() {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+function getVoices(): SpeechSynthesisVoice[] {
+  if (!canSpeak()) return [];
+  return window.speechSynthesis.getVoices();
+}
+
+function pickVoice(): SpeechSynthesisVoice | null {
+  const voices = getVoices();
   return (
-    typeof window !== "undefined" &&
-    ("speechSynthesis" in window ||
-      "SpeechRecognition" in window ||
-      "webkitSpeechRecognition" in window)
+    voices.find((v) => v.lang === "en-US" && v.localService) ??
+    voices.find((v) => v.lang.startsWith("en")) ??
+    voices[0] ??
+    null
   );
 }
 
@@ -27,17 +37,29 @@ interface SpeechRecognitionResult {
 interface SpeechRecognitionEventLike {
   results: { 0: SpeechRecognitionResult; length: number };
 }
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   start: () => void;
   stop: () => void;
 }
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function hasRecognition() {
+  if (typeof window === "undefined") return false;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition);
+}
 
 function getRecognition(): SpeechRecognitionLike | null {
   if (typeof window === "undefined") return null;
@@ -63,30 +85,51 @@ export function GuidePanel({
   const [input, setInput] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
   const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const lastSpoken = useRef(0);
 
-  const canSpeak = speechSupported();
+  const canSpeakVoice = canSpeak();
+  const canListen = hasRecognition();
 
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, suggestions]);
 
+  // Load voices once (Chrome populates getVoices() asynchronously)
+  useEffect(() => {
+    if (!canSpeakVoice) return;
+    window.speechSynthesis?.getVoices();
+    const onVoices = () => window.speechSynthesis?.getVoices();
+    window.speechSynthesis?.addEventListener?.("voiceschanged", onVoices);
+    return () =>
+      window.speechSynthesis?.removeEventListener?.("voiceschanged", onVoices);
+  }, [canSpeakVoice]);
+
+  const speak = (text: string) => {
+    if (!canSpeakVoice) return;
+    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.rate = 1.02;
+    utterance.pitch = 1.05;
+    const voice = pickVoice();
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  };
+
   // Speak the latest NOVA reply (only once per message, only when voice is on)
   useEffect(() => {
-    if (!voiceOn || !canSpeak || !window.speechSynthesis) return;
+    if (!voiceOn) return;
     const last = messages[messages.length - 1];
     if (!last || last.role !== "nova" || messages.length === lastSpoken.current) return;
     lastSpoken.current = messages.length;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(last.text);
-    utterance.rate = 1.02;
-    utterance.pitch = 1.05;
-    window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis?.cancel();
-  }, [messages, voiceOn, canSpeak]);
+    speak(last.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, voiceOn]);
 
   const submit = (text?: string) => {
     const value = (text ?? input).trim();
@@ -102,7 +145,10 @@ export function GuidePanel({
       return;
     }
     const recognition = getRecognition();
-    if (!recognition) return;
+    if (!recognition) {
+      setMicError("Voice input isn't supported in this browser — type instead.");
+      return;
+    }
     recognition.lang = "en-US";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
@@ -110,11 +156,33 @@ export function GuidePanel({
       const transcript = event.results[0]?.[0]?.transcript ?? "";
       if (transcript) submit(transcript);
     };
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => setListening(false);
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+      setListening(false);
+      recognitionRef.current = null;
+      const code = event?.error ?? "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setMicError("Microphone blocked — allow mic access for this site and try again.");
+      } else if (code === "network") {
+        setMicError("Voice recognition needs a network connection — type instead.");
+      } else if (code === "no-speech") {
+        setMicError("Didn't hear anything — try again or type.");
+      } else if (code !== "aborted") {
+        setMicError("Voice input failed — type instead.");
+      }
+    };
     recognitionRef.current = recognition;
+    setMicError(null);
     setListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      setMicError("Voice input failed to start — type instead.");
+    }
   };
 
   return (
@@ -170,13 +238,15 @@ export function GuidePanel({
           submit();
         }}
       >
-        {canSpeak ? (
+        {canSpeakVoice ? (
           <button
             type="button"
             onClick={() => {
               const next = !voiceOn;
               setVoiceOn(next);
-              if (!next && typeof window !== "undefined") {
+              if (next) {
+                speak("Voice guide on. How can I help you explore?");
+              } else if (typeof window !== "undefined") {
                 window.speechSynthesis?.cancel();
               }
             }}
@@ -191,7 +261,7 @@ export function GuidePanel({
             {voiceOn ? "◉" : "○"}
           </button>
         ) : null}
-        {getRecognition() ? (
+        {canListen ? (
           <button
             type="button"
             onClick={toggleMic}
@@ -220,6 +290,9 @@ export function GuidePanel({
           Send
         </button>
       </form>
+      {micError ? (
+        <p className="mt-2 text-[11px] text-amber-300/90">{micError}</p>
+      ) : null}
     </div>
   );
 }
