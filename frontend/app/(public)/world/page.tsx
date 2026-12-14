@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { WorldExperience } from "@/components/world/WorldExperience";
 import { getActiveTheme } from "@/lib/public-api";
@@ -10,7 +11,25 @@ export const metadata: Metadata = pageMetadata({
   path: "/world",
 });
 
-export default async function WorldPage() {
+function WorldFallback() {
+  return (
+    <div className="flex h-[100svh] w-full items-center justify-center bg-background">
+      <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted">
+        Initializing world…
+      </p>
+    </div>
+  );
+}
+
+async function WorldLoader() {
   const theme = await getActiveTheme();
   return <WorldExperience theme={theme} />;
+}
+
+export default function WorldPage() {
+  return (
+    <Suspense fallback={<WorldFallback />}>
+      <WorldLoader />
+    </Suspense>
+  );
 }
