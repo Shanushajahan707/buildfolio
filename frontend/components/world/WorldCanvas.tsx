@@ -80,7 +80,7 @@ function guideToSelection(): WorldSelection {
     id: "guide:nova",
     label: `${GUIDE_NAME} — AI Exploration Guide`,
     description: GUIDE_WELCOME,
-    position: [0, 26, 0],
+    position: [0, 36, 0],
     href: null,
   };
 }

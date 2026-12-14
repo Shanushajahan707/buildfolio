@@ -44,10 +44,10 @@ export function GrandGuide({
   const opacity = quality === "low" ? 0.35 : 0.6;
 
   return (
-    <group ref={root} position={[0, 21, 0]}>
-      {/* projection emitter glow at spire tip */}
-      <mesh position={[0, -20.5, 0]}>
-        <cylinderGeometry args={[0.5, 1.6, 3, 16, 1, true]} />
+    <group ref={root} position={[0, 30, 0]}>
+      {/* projection emitter glow rising from the spire tip */}
+      <mesh position={[0, -15, 0]}>
+        <cylinderGeometry args={[0.5, 2.0, 30, 16, 1, true]} />
         <meshBasicMaterial
           color={palette.guideCore}
           transparent

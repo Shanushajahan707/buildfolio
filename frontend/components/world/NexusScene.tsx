@@ -123,58 +123,184 @@ function EnvironmentRig({ palette, quality }: { palette: WorldPalette; quality: 
 }
 
 function NexusCore({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
-  const towers = useMemo(() => {
+  const facade = useMemo(() => getFacadeTexture(1), []);
+  const spireHeight = quality === "low" ? 16 : 24;
+
+  // Ring of real buildings around the super-spire — the capital skyline.
+  const skyline = useMemo(() => {
     const random = mulberry32(0xc0de);
-    const items: { position: [number, number, number]; size: [number, number, number] }[] = [];
-    const count = quality === "low" ? 14 : quality === "balanced" ? 26 : 40;
+    const count = quality === "low" ? 22 : quality === "balanced" ? 38 : 56;
+    const bodies: {
+      position: THREE.Vector3;
+      rotation: THREE.Euler;
+      scale: THREE.Vector3;
+      shade: number;
+    }[] = [];
+    const caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
     for (let i = 0; i < count; i += 1) {
-      const angle = (i / count) * Math.PI * 2 + random() * 0.3;
-      const radius = 2.5 + random() * 7;
-      const height = 2 + random() * 9;
-      items.push({
-        position: [Math.cos(angle) * radius, height / 2, Math.sin(angle) * radius],
-        size: [0.7 + random() * 1.1, height, 0.7 + random() * 1.1],
+      const angle = (i / count) * Math.PI * 2 + random() * 0.35;
+      const dist = 8 + random() * 3.4;
+      const height = 5 + random() * 11;
+      const width = 0.6 + random() * 0.7;
+      const depth = 0.6 + random() * 0.7;
+      bodies.push({
+        position: new THREE.Vector3(Math.cos(angle) * dist, height / 2, Math.sin(angle) * dist),
+        rotation: new THREE.Euler(0, random() * Math.PI, 0),
+        scale: new THREE.Vector3(width, height, depth),
+        shade: 0.8 + random() * 0.45,
       });
+      if (random() > 0.5) {
+        caps.push({
+          position: new THREE.Vector3(Math.cos(angle) * dist, height + 0.1, Math.sin(angle) * dist),
+          scale: new THREE.Vector3(width * 1.04, 0.14, depth * 1.04),
+        });
+      }
     }
-    return items;
+    return { bodies, caps };
   }, [quality]);
 
-  const spireHeight = quality === "low" ? 14 : 22;
+  const bodyRef = useRef<THREE.InstancedMesh>(null);
+  const capRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    skyline.bodies.forEach((b, i) => {
+      quaternion.setFromEuler(b.rotation);
+      matrix.compose(b.position, quaternion, b.scale);
+      body.setMatrixAt(i, matrix);
+      body.setColorAt(i, new THREE.Color(palette.structurePrimary).multiplyScalar(b.shade));
+    });
+    body.instanceMatrix.needsUpdate = true;
+    if (body.instanceColor) body.instanceColor.needsUpdate = true;
+  }, [skyline, palette]);
+  useLayoutEffect(() => {
+    const cap = capRef.current;
+    if (!cap) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    skyline.caps.forEach((c, i) => {
+      matrix.compose(c.position, quaternion, c.scale);
+      cap.setMatrixAt(i, matrix);
+    });
+    cap.instanceMatrix.needsUpdate = true;
+  }, [skyline]);
+
+  const tiers = [
+    { r: 12, h: 1.6, y: 0.8 },
+    { r: 9, h: 1.4, y: 2.5 },
+    { r: 6.2, h: 1.2, y: 3.9 },
+  ];
 
   return (
     <group>
-      <mesh position={[0, spireHeight / 2, 0]} castShadow={quality === "high"}>
-        <cylinderGeometry args={[0.9, 1.6, spireHeight, 8]} />
+      {/* tiered mega-base */}
+      {tiers.map((tier, i) => (
+        <group key={i}>
+          <mesh position={[0, tier.y, 0]} receiveShadow={quality === "high"}>
+            <cylinderGeometry args={[tier.r, tier.r * 1.06, tier.h, 48]} />
+            <meshStandardMaterial
+              color={palette.structurePrimary}
+              roughness={0.65}
+              metalness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, tier.y + tier.h / 2 + 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[tier.r - 0.3, tier.r - 0.05, 64]} />
+            <meshBasicMaterial
+              color={palette.terrainAccent}
+              transparent
+              opacity={0.55}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* capital skyline — real windowed buildings */}
+      <instancedMesh
+        ref={bodyRef}
+        args={[undefined, undefined, skyline.bodies.length]}
+        frustumCulled={false}
+        castShadow={quality === "high"}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={facade}
+          emissiveMap={facade}
+          emissive="#ffffff"
+          emissiveIntensity={1.15}
+          roughness={0.6}
+          metalness={0.35}
+        />
+      </instancedMesh>
+      {skyline.caps.length > 0 ? (
+        <instancedMesh
+          ref={capRef}
+          args={[undefined, undefined, skyline.caps.length]}
+          frustumCulled={false}
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshBasicMaterial color={palette.structureEmissive} transparent opacity={0.9} />
+        </instancedMesh>
+      ) : null}
+
+      {/* super-spire rising from the crown tier */}
+      <mesh position={[0, 4.4 + spireHeight / 2, 0]} castShadow={quality === "high"}>
+        <cylinderGeometry args={[0.7, 1.5, spireHeight, 10]} />
         <meshStandardMaterial
           color={palette.structurePrimary}
           emissive={palette.structureEmissive}
-          emissiveIntensity={0.55}
-          roughness={0.4}
-          metalness={0.5}
+          emissiveIntensity={0.6}
+          roughness={0.35}
+          metalness={0.55}
         />
       </mesh>
-      <mesh position={[0, spireHeight + 1.2, 0]}>
-        <octahedronGeometry args={[1.1]} />
+      {/* energy bands */}
+      {[8, 14, 19].map((band) => (
+        <mesh key={band} position={[0, 4.4 + band, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.15, 1.45, 32]} />
+          <meshBasicMaterial
+            color={palette.terrainAccent}
+            transparent
+            opacity={0.8}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+      {/* orbital rings */}
+      <mesh position={[0, 4.4 + 11, 0]} rotation={[Math.PI / 2.4, 0.3, 0]}>
+        <torusGeometry args={[4.6, 0.06, 8, 72]} />
+        <meshBasicMaterial
+          color={palette.linkColor}
+          transparent
+          opacity={0.5}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 4.4 + 17, 0]} rotation={[-Math.PI / 2.6, -0.4, 0]}>
+        <torusGeometry args={[5.4, 0.05, 8, 72]} />
+        <meshBasicMaterial
+          color={palette.linkColor}
+          transparent
+          opacity={0.4}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* crown */}
+      <mesh position={[0, 4.4 + spireHeight + 1.4, 0]}>
+        <octahedronGeometry args={[1.3]} />
         <meshStandardMaterial
           color={palette.structureEmissive}
           emissive={palette.structureEmissive}
-          emissiveIntensity={1.4}
+          emissiveIntensity={1.6}
           roughness={0.2}
           metalness={0.4}
         />
       </mesh>
-      {towers.map((tower, index) => (
-        <mesh key={index} position={tower.position} castShadow={quality === "high"}>
-          <boxGeometry args={tower.size} />
-          <meshStandardMaterial
-            color={palette.structurePrimary}
-            emissive={palette.structureEmissive}
-            emissiveIntensity={0.22}
-            roughness={0.55}
-            metalness={0.35}
-          />
-        </mesh>
-      ))}
     </group>
   );
 }

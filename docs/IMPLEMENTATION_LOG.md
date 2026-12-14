@@ -1647,3 +1647,9 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `facade-texture.ts` (new): procedural canvas facade — dark skin, floor slabs, 8×13 window grid with ~30-46% lit warm/cool windows (3 cached variants per district seed), door recess + lit lintel at base. Applied as `map`+`emissiveMap` on the instanced city bodies — every building now has rooms-with-lights and an entrance, still 1 draw call.
 - `DistrictLandmark`: unique tall anchor per district — archipelago lighthouse spire, technology gyroscope mast, ecosystem branching spire, knowledge ziggurat + crystal, architecture pyramid + antenna, analysis twin towers + skybridge, community dome + beacon. Replaces generic center spire (heights 7-11 vs city blocks 0.7-5.3).
 - Verified: tsc ✓, eslint clean, /world → 200, canvas mounts without error boundary.
+
+### Redesign step 8 — Central hub becomes a distinct mega-arcology
+
+- `NexusCore` rewritten: tiered mega-base (3 stacked glowing-rimmed cylinders r12→6.2), instanced capital skyline ring (22-56 real windowed buildings via facade texture, heights 5-16 vs district blocks 0.7-5.3), super-spire (24u) with 3 energy bands + 2 tilted orbital rings + crown octahedron.
+- `GrandGuide` repositioned to crown height (y30) with a 30-unit emitter beam from spire tip; camera focus target raised to y36.
+- Verified: tsc ✓, eslint clean, /world → 200.
