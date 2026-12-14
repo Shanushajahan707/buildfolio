@@ -14,6 +14,7 @@ import type { PlaygroundRepository } from '../repositories/playground.repository
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
 import { AppError } from '../utils/app-error.js';
+import { createTtlCache } from '../utils/ttl-cache.js';
 
 export interface ComparisonDeps {
   projects: ProjectRepository;
@@ -24,6 +25,39 @@ export interface ComparisonDeps {
 
 const MAX_RESOURCE_TITLES = 6;
 const MAX_TECHNOLOGY_ROWS = 12;
+
+// Comparison fans out to three full public-resource listings per request;
+// those catalogs change rarely, so cache them briefly. Staleness is bounded
+// by the TTL and matches the public Cache-Control window.
+const RESOURCE_LIST_CACHE_TTL_MS = 60_000;
+
+type TourList = Awaited<ReturnType<NonNullable<TourRepository['listAllPublic']>>>;
+type PlaygroundList = Awaited<
+  ReturnType<NonNullable<PlaygroundRepository['listAllPublic']>>
+>;
+type LearningPathList = Awaited<
+  ReturnType<NonNullable<LearningPathRepository['listAllPublic']>>
+>;
+
+const toursListCache = createTtlCache<TourList>({
+  ttlMs: RESOURCE_LIST_CACHE_TTL_MS,
+  maxEntries: 2,
+});
+const playgroundsListCache = createTtlCache<PlaygroundList>({
+  ttlMs: RESOURCE_LIST_CACHE_TTL_MS,
+  maxEntries: 2,
+});
+const learningPathsListCache = createTtlCache<LearningPathList>({
+  ttlMs: RESOURCE_LIST_CACHE_TTL_MS,
+  maxEntries: 2,
+});
+
+/** Test hook — clears the cached public resource listings. */
+export function clearComparisonResourceCaches(): void {
+  toursListCache.clear();
+  playgroundsListCache.clear();
+  learningPathsListCache.clear();
+}
 
 const STORY_SECTIONS = [
   'journey',
@@ -454,10 +488,31 @@ export async function getProjectComparison(
 
   const slugSet = new Set(ordered.map((project) => project.slug));
 
+  const cachedTours = toursListCache.get('all');
+  const cachedPlaygrounds = playgroundsListCache.get('all');
+  const cachedLearningPaths = learningPathsListCache.get('all');
   const [tours, playgrounds, learningPaths] = await Promise.all([
-    deps.tours ? deps.tours.listAllPublic() : Promise.resolve([]),
-    deps.playgrounds ? deps.playgrounds.listAllPublic() : Promise.resolve([]),
-    deps.learningPaths ? deps.learningPaths.listAllPublic() : Promise.resolve([]),
+    cachedTours ??
+      (deps.tours
+        ? deps.tours.listAllPublic().then((list) => {
+            toursListCache.set('all', list);
+            return list;
+          })
+        : Promise.resolve([] as TourList)),
+    cachedPlaygrounds ??
+      (deps.playgrounds
+        ? deps.playgrounds.listAllPublic().then((list) => {
+            playgroundsListCache.set('all', list);
+            return list;
+          })
+        : Promise.resolve([] as PlaygroundList)),
+    cachedLearningPaths ??
+      (deps.learningPaths
+        ? deps.learningPaths.listAllPublic().then((list) => {
+            learningPathsListCache.set('all', list);
+            return list;
+          })
+        : Promise.resolve([] as LearningPathList)),
   ]);
 
   const toursBySlug = new Map<string, { slug: string; title: string }[]>();

@@ -9,6 +9,8 @@ import type {
 import type { Project } from '../entities/project.entity.js';
 import type { QuestionTemplate } from '../entities/question.entity.js';
 import type { Theme } from '../entities/theme.entity.js';
+import { clearDiscoveryCaches } from '../usecases/discovery.usecase.js';
+import { clearProjectSuggestionCache } from '../usecases/public-projects.usecase.js';
 
 const now = new Date('2026-12-02T00:00:00.000Z');
 
@@ -313,6 +315,11 @@ function createFakeRepositories(): PublicRepositories & {
 }
 
 describe('public API', () => {
+  beforeEach(() => {
+    clearDiscoveryCaches();
+    clearProjectSuggestionCache();
+  });
+
   it('lists published projects as summary DTOs without internal fields', async () => {
     const repos = createFakeRepositories();
     const app = createApp(repos);
@@ -458,6 +465,11 @@ describe('public API', () => {
 });
 
 describe('project discovery API', () => {
+  beforeEach(() => {
+    clearDiscoveryCaches();
+    clearProjectSuggestionCache();
+  });
+
   it('passes validated explore filters through to the repository', async () => {
     const repos = createFakeRepositories();
     const app = createApp(repos);

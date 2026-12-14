@@ -48,7 +48,7 @@ export function TourStepContentBlocks({
                   src={block.image.url}
                   alt={block.image.alt}
                   className="w-full object-cover"
-                  loading="lazy"
+                  loading="lazy" decoding="async"
                 />
                 {block.image.caption ? (
                   <figcaption className="border-t border-border px-4 py-2 text-sm text-muted">

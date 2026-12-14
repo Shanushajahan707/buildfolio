@@ -28,40 +28,61 @@ export function Reveal({ children, className, as }: RevealProps) {
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
+    let observer: IntersectionObserver | undefined;
 
-    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-      ([gsapModule, scrollTriggerModule]) => {
-        if (cancelled) {
-          return;
-        }
-        const gsap = gsapModule.default;
-        const { ScrollTrigger } = scrollTriggerModule;
-        gsap.registerPlugin(ScrollTrigger);
+    const animate = () => {
+      void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+        ([gsapModule, scrollTriggerModule]) => {
+          if (cancelled) {
+            return;
+          }
+          const gsap = gsapModule.default;
+          const { ScrollTrigger } = scrollTriggerModule;
+          gsap.registerPlugin(ScrollTrigger);
 
-        const tween = gsap.fromTo(
-          element,
-          { opacity: 0, y: 28 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: element,
-              start: "top 88%",
+          const tween = gsap.fromTo(
+            element,
+            { opacity: 0, y: 28 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.9,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: element,
+                start: "top 88%",
+              },
             },
-          },
-        );
+          );
 
-        cleanup = () => {
-          tween.scrollTrigger?.kill();
-          tween.kill();
-        };
-      },
-    );
+          cleanup = () => {
+            tween.scrollTrigger?.kill();
+            tween.kill();
+          };
+        },
+      );
+    };
+
+    // Defer the gsap chunk until the element nears the viewport so pages
+    // with many reveals don't pull animation code into the critical path.
+    if (typeof IntersectionObserver === "function") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer?.disconnect();
+            animate();
+          }
+        },
+        { rootMargin: "300px 0px" },
+      );
+      observer.observe(element);
+    } else {
+      animate();
+    }
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
       cleanup?.();
     };
   }, []);

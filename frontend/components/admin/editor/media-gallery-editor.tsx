@@ -297,6 +297,8 @@ export function MediaGalleryEditor({
                 <img
                   src={item.previewUrl}
                   alt={`Preview of ${item.file.name}`}
+                  loading="lazy"
+                  decoding="async"
                   className="mb-3 h-28 w-full rounded-lg border border-border object-cover"
                 />
               ) : (
@@ -366,7 +368,7 @@ export function MediaGalleryEditor({
               <img
                 src={image.url}
                 alt={image.alt || "Gallery preview"}
-                loading="lazy"
+                loading="lazy" decoding="async"
                 className="mb-3 h-28 w-full rounded-lg border border-border object-cover"
               />
             ) : (

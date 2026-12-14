@@ -6,7 +6,11 @@ import type { LearningPathRepository } from '../repositories/learning-path.repos
 import type { PlaygroundRepository } from '../repositories/playground.repository.js';
 import type { ProjectRepository } from '../repositories/project.repository.js';
 import type { TourRepository } from '../repositories/tour.repository.js';
-import { getProjectComparison, type ComparisonDeps } from '../usecases/comparison.usecase.js';
+import {
+  clearComparisonResourceCaches,
+  getProjectComparison,
+  type ComparisonDeps,
+} from '../usecases/comparison.usecase.js';
 import { comparisonQuerySchema, parseOrThrow } from '../validators/index.js';
 import { AppError } from '../utils/app-error.js';
 
@@ -235,6 +239,10 @@ describe('comparisonQuerySchema', () => {
 });
 
 describe('getProjectComparison', () => {
+  beforeEach(() => {
+    clearComparisonResourceCaches();
+  });
+
   it('returns ordered projects and comparison fields', async () => {
     const deps = makeDeps({
       projects: [

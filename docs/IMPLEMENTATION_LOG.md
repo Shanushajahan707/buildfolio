@@ -1461,3 +1461,39 @@ None — relationships are computed from existing published-project documents; n
 - Pinch-zoom is not implemented (pointer drag + wheel + buttons, same as `DiagramViewer`); mobile relies on fit-to-view scaling and the textual relationship list.
 - `similar-complexity` never produces a standalone edge (15 < 20 threshold) — it only strengthens pairs already connected by another signal.
 - Node selection lives in the `project` URL param; edge selection is component-local (not deep-linkable).
+
+### Phase 28 — Project performance, reliability & experience optimization (2026-12-13)
+
+Optimization phase: audited, measured, and improved the existing app without changing functionality. Full audit + budgets in `docs/PERFORMANCE.md`.
+
+#### Audit findings (reused, not duplicated)
+
+- Next.js 16 `cacheComponents`/`partialPrefetching`, `"use cache"` + `cacheLife` server fetchers, per-section `<Suspense>` fallbacks, History-API navigation, and dynamic imports for three.js/gsap/lenis were already in place.
+- Backend already had comprehensive indexes, keyset pagination, lazy repositories, per-IP rate limits on mutating endpoints, TTL indexes, and one bounded in-memory cache (ecosystem).
+- Gaps found: heavy effect chunks (three.js 904 KB, gsap+lenis) executed during initial load; `Reveal` pulled gsap on mount for every instance; no error boundaries; no Web Vitals reporting; no response compression; liveness-only health check; no request IDs/structured logs; no process-level rejection handlers; several public GET endpoints repeated identical aggregations/scans per request; project-detail theme/answer lookups were sequential.
+
+#### Baseline (production Lighthouse 2026-12-04, mobile lab)
+
+Performance 0.52 · LCP 4.2 s · TBT 4,270 ms · FCP 1.3 s · CLS 0 · TTFB 220 ms. INP not measurable in lab — now covered by field RUM.
+
+#### Changes
+
+- Frontend: `DeferredMount` (load + `requestIdleCallback`, 2s fallback) now gates `UniverseScene` and `SmoothScroll`; `shouldSkipHeavyEffects()` skips both for reduced-motion/save-data/slow-2g; `Reveal` waits for `IntersectionObserver` before importing gsap; `decoding="async"` + missing `loading` attributes added to `<img>` sites; playground cover image gets `fetchPriority="high"`; `res.cloudinary.com` preconnect; new `error.tsx` (public + admin), `global-error.tsx`, `not-found.tsx`; `WebVitals` reports LCP/INP/CLS/FCP as `web_vital` analytics events.
+- Backend: `compression` middleware; `/api/health/ready` DB-ping readiness (liveness unchanged for Render); `request-log` middleware with sanitized `X-Request-Id` propagation + structured `http_request` JSON logs; structured unhandled-error logging with request ID; `unhandledRejection`/`uncaughtException` handlers; graceful shutdown with 10s force-exit + `closeIdleConnections`; `utils/ttl-cache.ts` bounded TTL cache applied to facets, related, comparison resource lists, and suggestions; project-detail answers/theme lookups parallelized.
+- Deps added: `compression@1.8.2`, `web-vitals@6.2.3` (both mature). No infra/config changes; low-memory transpile build preserved.
+
+#### Verification
+
+- Backend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 24 suites / **377 tests** ✓ (+2 suites: cache util, reliability/health/request-id/compression).
+- Frontend `tsc --noEmit` ✓, `eslint` ✓, `jest` — 21 suites / **185 tests** ✓ (+1 suite: DeferredMount/skip rules).
+- `npm run build` ✓ both packages; `/` client manifest confirmed to exclude the 904 KB three.js chunk (fully deferred).
+- Local production servers (`node dist/main.js` :4001, `next start` :3001): `/api/health` 200, `/api/health/ready` 200 with DB `up`, gzip `Content-Encoding` verified, `X-Request-Id` present.
+- Browser journeys on prod build: home (canvas mounts post-idle), `/projects` search `?q=orbit` → 1 result + URL sync, project detail, architecture diagram (SVG), docs index, compare, ecosystem graph, 404 page — all render correctly.
+- Local lab Lighthouse (warm): TBT 4,270 → 1,940 ms (−54%), Speed Index 5.2 → 2.8 s, FCP 1.3 → ~1.0 s, CLS 0. LCP locally inconclusive (dev-machine noise); production re-measure + field RUM required before claiming budgets.
+
+#### Known limitations
+
+- API caches are per-instance, TTL-bounded (≤60s); admin edits propagate within the TTL — same staleness model as the existing ecosystem cache and public `Cache-Control`.
+- `/projects/explore` intentionally uncached (high-cardinality query space); relies on indexes + Next.js `use cache`.
+- Client errors log to console only — no external error reporting added (optional future work).
+- LCP/INP budget compliance unproven until post-deploy field data accumulates via `web_vital` events.

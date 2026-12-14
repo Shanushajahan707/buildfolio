@@ -1,7 +1,9 @@
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
-import { healthRouter } from './routes/health.routes.js';
+import { createHealthRouter } from './routes/health.routes.js';
+import { pingDatabase } from './providers/database.provider.js';
 import { createAdminRouter } from './routes/admin.routes.js';
 import { createPublicRouter } from './routes/public.routes.js';
 import type { AnalyticsRepository } from './repositories/analytics.repository.js';
@@ -22,6 +24,7 @@ import {
   createLazyTourRepository,
 } from './providers/index.js';
 import { getAllowedOrigins } from './config/allowed-origins.js';
+import { requestLogger } from './middlewares/request-log.middleware.js';
 import { notFoundHandler } from './middlewares/not-found.middleware.js';
 import { securityHeaders } from './middlewares/security-headers.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
@@ -52,6 +55,8 @@ export function createApp(
   // IP for rate limiting instead of the load balancer address.
   app.set('trust proxy', 1);
   app.use(securityHeaders);
+  app.use(requestLogger);
+  app.use(compression());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   app.use(
@@ -61,7 +66,7 @@ export function createApp(
       credentials: true,
     }),
   );
-  app.use('/api/health', healthRouter);
+  app.use('/api/health', createHealthRouter(pingDatabase));
   app.use(
     '/api/public',
     createPublicRouter(

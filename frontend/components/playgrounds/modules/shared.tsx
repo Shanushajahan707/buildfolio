@@ -32,7 +32,7 @@ export function ItemVisual({
         src={imageUrl}
         alt={name}
         className="mb-3 h-28 w-full rounded-lg object-cover"
-        loading="lazy"
+        loading="lazy" decoding="async"
       />
     );
   }

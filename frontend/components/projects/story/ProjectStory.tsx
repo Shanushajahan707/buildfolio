@@ -198,7 +198,7 @@ function TimelineSection({ timeline }: { timeline: ProjectMilestone[] }) {
                   <img
                     src={image.url}
                     alt={image.alt}
-                    loading="lazy"
+                    loading="lazy" decoding="async"
                     className="w-full rounded-2xl border border-border object-cover"
                   />
                   {image.caption ? (
@@ -262,7 +262,7 @@ function ArchitectureSection({ architecture }: { architecture: ProjectArchitectu
               <img
                 src={image.url}
                 alt={image.alt}
-                loading="lazy"
+                loading="lazy" decoding="async"
                 className="w-full rounded-2xl border border-border object-cover"
               />
               {image.caption ? (
@@ -369,7 +369,7 @@ function VersionList({ versions }: { versions: ProjectVersion[] }) {
                   <img
                     src={image.url}
                     alt={image.alt}
-                    loading="lazy"
+                    loading="lazy" decoding="async"
                     className="w-full rounded-2xl border border-border object-cover"
                   />
                   {image.caption ? (
