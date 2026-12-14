@@ -1640,3 +1640,10 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - `DistrictPlatform` towers replaced by `city` instanced layout: 45/90/150 buildings per district by quality tier, radial density falloff, per-instance random rotation/width/depth/height (taller near center), per-instance shade variation, lit roof caps on ~45% (second instanced mesh). Only 2 draw calls per district regardless of count.
 - Central spire, holo beam, pulsing ring, keel retained; Nexus hub still exempt.
 - Verified: tsc ✓, eslint clean, /world → 200.
+
+### Redesign step 7 — Grand center hologram, real facades, district landmarks
+
+- `AiGuide.tsx` `GrandGuide`: colossal holographic guide (~12 units) projected above the Nexus spire — capsule legs/torso, outstretched arms, glowing visor + chest core, 3 orbiting halo rings, emitter glow, idle animation, click → NOVA console. Replaces the small guide entity; camera focus understands tall targets (`isTall` branch in CameraRig).
+- `facade-texture.ts` (new): procedural canvas facade — dark skin, floor slabs, 8×13 window grid with ~30-46% lit warm/cool windows (3 cached variants per district seed), door recess + lit lintel at base. Applied as `map`+`emissiveMap` on the instanced city bodies — every building now has rooms-with-lights and an entrance, still 1 draw call.
+- `DistrictLandmark`: unique tall anchor per district — archipelago lighthouse spire, technology gyroscope mast, ecosystem branching spire, knowledge ziggurat + crystal, architecture pyramid + antenna, analysis twin towers + skybridge, community dome + beacon. Replaces generic center spire (heights 7-11 vs city blocks 0.7-5.3).
+- Verified: tsc ✓, eslint clean, /world → 200, canvas mounts without error boundary.

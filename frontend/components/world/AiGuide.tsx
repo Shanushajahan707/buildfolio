@@ -7,6 +7,138 @@ import type { WorldPalette, WorldQuality } from "./theme";
 
 export const GUIDE_POSITION: [number, number, number] = [0, 0, 8];
 
+/**
+ * The grand holographic guide — a colossal projection crowning the Nexus
+ * spire. Same click target as the guide: opens the NOVA console.
+ */
+export function GrandGuide({
+  palette,
+  quality,
+  selected,
+  onSelect,
+}: {
+  palette: WorldPalette;
+  quality: WorldQuality;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const root = useRef<THREE.Group>(null);
+  const figure = useRef<THREE.Group>(null);
+  const ringA = useRef<THREE.Mesh>(null);
+  const ringB = useRef<THREE.Mesh>(null);
+  const ringC = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (!figure.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = state.clock.elapsedTime;
+    figure.current.position.y = Math.sin(t * 0.9) * 0.5;
+    figure.current.rotation.y = Math.sin(t * 0.22) * 0.35;
+    if (ringA.current) ringA.current.rotation.z = t * 0.5;
+    if (ringB.current) ringB.current.rotation.z = -t * 0.38;
+    if (ringC.current) ringC.current.rotation.x = t * 0.3;
+    const pulse = selected ? 1.12 : 1 + Math.sin(t * 1.6) * 0.03;
+    figure.current.scale.setScalar(THREE.MathUtils.lerp(figure.current.scale.x, pulse, 0.06));
+  });
+
+  const opacity = quality === "low" ? 0.35 : 0.6;
+
+  return (
+    <group ref={root} position={[0, 21, 0]}>
+      {/* projection emitter glow at spire tip */}
+      <mesh position={[0, -20.5, 0]}>
+        <cylinderGeometry args={[0.5, 1.6, 3, 16, 1, true]} />
+        <meshBasicMaterial
+          color={palette.guideCore}
+          transparent
+          opacity={0.14}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+      {/* generous click target */}
+      <mesh position={[0, 4, 0]} onClick={(e) => { e.stopPropagation(); onSelect(); }}>
+        <cylinderGeometry args={[4.2, 4.2, 16, 10]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <group ref={figure} position={[0, 4.5, 0]}>
+        {/* legs */}
+        <mesh position={[-0.7, -4.2, 0]} rotation={[0, 0, 0.12]}>
+          <capsuleGeometry args={[0.42, 2.6, 6, 14]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity} />
+        </mesh>
+        <mesh position={[0.7, -4.2, 0]} rotation={[0, 0, -0.12]}>
+          <capsuleGeometry args={[0.42, 2.6, 6, 14]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity} />
+        </mesh>
+        {/* torso */}
+        <mesh position={[0, -0.6, 0]}>
+          <capsuleGeometry args={[1.15, 3.4, 8, 20]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity} />
+        </mesh>
+        {/* chest core */}
+        <mesh position={[0, -0.4, 0.95]}>
+          <sphereGeometry args={[0.42, 20, 20]} />
+          <meshBasicMaterial
+            color={palette.guideCore}
+            transparent
+            opacity={1}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* arms outstretched */}
+        <mesh position={[-2.1, 0.7, 0]} rotation={[0, 0, 1.15]}>
+          <capsuleGeometry args={[0.36, 3.0, 6, 14]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity * 0.9} />
+        </mesh>
+        <mesh position={[2.1, 0.7, 0]} rotation={[0, 0, -1.15]}>
+          <capsuleGeometry args={[0.36, 3.0, 6, 14]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity * 0.9} />
+        </mesh>
+        {/* head */}
+        <mesh position={[0, 2.6, 0]}>
+          <sphereGeometry args={[0.78, 24, 24]} />
+          <HoloMaterial color={palette.guideHologram} opacity={opacity} />
+        </mesh>
+        {/* visor */}
+        <mesh position={[0, 2.65, 0.6]}>
+          <boxGeometry args={[1.1, 0.2, 0.2]} />
+          <meshBasicMaterial
+            color={palette.guideCore}
+            transparent
+            opacity={1}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* halo rings */}
+        <mesh ref={ringA} position={[0, -0.6, 0]} rotation={[Math.PI / 2.3, 0, 0]}>
+          <torusGeometry args={[2.6, 0.07, 10, 64]} />
+          <HoloMaterial color={palette.guideCore} opacity={opacity * 0.9} />
+        </mesh>
+        <mesh ref={ringB} position={[0, 0.6, 0]} rotation={[-Math.PI / 2.3, 0.5, 0]}>
+          <torusGeometry args={[3.1, 0.05, 10, 64]} />
+          <HoloMaterial color={palette.guideCore} opacity={opacity * 0.7} />
+        </mesh>
+        <mesh ref={ringC} position={[0, 2.6, 0]} rotation={[0.4, 0.2, Math.PI / 2]}>
+          <torusGeometry args={[1.5, 0.045, 10, 48]} />
+          <HoloMaterial color={palette.guideCore} opacity={opacity * 0.8} />
+        </mesh>
+        {/* selection halo */}
+        {selected ? (
+          <mesh position={[0, -5.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[3.4, 4.0, 48]} />
+            <HoloMaterial color={palette.guideCore} opacity={0.9} />
+          </mesh>
+        ) : null}
+      </group>
+    </group>
+  );
+}
+
 function HoloMaterial({
   color,
   opacity,

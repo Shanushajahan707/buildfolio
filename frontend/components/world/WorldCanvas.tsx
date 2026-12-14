@@ -26,7 +26,6 @@ import {
   GUIDE_WELCOME,
   type GuideSuggestion,
 } from "./guide-data";
-import { GUIDE_POSITION } from "./AiGuide";
 import { GuidePanel, type GuideMessage } from "./GuidePanel";
 import { respond as guideRespond } from "./guide-brain";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
@@ -81,7 +80,7 @@ function guideToSelection(): WorldSelection {
     id: "guide:nova",
     label: `${GUIDE_NAME} — AI Exploration Guide`,
     description: GUIDE_WELCOME,
-    position: GUIDE_POSITION,
+    position: [0, 26, 0],
     href: null,
   };
 }

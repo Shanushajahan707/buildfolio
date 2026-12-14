@@ -10,7 +10,8 @@ import type { ProjectIsland } from "./project-layout";
 import { ProjectBuildingMesh } from "./project-buildings";
 import type { PathMonolith } from "./region-layout";
 import { EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
-import { AiGuide } from "./AiGuide";
+import { GrandGuide } from "./AiGuide";
+import { getFacadeTexture } from "./facade-texture";
 import type { TechNode } from "./tech-layout";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { WorldPalette, WorldQuality } from "./theme";
@@ -178,6 +179,175 @@ function NexusCore({ palette, quality }: { palette: WorldPalette; quality: World
   );
 }
 
+/** Unique skyline anchor per district — tall, themed, instantly recognizable. */
+function DistrictLandmark({
+  id,
+  palette,
+}: {
+  id: string;
+  palette: WorldPalette;
+  quality: WorldQuality;
+}) {
+  const glow = { emissive: palette.structureEmissive, emissiveIntensity: 1.2, roughness: 0.35, metalness: 0.45 } as const;
+  const body = { color: palette.structurePrimary, roughness: 0.55, metalness: 0.4 } as const;
+  const accent = { color: palette.structureEmissive, emissive: palette.structureEmissive, emissiveIntensity: 1.9, roughness: 0.2, metalness: 0.4 } as const;
+
+  switch (id) {
+    case "archipelago":
+      // lighthouse spire — the voyage beacon
+      return (
+        <group>
+          <mesh position={[0, 4.5, 0]}>
+            <cylinderGeometry args={[0.35, 0.9, 9, 8]} />
+            <meshStandardMaterial {...body} />
+          </mesh>
+          <mesh position={[0, 9.6, 0]}>
+            <sphereGeometry args={[0.7, 16, 16]} />
+            <meshStandardMaterial {...accent} />
+          </mesh>
+          {[0, 1, 2].map((i) => {
+            const a = (i / 3) * Math.PI * 2;
+            return (
+              <mesh
+                key={i}
+                position={[Math.cos(a) * 1.6, 2.2, Math.sin(a) * 1.6]}
+                rotation={[0.5, -a, 0.4]}
+              >
+                <boxGeometry args={[0.28, 4.4, 0.28]} />
+                <meshStandardMaterial {...glow} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    case "technology":
+      // gyroscope mast — stacked orbital rings
+      return (
+        <group>
+          <mesh position={[0, 4, 0]}>
+            <cylinderGeometry args={[0.22, 0.5, 8, 8]} />
+            <meshStandardMaterial {...body} />
+          </mesh>
+          {[0, 1, 2].map((i) => (
+            <mesh
+              key={i}
+              position={[0, 3 + i * 2.2, 0]}
+              rotation={[Math.PI / 2.4 + i * 0.5, i * 0.7, 0]}
+            >
+              <torusGeometry args={[1.7 - i * 0.3, 0.07, 8, 40]} />
+              <meshStandardMaterial {...glow} />
+            </mesh>
+          ))}
+          <mesh position={[0, 9.2, 0]}>
+            <octahedronGeometry args={[0.5]} />
+            <meshStandardMaterial {...accent} />
+          </mesh>
+        </group>
+      );
+    case "ecosystem":
+      // branching spire — trunk with satellite limbs
+      return (
+        <group>
+          <mesh position={[0, 3.8, 0]}>
+            <cylinderGeometry args={[0.4, 0.8, 7.6, 8]} />
+            <meshStandardMaterial {...body} />
+          </mesh>
+          {[0, 1, 2, 3].map((i) => {
+            const a = (i / 4) * Math.PI * 2 + 0.4;
+            return (
+              <group key={i} rotation={[0, -a, 0]}>
+                <mesh position={[0, 5.4, 2.2]} rotation={[0.9, 0, 0]}>
+                  <cylinderGeometry args={[0.12, 0.22, 3.4, 6]} />
+                  <meshStandardMaterial {...glow} />
+                </mesh>
+                <mesh position={[0, 6.6, 3.6]}>
+                  <sphereGeometry args={[0.34, 12, 12]} />
+                  <meshStandardMaterial {...accent} />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+      );
+    case "knowledge":
+      // stepped ziggurat + floating crystal
+      return (
+        <group>
+          {[0, 1, 2, 3].map((i) => (
+            <mesh key={i} position={[0, 0.6 + i * 1.5, 0]}>
+              <boxGeometry args={[4.4 - i * 0.9, 1.4, 4.4 - i * 0.9]} />
+              <meshStandardMaterial {...i === 3 ? glow : body} />
+            </mesh>
+          ))}
+          <mesh position={[0, 7.6, 0]} rotation={[0.4, 0.3, 0]}>
+            <octahedronGeometry args={[0.65]} />
+            <meshStandardMaterial {...accent} />
+          </mesh>
+        </group>
+      );
+    case "architecture":
+      // great pyramid + antenna
+      return (
+        <group>
+          <mesh position={[0, 3.4, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <coneGeometry args={[3.1, 7, 4]} />
+            <meshStandardMaterial {...body} />
+          </mesh>
+          <mesh position={[0, 7.6, 0]}>
+            <cylinderGeometry args={[0.08, 0.08, 2.4, 6]} />
+            <meshStandardMaterial {...glow} />
+          </mesh>
+          <mesh position={[0, 8.9, 0]}>
+            <sphereGeometry args={[0.28, 12, 12]} />
+            <meshStandardMaterial {...accent} />
+          </mesh>
+        </group>
+      );
+    case "analysis":
+      // twin towers joined by a skybridge
+      return (
+        <group>
+          {[-1.1, 1.1].map((sx, i) => (
+            <group key={i} position={[sx, 0, 0]}>
+              <mesh position={[0, i === 0 ? 3.4 : 4.4, 0]}>
+                <boxGeometry args={[1.1, i === 0 ? 6.8 : 8.8, 1.1]} />
+                <meshStandardMaterial {...body} />
+              </mesh>
+              <mesh position={[0, (i === 0 ? 6.8 : 8.8) + 0.3, 0]}>
+                <boxGeometry args={[0.5, 0.5, 0.5]} />
+                <meshStandardMaterial {...accent} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 5.4, 0]}>
+            <boxGeometry args={[3.2, 0.35, 0.9]} />
+            <meshStandardMaterial {...glow} />
+          </mesh>
+        </group>
+      );
+    case "community":
+      // great dome + colonnade
+      return (
+        <group>
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[2.6, 2.9, 1, 20]} />
+            <meshStandardMaterial {...body} />
+          </mesh>
+          <mesh position={[0, 1, 0]}>
+            <sphereGeometry args={[2.5, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial {...glow} />
+          </mesh>
+          <mesh position={[0, 3.4, 0]}>
+            <sphereGeometry args={[0.4, 12, 12]} />
+            <meshStandardMaterial {...accent} />
+          </mesh>
+        </group>
+      );
+    default:
+      return null;
+  }
+}
+
 function DistrictPlatform({
   destination,
   palette,
@@ -238,6 +408,11 @@ function DistrictPlatform({
     return { bodies, caps };
   }, [x, z, radius, quality]);
 
+  const facade = useMemo(
+    () => getFacadeTexture(Math.abs(Math.round(x * 7 + z * 13)) % 3),
+    [x, z],
+  );
+
   const bodyRef = useRef<THREE.InstancedMesh>(null);
   const capRef = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -267,7 +442,6 @@ function DistrictPlatform({
     cap.instanceMatrix.needsUpdate = true;
   }, [city]);
 
-  const spireHeight = quality === "low" ? 4.5 : 6.5;
   const ringRef = useRef<THREE.Mesh>(null);
   const beaconRef = useRef<THREE.Mesh>(null);
   useFrame((state, delta) => {
@@ -344,27 +518,8 @@ function DistrictPlatform({
               blending={THREE.AdditiveBlending}
             />
           </mesh>
-          {/* central spire */}
-          <mesh position={[0, spireHeight / 2 + 0.4, 0]} castShadow={quality === "high"}>
-            <cylinderGeometry args={[0.28, 0.55, spireHeight, 8]} />
-            <meshStandardMaterial
-              color={palette.structurePrimary}
-              emissive={palette.structureEmissive}
-              emissiveIntensity={0.7}
-              roughness={0.4}
-              metalness={0.5}
-            />
-          </mesh>
-          <mesh position={[0, spireHeight + 0.6, 0]}>
-            <octahedronGeometry args={[0.42]} />
-            <meshStandardMaterial
-              color={palette.structureEmissive}
-              emissive={palette.structureEmissive}
-              emissiveIntensity={1.8}
-              roughness={0.2}
-              metalness={0.4}
-            />
-          </mesh>
+          {/* district landmark — unique tall anchor per district */}
+          <DistrictLandmark id={destination.id} palette={palette} quality={quality} />
         </group>
       ) : null}
 
@@ -378,11 +533,12 @@ function DistrictPlatform({
           >
             <boxGeometry args={[1, 1, 1]} />
             <meshStandardMaterial
-              color={palette.structurePrimary}
-              emissive={palette.structureEmissive}
-              emissiveIntensity={selected ? 0.4 : 0.22}
-              roughness={0.55}
-              metalness={0.4}
+              map={facade}
+              emissiveMap={facade}
+              emissive="#ffffff"
+              emissiveIntensity={selected ? 1.5 : 1.15}
+              roughness={0.6}
+              metalness={0.35}
             />
           </instancedMesh>
           {city.caps.length > 0 ? (
@@ -612,10 +768,15 @@ function CameraRig({
     }
     if (settled.current) return;
 
-    const target = new THREE.Vector3(focus.position[0], 3.5, focus.position[2]);
+    const isTall = focus.position[1] > 10;
+    const target = new THREE.Vector3(
+      focus.position[0],
+      isTall ? focus.position[1] : 3.5,
+      focus.position[2],
+    );
     const desired = new THREE.Vector3(
       focus.position[0] + 10,
-      12,
+      isTall ? focus.position[1] + 8 : 12,
       focus.position[2] + 14,
     );
     controlsRef.current.target.lerp(target, 1 - Math.exp(-delta * 2.5));
@@ -660,7 +821,7 @@ export default function NexusScene({
     <>
       <EnvironmentRig palette={palette} quality={quality} />
       <NexusCore palette={palette} quality={quality} />
-      <AiGuide
+      <GrandGuide
         palette={palette}
         quality={quality}
         selected={selectedId === "guide:nova"}
