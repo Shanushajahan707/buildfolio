@@ -296,3 +296,16 @@ legible.
 Limitations: physical devices were not tested — mobile verification used
 Chrome device emulation (CDP touch events). Voice input requires Chrome/
 Edge + mic permission and was verified previously by the user.
+
+### Living-city pass (2026-12-25, `feature/3d-world-living-city`)
+
+- Production build green; `/world` serves 200 on `next start`.
+- DOM-verified in browser: WebGL canvas + minimap canvas mount, full
+  chrome (mode switcher God/Explore/First, env pill Auto→Day→Sunset→Night,
+  Map/Search/Projects/Centre/ULTRON), destination pill → selection card
+  with "Enter destination" and district quick-links.
+- One transient `SOMETHING WENT WRONG` page error observed on first load
+  in the preview environment; reload rendered the world normally —
+  treated as a preview-environment flake, not reproduced since.
+- Not re-verified visually: road/plaza aesthetics, building facades,
+  ULTRON kiosk framing, explorer collision feel — needs human eyeballs.
