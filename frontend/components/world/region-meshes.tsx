@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { PathMonolith } from "./region-layout";
+import { prefersReducedMotion } from "./motion";
 import type { WorldPalette, WorldQuality } from "./theme";
 
 function mulberry32(seed: number): () => number {
@@ -53,7 +54,7 @@ function PathMonolithMesh({
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!prefersReducedMotion()) {
       group.rotation.y += delta * 0.4;
       group.position.y = Math.sin(performance.now() * 0.0009 + position[0]) * 0.3;
     }
@@ -334,7 +335,7 @@ export function EcosystemGrove({
   useFrame((state, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     group.rotation.y += delta * 0.05;
     void state;
   });

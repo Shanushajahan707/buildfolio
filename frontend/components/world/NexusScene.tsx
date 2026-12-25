@@ -26,6 +26,7 @@ import {
   environmentParams,
   type EnvironmentChoice,
 } from "./environment";
+import { prefersReducedMotion } from "./motion";
 
 function mulberry32(seed: number): () => number {
   let state = seed;
@@ -946,7 +947,7 @@ function TechNodeMesh({
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!prefersReducedMotion()) {
       group.rotation.y += delta * (selected ? 1.4 : 0.7);
     }
   });
@@ -1055,7 +1056,7 @@ function ParticleField({ palette, quality }: { palette: WorldPalette; quality: W
   useFrame((_, delta) => {
     const node = points.current;
     if (!node) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     node.rotation.y += delta * 0.012;
   });
 

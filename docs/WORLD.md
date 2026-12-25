@@ -255,9 +255,13 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 - `WorldLiteMap` replaces WebGL entirely for reduced-motion / data-saver
   users and via the Map toggle.
 - `prefers-reduced-motion` disables intro flight, auto-rotate, beacon
-  bob and grove spin; it also forces `low` quality.
+  bob and grove spin; it also forces `low` quality. The check is cached
+  (`motion.ts`) — animated instances previously ran `matchMedia` every
+  frame.
+- `low` quality additionally skips rooftop plant units and the
+  entrance portal's decorative glow meshes.
 - Instancing keeps draw calls flat: district cities (2/district), facade
-  windows, edge strips, grove nodes/stalks, skyline.
+  windows, floor bands, edge strips, grove nodes/stalks, skyline.
 
 ## Admin theme integration
 

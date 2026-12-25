@@ -143,10 +143,12 @@ function EntrancePortal({
   bounds,
   accent,
   palette,
+  lite = false,
 }: {
   bounds: { w: number; h: number; d: number };
   accent: string;
   palette: WorldPalette;
+  lite?: boolean;
 }) {
   const doorW = Math.min(1.1, bounds.w * 0.3);
   const doorH = Math.min(2.1, bounds.h * 0.4);
@@ -195,21 +197,25 @@ function EntrancePortal({
         />
       </mesh>
       {/* under-canopy glow */}
-      <mesh position={[0, doorY + doorH + 0.36, z + 0.34]}>
-        <boxGeometry args={[doorW + 0.7, 0.03, 0.5]} />
-        <meshBasicMaterial color={accent} transparent opacity={0.7} depthWrite={false} />
-      </mesh>
+      {lite ? null : (
+        <mesh position={[0, doorY + doorH + 0.36, z + 0.34]}>
+          <boxGeometry args={[doorW + 0.7, 0.03, 0.5]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.7} depthWrite={false} />
+        </mesh>
+      )}
       {/* door glow pool on the deck */}
-      <mesh position={[0, 0.05, z + 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[doorW * 1.1, 24]} />
-        <meshBasicMaterial
-          color={accent}
-          transparent
-          opacity={0.25}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </mesh>
+      {lite ? null : (
+        <mesh position={[0, 0.05, z + 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[doorW * 1.1, 24]} />
+          <meshBasicMaterial
+            color={accent}
+            transparent
+            opacity={0.25}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -510,7 +516,7 @@ function RoofPlant({
   );
 }
 
-function HqTower({ accent, palette, scale, seed }: BuildingProps) {
+function HqTower({ accent, palette, quality, scale, seed }: BuildingProps) {
   const bounds = ARCHETYPE_BOUNDS.hq;
   const podiumH = 0.7 * scale;
   const tiers = useMemo(() => {
@@ -543,19 +549,21 @@ function HqTower({ accent, palette, scale, seed }: BuildingProps) {
         accent={accent}
         palette={palette}
       />
-      <RoofPlant
-        top={tiers[2].y + tiers[2].h}
-        w={tiers[2].w}
-        d={tiers[2].d}
-        accent={accent}
-        palette={palette}
-        seed={seed}
-      />
+      {quality !== "low" ? (
+        <RoofPlant
+          top={tiers[2].y + tiers[2].h}
+          w={tiers[2].w}
+          d={tiers[2].d}
+          accent={accent}
+          palette={palette}
+          seed={seed}
+        />
+      ) : null}
     </group>
   );
 }
 
-function ResearchLab({ accent, palette, scale, seed }: BuildingProps) {
+function ResearchLab({ accent, palette, quality, scale, seed }: BuildingProps) {
   const bounds = ARCHETYPE_BOUNDS.lab;
   const w = bounds.w * scale;
   const d = bounds.d * scale;
@@ -604,12 +612,14 @@ function ResearchLab({ accent, palette, scale, seed }: BuildingProps) {
           metalness={0.3}
         />
       </mesh>
-      <RoofPlant top={h * 0.64} w={w} d={d} accent={accent} palette={palette} seed={seed} />
+      {quality !== "low" ? (
+        <RoofPlant top={h * 0.64} w={w} d={d} accent={accent} palette={palette} seed={seed} />
+      ) : null}
     </group>
   );
 }
 
-function MediaSpire({ accent, palette, scale, seed }: BuildingProps) {
+function MediaSpire({ accent, palette, quality, scale, seed }: BuildingProps) {
   const bounds = ARCHETYPE_BOUNDS.spire;
   const w = bounds.w * scale;
   const h = bounds.h * scale;
@@ -648,7 +658,9 @@ function MediaSpire({ accent, palette, scale, seed }: BuildingProps) {
         <sphereGeometry args={[0.14 * scale, 10, 10]} />
         <meshBasicMaterial color={accent} />
       </mesh>
-      <RoofPlant top={h} w={tiers[2].w} d={tiers[2].w} accent={accent} palette={palette} seed={seed} />
+      {quality !== "low" ? (
+        <RoofPlant top={h} w={tiers[2].w} d={tiers[2].w} accent={accent} palette={palette} seed={seed} />
+      ) : null}
     </group>
   );
 }
@@ -706,7 +718,7 @@ function CommunityHub({ accent, palette, scale, seed }: BuildingProps) {
   );
 }
 
-function CommandDeck({ accent, palette, scale, seed }: BuildingProps) {
+function CommandDeck({ accent, palette, quality, scale, seed }: BuildingProps) {
   const bounds = ARCHETYPE_BOUNDS.deck;
   const w = bounds.w * scale;
   const d = bounds.d * scale;
@@ -748,14 +760,16 @@ function CommandDeck({ accent, palette, scale, seed }: BuildingProps) {
           <meshStandardMaterial {...materialProps(accent, palette, 0.35)} />
         </mesh>
       ))}
-      <RoofPlant
-        top={h * 0.76 + 0.12}
-        w={w * 0.7}
-        d={d * 0.7}
-        accent={accent}
-        palette={palette}
-        seed={seed}
-      />
+      {quality !== "low" ? (
+        <RoofPlant
+          top={h * 0.76 + 0.12}
+          w={w * 0.7}
+          d={d * 0.7}
+          accent={accent}
+          palette={palette}
+          seed={seed}
+        />
+      ) : null}
     </group>
   );
 }
@@ -993,7 +1007,12 @@ export function ProjectBuildingMesh({
           />
           <FloorBands bounds={localBounds} accent={accent} />
           <EdgeStrips bounds={localBounds} accent={accent} />
-          <EntrancePortal bounds={localBounds} accent={accent} palette={palette} />
+          <EntrancePortal
+            bounds={localBounds}
+            accent={accent}
+            palette={palette}
+            lite={quality === "low"}
+          />
           <group position={[localBounds.w * 0.3, 0, 0]}>
             <RoofAntenna bounds={localBounds} accent={accent} palette={palette} />
           </group>
