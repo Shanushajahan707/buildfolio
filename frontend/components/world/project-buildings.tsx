@@ -362,236 +362,382 @@ function FacadeWindows({
   );
 }
 
-function HqTower({ accent, palette, scale, seed }: BuildingProps) {
-  const tiers = useMemo(() => {
-    const random = mulberry32(seed);
-    return [0, 1, 2].map((i) => ({
-      y: 0.6 + i * 1.5,
-      w: (2.6 - i * 0.6) * scale,
-      h: (1.4 + random() * 0.5) * scale,
-    }));
-  }, [seed, scale]);
+/** Low parapet rim around a roof edge — the detail that makes a box read as a building. */
+function RoofParapet({
+  w,
+  d,
+  y,
+  accent,
+  palette,
+}: {
+  w: number;
+  d: number;
+  y: number;
+  accent: string;
+  palette: WorldPalette;
+}) {
+  const t = 0.09;
+  const h = 0.28;
   return (
-    <group>
-      {tiers.map((tier, i) => (
-        <mesh key={i} position={[0, tier.y + tier.h / 2, 0]}>
-          <boxGeometry args={[tier.w, tier.h, tier.w]} />
-          <meshStandardMaterial {...materialProps(accent, palette, i === 2 ? 0.8 : 0.35)} />
+    <group position={[0, y, 0]}>
+      {(
+        [
+          [0, -d / 2 + t / 2, w, t],
+          [0, d / 2 - t / 2, w, t],
+          [-w / 2 + t / 2, 0, t, d - t * 2],
+          [w / 2 - t / 2, 0, t, d - t * 2],
+        ] as const
+      ).map(([x, z, bw, bd], i) => (
+        <mesh key={i} position={[x, h / 2, z]}>
+          <boxGeometry args={[bw, h, bd]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={accent}
+            emissiveIntensity={0.25}
+            roughness={0.6}
+            metalness={0.4}
+          />
         </mesh>
       ))}
-      <mesh position={[0, tiers[2].y + tiers[2].h + 0.5, 0]}>
-        <octahedronGeometry args={[0.5 * scale]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={1.8}
-          roughness={0.2}
-          metalness={0.4}
-        />
+    </group>
+  );
+}
+
+/** Small rooftop plant — AC units, vents, water tanks. Sells "occupied building". */
+function RoofPlant({
+  top,
+  w,
+  d,
+  accent,
+  palette,
+  seed,
+}: {
+  top: number;
+  w: number;
+  d: number;
+  accent: string;
+  palette: WorldPalette;
+  seed: number;
+}) {
+  const units = useMemo(() => {
+    const random = mulberry32(seed + 77);
+    return Array.from({ length: 3 }, () => ({
+      x: (random() - 0.5) * w * 0.45,
+      z: (random() - 0.5) * d * 0.45,
+      w: 0.35 + random() * 0.4,
+      h: 0.3 + random() * 0.45,
+      d: 0.35 + random() * 0.4,
+    }));
+  }, [w, d, seed]);
+  return (
+    <group position={[0, top, 0]}>
+      {units.map((u, i) => (
+        <mesh key={i} position={[u.x, u.h / 2, u.z]}>
+          <boxGeometry args={[u.w, u.h, u.d]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={accent}
+            emissiveIntensity={0.18}
+            roughness={0.7}
+            metalness={0.35}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function HqTower({ accent, palette, scale, seed }: BuildingProps) {
+  const bounds = ARCHETYPE_BOUNDS.hq;
+  const podiumH = 0.7 * scale;
+  const tiers = useMemo(() => {
+    const w = bounds.w * scale;
+    const d = bounds.d * scale;
+    const h = bounds.h * scale;
+    return [
+      { y: podiumH, w: w * 1.18, d: d * 1.18, h: h * 0.42 },
+      { y: podiumH + h * 0.42, w: w * 0.92, d: d * 0.92, h: h * 0.34 },
+      { y: podiumH + h * 0.76, w: w * 0.68, d: d * 0.68, h: h * 0.24 },
+    ];
+  }, [bounds, scale, podiumH]);
+  return (
+    <group>
+      {/* entrance podium */}
+      <mesh position={[0, podiumH / 2, 0]}>
+        <boxGeometry args={[bounds.w * scale * 1.3, podiumH, bounds.d * scale * 1.3]} />
+        <meshStandardMaterial {...materialProps(accent, palette, 0.22)} />
       </mesh>
+      {tiers.map((tier, i) => (
+        <mesh key={i} position={[0, tier.y + tier.h / 2, 0]}>
+          <boxGeometry args={[tier.w, tier.h, tier.d]} />
+          <meshStandardMaterial {...materialProps(accent, palette, i === 2 ? 0.55 : 0.3)} />
+        </mesh>
+      ))}
+      <RoofParapet
+        w={tiers[2].w}
+        d={tiers[2].d}
+        y={tiers[2].y + tiers[2].h}
+        accent={accent}
+        palette={palette}
+      />
+      <RoofPlant
+        top={tiers[2].y + tiers[2].h}
+        w={tiers[2].w}
+        d={tiers[2].d}
+        accent={accent}
+        palette={palette}
+        seed={seed}
+      />
     </group>
   );
 }
 
 function ResearchLab({ accent, palette, scale, seed }: BuildingProps) {
-  const pillars = useMemo(() => {
-    const random = mulberry32(seed);
-    return Array.from({ length: 6 }, (_, i) => {
-      const angle = (i / 6) * Math.PI * 2;
-      return {
-        x: Math.cos(angle) * 1.8 * scale,
-        z: Math.sin(angle) * 1.8 * scale,
-        h: (1.2 + random() * 0.8) * scale,
-      };
-    });
-  }, [seed, scale]);
+  const bounds = ARCHETYPE_BOUNDS.lab;
+  const w = bounds.w * scale;
+  const d = bounds.d * scale;
+  const h = bounds.h * scale;
+  const teeth = useMemo(() => {
+    const random = mulberry32(seed + 13);
+    return [0, 1, 2, 3].map((i) => ({
+      x: -w * 0.32 + (i / 3) * w * 0.64,
+      h: h * (0.16 + random() * 0.1),
+      ry: (random() - 0.5) * 0.35,
+    }));
+  }, [w, h, seed]);
   return (
     <group>
-      <mesh position={[0, 0.5 * scale, 0]}>
-        <cylinderGeometry args={[2.2 * scale, 2.4 * scale, 1 * scale, 24]} />
+      {/* main low block */}
+      <mesh position={[0, h * 0.32, 0]}>
+        <boxGeometry args={[w, h * 0.64, d]} />
         <meshStandardMaterial {...materialProps(accent, palette, 0.3)} />
       </mesh>
-      {pillars.map((p, i) => (
-        <mesh key={i} position={[p.x, p.h / 2 + 0.4, p.z]}>
-          <cylinderGeometry args={[0.12 * scale, 0.12 * scale, p.h, 8]} />
-          <meshStandardMaterial {...materialProps(accent, palette, 0.5)} />
+      {/* sawtooth roof monitors — the lab signature */}
+      {teeth.map((t, i) => (
+        <mesh
+          key={i}
+          position={[t.x, h * 0.64 + t.h / 2, 0]}
+          rotation={[0, 0, t.ry]}
+        >
+          <boxGeometry args={[w * 0.16, t.h, d * 0.8]} />
+          <meshStandardMaterial {...materialProps(accent, palette, 0.6)} />
         </mesh>
       ))}
-      <mesh position={[0, 1.9 * scale, 0]}>
-        <sphereGeometry args={[1.1 * scale, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <RoofParapet w={w} d={d} y={h * 0.64} accent={accent} palette={palette} />
+      {/* rooftop observatory dome */}
+      <mesh position={[w * 0.22, h * 0.64, -d * 0.15]}>
+        <cylinderGeometry args={[w * 0.12, w * 0.14, h * 0.12, 14]} />
+        <meshStandardMaterial {...materialProps(accent, palette, 0.4)} />
+      </mesh>
+      <mesh position={[w * 0.22, h * 0.64 + h * 0.12 + w * 0.05, -d * 0.15]}>
+        <sphereGeometry args={[w * 0.11, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
         <meshStandardMaterial
           color={accent}
           emissive={accent}
-          emissiveIntensity={0.55}
+          emissiveIntensity={0.7}
           transparent
-          opacity={0.55}
+          opacity={0.85}
           roughness={0.15}
           metalness={0.3}
         />
       </mesh>
-      <mesh position={[0, 3.4 * scale, 0]}>
-        <octahedronGeometry args={[0.4 * scale]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={2}
-          roughness={0.2}
-          metalness={0.4}
-        />
-      </mesh>
+      <RoofPlant top={h * 0.64} w={w} d={d} accent={accent} palette={palette} seed={seed} />
     </group>
   );
 }
 
 function MediaSpire({ accent, palette, scale, seed }: BuildingProps) {
-  const rings = useMemo(() => {
-    const random = mulberry32(seed);
-    return [0, 1, 2].map((i) => ({
-      y: (2.2 + i * 1.6 + random() * 0.5) * scale,
-      r: (1.6 - i * 0.35) * scale,
-    }));
-  }, [seed, scale]);
+  const bounds = ARCHETYPE_BOUNDS.spire;
+  const w = bounds.w * scale;
+  const h = bounds.h * scale;
+  const tiers = [
+    { y: 0, w: w, h: h * 0.42 },
+    { y: h * 0.42, w: w * 0.74, h: h * 0.34 },
+    { y: h * 0.76, w: w * 0.5, h: h * 0.24 },
+  ];
   return (
     <group>
-      <mesh position={[0, 3.4 * scale, 0]}>
-        <cylinderGeometry args={[0.28 * scale, 0.55 * scale, 6.8 * scale, 8]} />
-        <meshStandardMaterial {...materialProps(accent, palette, 0.45)} />
-      </mesh>
-      {rings.map((ring, i) => (
-        <mesh key={i} rotation={[Math.PI / 2, 0, 0]} position={[0, ring.y, 0]}>
-          <torusGeometry args={[ring.r, 0.06 * scale, 8, 32]} />
-          <meshStandardMaterial
-            color={accent}
-            emissive={accent}
-            emissiveIntensity={1.4}
-            roughness={0.3}
-            metalness={0.5}
-          />
+      {tiers.map((tier, i) => (
+        <mesh key={i} position={[0, tier.y + tier.h / 2, 0]}>
+          <boxGeometry args={[tier.w, tier.h, tier.w * (1 - i * 0.12)]} />
+          <meshStandardMaterial {...materialProps(accent, palette, 0.35 + i * 0.15)} />
         </mesh>
       ))}
-      <mesh position={[0, 7.2 * scale, 0]}>
-        <sphereGeometry args={[0.35 * scale, 12, 12]} />
+      <RoofParapet
+        w={tiers[2].w}
+        d={tiers[2].w}
+        y={tiers[2].y + tiers[2].h}
+        accent={accent}
+        palette={palette}
+      />
+      {/* broadcast mast rising from the crown */}
+      <mesh position={[0, h + 0.7, 0]}>
+        <cylinderGeometry args={[0.05 * scale, 0.1 * scale, 1.4 * scale, 6]} />
         <meshStandardMaterial
-          color={accent}
+          color={palette.structurePrimary}
           emissive={accent}
-          emissiveIntensity={2.2}
-          roughness={0.2}
-          metalness={0.4}
+          emissiveIntensity={0.5}
+          roughness={0.4}
+          metalness={0.6}
         />
       </mesh>
+      <mesh position={[0, h + 1.5, 0]}>
+        <sphereGeometry args={[0.14 * scale, 10, 10]} />
+        <meshBasicMaterial color={accent} />
+      </mesh>
+      <RoofPlant top={h} w={tiers[2].w} d={tiers[2].w} accent={accent} palette={palette} seed={seed} />
     </group>
   );
 }
 
 function CommunityHub({ accent, palette, scale, seed }: BuildingProps) {
-  const pods = useMemo(() => {
-    const random = mulberry32(seed);
-    return Array.from({ length: 7 }, (_, i) => {
-      const angle = (i / 7) * Math.PI * 2;
-      const r = (2.4 + random() * 0.6) * scale;
-      return {
-        x: Math.cos(angle) * r,
-        z: Math.sin(angle) * r,
-        h: (1 + random() * 0.9) * scale,
-      };
-    });
-  }, [seed, scale]);
+  const bounds = ARCHETYPE_BOUNDS.hub;
+  const w = bounds.w * scale;
+  const d = bounds.d * scale;
+  const h = bounds.h * scale;
+  const columns = useMemo(() => {
+    const random = mulberry32(seed + 31);
+    const n = 6;
+    return Array.from({ length: n }, (_, i) => ({
+      x: -w * 0.32 + (i / (n - 1)) * w * 0.64,
+      h: h * (0.55 + random() * 0.2),
+    }));
+  }, [w, h, seed]);
   return (
     <group>
-      <mesh position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[3.2 * scale, 3.4 * scale, 0.7, 28]} />
+      {/* main hall block */}
+      <mesh position={[0, h * 0.36, -d * 0.04]}>
+        <boxGeometry args={[w * 0.86, h * 0.72, d * 0.82]} />
         <meshStandardMaterial {...materialProps(accent, palette, 0.3)} />
       </mesh>
-      {pods.map((pod, i) => (
-        <mesh key={i} position={[pod.x, pod.h / 2 + 0.6, pod.z]}>
-          <boxGeometry args={[0.7 * scale, pod.h, 0.7 * scale]} />
-          <meshStandardMaterial {...materialProps(accent, palette, 0.55)} />
+      {/* portico: colonnade + flat canopy slab across the front */}
+      <group position={[0, 0, d * 0.44]}>
+        {columns.map((c, i) => (
+          <mesh key={i} position={[c.x, c.h / 2, 0]}>
+            <cylinderGeometry args={[0.09 * scale, 0.11 * scale, c.h, 8]} />
+            <meshStandardMaterial {...materialProps(accent, palette, 0.5)} />
+          </mesh>
+        ))}
+        <mesh position={[0, h * 0.62, 0]}>
+          <boxGeometry args={[w * 0.72, h * 0.1, d * 0.24]} />
+          <meshStandardMaterial {...materialProps(accent, palette, 0.45)} />
         </mesh>
-      ))}
-      <mesh position={[0, 1.6 * scale, 0]}>
-        <sphereGeometry args={[0.55 * scale, 16, 16]} />
+      </group>
+      {/* hip roof — four-sided pyramid cap */}
+      <mesh position={[0, h * 0.72 + h * 0.14, -d * 0.04]} rotation={[0, Math.PI / 4, 0]}>
+        <coneGeometry args={[Math.max(w, d) * 0.48, h * 0.28, 4]} />
         <meshStandardMaterial
-          color={accent}
+          color={palette.structurePrimary}
           emissive={accent}
-          emissiveIntensity={1.6}
-          roughness={0.2}
-          metalness={0.4}
+          emissiveIntensity={0.4}
+          roughness={0.5}
+          metalness={0.5}
         />
+      </mesh>
+      {/* ridge crest light */}
+      <mesh position={[0, h * 0.72 + h * 0.29, -d * 0.04]}>
+        <sphereGeometry args={[0.16 * scale, 10, 10]} />
+        <meshBasicMaterial color={accent} />
       </mesh>
     </group>
   );
 }
 
 function CommandDeck({ accent, palette, scale, seed }: BuildingProps) {
-  const fins = useMemo(() => {
-    const random = mulberry32(seed);
-    return [0, 1, 2, 3].map((i) => ({
-      angle: (i / 4) * Math.PI * 2 + random() * 0.4,
-      h: (2 + random() * 1.4) * scale,
+  const bounds = ARCHETYPE_BOUNDS.deck;
+  const w = bounds.w * scale;
+  const d = bounds.d * scale;
+  const h = bounds.h * scale;
+  const bulkheads = useMemo(() => {
+    const random = mulberry32(seed + 57);
+    return [0, 1].map(() => ({
+      x: (random() - 0.5) * w * 0.4,
+      z: (random() - 0.5) * d * 0.3,
+      w: w * (0.22 + random() * 0.12),
+      h: h * (0.1 + random() * 0.08),
+      d: d * (0.18 + random() * 0.1),
     }));
-  }, [seed, scale]);
+  }, [w, d, h, seed]);
   return (
     <group>
-      <mesh position={[0, 0.5 * scale, 0]}>
-        <cylinderGeometry args={[2.8 * scale, 3 * scale, 1 * scale, 8]} />
-        <meshStandardMaterial {...materialProps(accent, palette, 0.3)} />
+      {/* main slab */}
+      <mesh position={[0, h * 0.38, 0]}>
+        <boxGeometry args={[w, h * 0.76, d]} />
+        <meshStandardMaterial {...materialProps(accent, palette, 0.28)} />
       </mesh>
-      <mesh position={[0, 1.9 * scale, 0]}>
-        <boxGeometry args={[1.6 * scale, 1.8 * scale, 1.6 * scale]} />
-        <meshStandardMaterial {...materialProps(accent, palette, 0.5)} />
-      </mesh>
-      {fins.map((fin, i) => (
-        <mesh
-          key={i}
-          position={[Math.cos(fin.angle) * 2.2 * scale, fin.h / 2 + 0.8, Math.sin(fin.angle) * 2.2 * scale]}
-          rotation={[0, -fin.angle, 0.25]}
-        >
-          <boxGeometry args={[0.25 * scale, fin.h, 1.1 * scale]} />
-          <meshStandardMaterial {...materialProps(accent, palette, 0.7)} />
-        </mesh>
-      ))}
-      <mesh position={[0, 3.4 * scale, 0]}>
-        <octahedronGeometry args={[0.45 * scale]} />
+      {/* recessed top deck */}
+      <mesh position={[0, h * 0.76 + 0.06, 0]}>
+        <boxGeometry args={[w * 0.82, 0.12, d * 0.82]} />
         <meshStandardMaterial
-          color={accent}
+          color={palette.structureEmissive}
           emissive={accent}
-          emissiveIntensity={1.8}
-          roughness={0.2}
+          emissiveIntensity={0.5}
+          roughness={0.4}
           metalness={0.4}
         />
       </mesh>
+      {/* parapet around the deck edge */}
+      <RoofParapet w={w * 0.94} d={d * 0.94} y={h * 0.76 + 0.1} accent={accent} palette={palette} />
+      {/* rooftop bulkheads */}
+      {bulkheads.map((b, i) => (
+        <mesh key={i} position={[b.x, h * 0.76 + 0.12 + b.h / 2, b.z]}>
+          <boxGeometry args={[b.w, b.h, b.d]} />
+          <meshStandardMaterial {...materialProps(accent, palette, 0.35)} />
+        </mesh>
+      ))}
+      <RoofPlant
+        top={h * 0.76 + 0.12}
+        w={w * 0.7}
+        d={d * 0.7}
+        accent={accent}
+        palette={palette}
+        seed={seed}
+      />
     </group>
   );
 }
 
 function DevStack({ accent, palette, scale, seed }: BuildingProps) {
+  const bounds = ARCHETYPE_BOUNDS.stack;
   const blocks = useMemo(() => {
-    const random = mulberry32(seed);
-    return Array.from({ length: 8 }, () => ({
-      x: (random() - 0.5) * 2.4 * scale,
-      z: (random() - 0.5) * 2.4 * scale,
-      h: (0.8 + random() * 2.6) * scale,
-      w: (0.5 + random() * 0.5) * scale,
-    }));
-  }, [seed, scale]);
+    const random = mulberry32(seed + 91);
+    // A small complex: shared podium + 3 offset towers of varying height.
+    const podium = { w: bounds.w * scale * 1.25, h: 0.5 * scale, d: bounds.d * scale * 1.25 };
+    const towers = [0, 1, 2].map((i) => {
+      const angle = (i / 3) * Math.PI * 2 + random() * 0.5;
+      const r = bounds.w * scale * 0.28;
+      const h = bounds.h * scale * (0.45 + random() * 0.4);
+      return {
+        x: Math.cos(angle) * r,
+        z: Math.sin(angle) * r,
+        w: bounds.w * scale * (0.42 + random() * 0.2),
+        d: bounds.d * scale * (0.42 + random() * 0.2),
+        h,
+      };
+    });
+    return { podium, towers };
+  }, [bounds, scale, seed]);
   return (
     <group>
-      {blocks.map((block, i) => (
-        <mesh key={i} position={[block.x, block.h / 2 + 0.4, block.z]}>
-          <boxGeometry args={[block.w, block.h, block.w]} />
-          <meshStandardMaterial {...materialProps(accent, palette, 0.4 + (i % 3) * 0.15)} />
-        </mesh>
-      ))}
-      <mesh position={[0, 3.6 * scale, 0]}>
-        <torusGeometry args={[0.9 * scale, 0.05 * scale, 8, 24]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={1.5}
-          roughness={0.3}
-          metalness={0.5}
-        />
+      <mesh position={[0, blocks.podium.h / 2, 0]}>
+        <boxGeometry args={[blocks.podium.w, blocks.podium.h, blocks.podium.d]} />
+        <meshStandardMaterial {...materialProps(accent, palette, 0.2)} />
       </mesh>
+      {blocks.towers.map((t, i) => (
+        <group key={i}>
+          <mesh position={[t.x, blocks.podium.h + t.h / 2, t.z]}>
+            <boxGeometry args={[t.w, t.h, t.d]} />
+            <meshStandardMaterial {...materialProps(accent, palette, 0.32 + i * 0.1)} />
+          </mesh>
+          <RoofParapet
+            w={t.w}
+            d={t.d}
+            y={blocks.podium.h + t.h}
+            accent={accent}
+            palette={palette}
+          />
+        </group>
+      ))}
     </group>
   );
 }
@@ -690,7 +836,8 @@ export function ProjectBuildingMesh({
           depthWrite={false}
         />
       </mesh>
-      {/* invisible bounding volume — whole building is clickable/hoverable */}
+      {/* invisible bounding volume — whole building is clickable/hoverable.
+          Slightly oversized for forgiving touch selection. */}
       <mesh
         position={[0, bounds.h / 2 + 0.6, 0]}
         onClick={handleClick}
@@ -704,9 +851,23 @@ export function ProjectBuildingMesh({
           handleOut();
         }}
       >
-        <cylinderGeometry args={[Math.max(bounds.w, bounds.d) * 0.75, Math.max(bounds.w, bounds.d) * 0.75, bounds.h + 4, 12]} />
+        <cylinderGeometry args={[Math.max(bounds.w, bounds.d) * 0.9, Math.max(bounds.w, bounds.d) * 0.9, bounds.h + 5, 12]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+      {/* selection beam — unmistakable "you are here" marker */}
+      {selected ? (
+        <mesh position={[0, (bounds.h + 5) / 2, 0]}>
+          <cylinderGeometry args={[0.35, 0.6, bounds.h + 5, 12, 1, true]} />
+          <meshBasicMaterial
+            color={accent}
+            transparent
+            opacity={0.3}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+      ) : null}
       <group ref={bodyRef} position={[0, 0.4, 0]}>
         <Building
           accent={accent}

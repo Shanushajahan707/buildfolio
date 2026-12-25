@@ -25,26 +25,55 @@ function useExplorerDriver(mode: ExplorerMode) {
   const position = useRef(new THREE.Vector3(10, 0, 18));
   const velocity = useRef(new THREE.Vector3());
   const characterRef = useRef<THREE.Group>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => keys.current.add(event.code);
-    const onKeyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
-    const onMouseMove = (event: MouseEvent) => {
-      if (document.pointerLockElement !== gl.domElement) return;
-      yaw.current -= event.movementX * 0.0024;
+    const applyLook = (dx: number, dy: number, scale: number) => {
+      yaw.current -= dx * scale;
       pitch.current = THREE.MathUtils.clamp(
-        pitch.current - event.movementY * 0.0022,
+        pitch.current - dy * scale,
         -1.2,
         1.2,
       );
     };
+    const onKeyDown = (event: KeyboardEvent) => keys.current.add(event.code);
+    const onKeyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
+    const onMouseMove = (event: MouseEvent) => {
+      // Pointer lock gives smooth FPS-style look; when it is unavailable
+      // (embedded preview, denied permission) fall back to drag-to-look.
+      if (document.pointerLockElement === gl.domElement) {
+        applyLook(event.movementX, event.movementY, 0.0024);
+        return;
+      }
+      const d = drag.current;
+      if (!d) return;
+      applyLook(event.clientX - d.x, event.clientY - d.y, 0.005);
+      drag.current = { x: event.clientX, y: event.clientY };
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.button === 0) {
+        drag.current = { x: event.clientX, y: event.clientY };
+      }
+    };
+    const onPointerUp = () => {
+      drag.current = null;
+    };
+    const onPointerCancel = () => {
+      drag.current = null;
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("mousemove", onMouseMove);
+    gl.domElement.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("mousemove", onMouseMove);
+      gl.domElement.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
     };
   }, [gl]);
 

@@ -32,11 +32,15 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         <AnalyticsTracker />
         <WebVitals />
       </Suspense>
-      <SiteHeader />
+      <Suspense fallback={null}>
+        <SiteHeader />
+      </Suspense>
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      <Suspense fallback={null}>
+        <SiteFooter />
+      </Suspense>
     </>
   );
 }

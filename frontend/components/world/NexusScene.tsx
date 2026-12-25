@@ -9,12 +9,17 @@ import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import type { ProjectIsland } from "./project-layout";
 import { ProjectBuildingMesh } from "./project-buildings";
 import type { PathMonolith } from "./region-layout";
-import { EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
+import { EcosystemGrove, EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
 import { GrandGuide } from "./AiGuide";
 import { getFacadeTexture } from "./facade-texture";
 import type { TechNode } from "./tech-layout";
 import type { EcosystemGraph } from "@/types/ecosystem";
-import type { WorldPalette, WorldQuality } from "./theme";
+import {
+  worldFogRange,
+  worldLightBoost,
+  type WorldPalette,
+  type WorldQuality,
+} from "./theme";
 
 function mulberry32(seed: number): () => number {
   let state = seed;
@@ -47,23 +52,24 @@ interface SceneProps {
   onSelectGuide: () => void;
   orbitEnabled: boolean;
   autoRotate: boolean;
+  flightRef?: React.RefObject<boolean>;
 }
 
 function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPalette; quality: WorldQuality; starsEnabled: boolean }) {
-  const fogNear = quality === "low" ? 14 : 10;
-  const fogFar = quality === "low" ? 46 : 70;
+  const [fogNear, fogFar] = worldFogRange(quality);
+  const boost = worldLightBoost(quality);
   return (
     <>
       <color attach="background" args={[palette.skyTop]} />
       <fog attach="fog" args={[palette.fogColor, fogNear, fogFar]} />
-      <ambientLight color={palette.ambient} intensity={palette.lightIntensity * 0.7} />
+      <ambientLight color={palette.ambient} intensity={palette.lightIntensity * 0.7 * boost} />
       <hemisphereLight
-        args={[palette.skyBottom, palette.terrainBase, palette.lightIntensity * 0.5]}
+        args={[palette.skyBottom, palette.terrainBase, palette.lightIntensity * 0.5 * boost]}
       />
       <directionalLight
         position={[18, 26, 12]}
         color={palette.key}
-        intensity={palette.lightIntensity * 1.6}
+        intensity={palette.lightIntensity * 1.6 * (quality === "low" ? 1.15 : 1)}
         castShadow={quality === "high"}
         shadow-mapSize={[1024, 1024]}
       />
@@ -878,23 +884,45 @@ function ParticleField({ palette, quality }: { palette: WorldPalette; quality: W
 
 export type WorldControlsRef = React.RefObject<OrbitControlsImpl | null>;
 
+/** Keeps the orbit target inside the city so panning can't lose the world. */
+function BoundsRig({ controlsRef }: { controlsRef: WorldControlsRef }) {
+  useFrame(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const target = controls.target;
+    target.x = THREE.MathUtils.clamp(target.x, -58, 58);
+    target.z = THREE.MathUtils.clamp(target.z, -58, 58);
+    target.y = THREE.MathUtils.clamp(target.y, 0, 42);
+  });
+  return null;
+}
+
 function CameraRig({
   focus,
   controlsRef,
+  flightRef,
 }: {
   focus: WorldDestination | null;
   controlsRef: WorldControlsRef;
+  flightRef?: React.RefObject<boolean>;
 }) {
   const settled = useRef(false);
   const lastFocusId = useRef<string | null>(null);
 
   useFrame((state, delta) => {
-    if (!focus || !controlsRef.current) return;
+    if (!focus || !controlsRef.current) {
+      if (flightRef) flightRef.current = false;
+      return;
+    }
     if (lastFocusId.current !== focus.id) {
       lastFocusId.current = focus.id;
       settled.current = false;
     }
-    if (settled.current) return;
+    if (settled.current) {
+      if (flightRef) flightRef.current = false;
+      return;
+    }
+    if (flightRef) flightRef.current = true;
 
     const isTall = focus.position[1] > 10;
     const target = new THREE.Vector3(
@@ -943,10 +971,16 @@ export default function NexusScene({
   orbitEnabled,
   autoRotate,
   controlsRef,
+  flightRef,
 }: SceneProps & {
   focus: WorldDestination | null;
   controlsRef: WorldControlsRef;
+  flightRef?: React.RefObject<boolean>;
 }) {
+  const ecoAnchor =
+    WORLD_DESTINATIONS.find((d) => d.id === "ecosystem")?.position ??
+    ([-28, 0, -16] as [number, number, number]);
+
   return (
     <>
       <EnvironmentRig palette={palette} quality={quality} starsEnabled={starsEnabled} />
@@ -996,14 +1030,21 @@ export default function NexusScene({
         onSelect={onSelectPath}
       />
       {ecoGraph ? (
-        <EcosystemWeb
-          graph={ecoGraph}
-          satellites={ecoSatellites}
-          palette={palette}
-          quality={quality}
-          selectedId={selectedId}
-          onSelectNode={onSelectEcoNode}
-        />
+        <>
+          <EcosystemGrove
+            position={ecoAnchor}
+            palette={palette}
+            quality={quality}
+          />
+          <EcosystemWeb
+            graph={ecoGraph}
+            satellites={ecoSatellites}
+            palette={palette}
+            quality={quality}
+            selectedId={selectedId}
+            onSelectNode={onSelectEcoNode}
+          />
+        </>
       ) : null}
       {particlesEnabled ? (
         <ParticleField palette={palette} quality={quality} />
@@ -1016,12 +1057,14 @@ export default function NexusScene({
         autoRotateSpeed={0.5}
         enableDamping
         dampingFactor={0.08}
-        minDistance={quality === "low" ? 16 : 10}
-        maxDistance={130}
+        rotateSpeed={0.75}
+        minDistance={quality === "low" ? 14 : 9}
+        maxDistance={110}
         maxPolarAngle={Math.PI / 2.15}
         target={[0, 8, 0]}
       />
-      <CameraRig focus={focus} controlsRef={controlsRef} />
+      <BoundsRig controlsRef={controlsRef} />
+      <CameraRig focus={focus} controlsRef={controlsRef} flightRef={flightRef} />
     </>
   );
 }
