@@ -1685,3 +1685,28 @@ Spec: central AI guide, per-project archetype buildings, connected navigation, a
 - Known platform limits (documented for visitors): Web Speech API requires Chrome/Edge, internet access, and a secure context (localhost or HTTPS); Firefox/Safari hide the mic button automatically.
 - Perf check: all public routes 200 and <1s warm on dev; production build green (52 routes).
 - Verified: tsc ✓, eslint ✓, `next build` ✓.
+
+### Production data reset — dev wipe & 15 real projects seeded (2026-12-24)
+
+- Wiped all dev-stage collections from MongoDB via admin API session; kept only `admin_users` and `themes`. `project_playgrounds` was kept briefly, then dropped after confirming the single playground was orphaned (its parent project was deleted; playgrounds are per-project and cannot be re-parented).
+- Created 15 real portfolio projects through the hosted admin console API (`POST /api-proxy/admin/projects`), each with full metadata: descriptions, technology stacks, accent colors, links (live/GitHub), gallery sections, story timelines, and metrics.
+- `publishedAt` set to each repository's first-commit date (looked up via GitHub API), not the creation date.
+- Projects (slug — status):
+  - `netflix-clone-angular` — published (GitHub only)
+  - `zomato-clone` — published (GitHub Pages live)
+  - `egrantz-3-clone` — published (GitHub Pages live)
+  - `fortnite-responsive-clone` — published (GitHub Pages live)
+  - `todo-app-angular` — published (GitHub only)
+  - `blood-bank-management-system` — published (GitHub only)
+  - `icare-welfare-management-system` — published (GitHub only)
+  - `mean-auth-app` — published (GitHub only)
+  - `ecommerce-ecart` — published (GitHub only)
+  - `notes-app` — published (GitHub only)
+  - `weather-app` — published (Vercel live, frontend + backend repos)
+  - `product-management-system` — draft (live link pending from owner)
+  - `capture` — published (Vercel live, frontend + backend repos, 9-milestone timeline)
+  - `hal` — published (Vercel live)
+  - `belles-avenue` — published (Vercel live)
+  - `belles-avenue-rental` — published (Vercel live; includes business-impact section — 10k+/month revenue, replaced Excel-based management; 133 commits shown as metric with 7 curated milestones)
+- Public pages cache ~60s in production (`cacheLife` revalidate), so new projects appear on `/projects` after a short delay.
+- Pending idea (not implemented): auto-sync `story.timeline` from GitHub commit history — proposed as a "Sync timeline from GitHub" button in the admin project editor, with optional `GITHUB_TOKEN` for private repos.
