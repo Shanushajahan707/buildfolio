@@ -3,7 +3,15 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Link from "next/link";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { PublicLearningPathSummary } from "@/types/learning-path";
 import type {
@@ -33,6 +41,12 @@ import {
 import { GuidePanel, type GuideMessage } from "./GuidePanel";
 import { respond as guideRespond } from "./guide-brain";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
+import {
+  CompassProbe,
+  WorldCompass,
+  WorldHints,
+  WorldMinimap,
+} from "./navigation";
 import {
   detectWorldQuality,
   qualityDpr,
@@ -84,7 +98,7 @@ function guideToSelection(): WorldSelection {
     id: "guide:ultron",
     label: `${GUIDE_NAME} — AI Exploration Guide`,
     description: GUIDE_WELCOME,
-    position: [0, 36, 0],
+    position: [8, 4, 10],
     href: null,
   };
 }
@@ -490,6 +504,11 @@ function WorldOverlay({
   guideMessages,
   guideSuggestions,
   onGuideSend,
+  compassNeedleRef,
+  islands,
+  minimapAccent,
+  onPickIsland,
+  onPickDestination,
 }: {
   quality: WorldQuality;
   mode: WorldMode;
@@ -513,6 +532,11 @@ function WorldOverlay({
   guideMessages: GuideMessage[];
   guideSuggestions: GuideSuggestion[];
   onGuideSend: (text: string) => void;
+  compassNeedleRef: RefObject<HTMLDivElement | null>;
+  islands: ProjectIsland[];
+  minimapAccent: string;
+  onPickIsland: (island: ProjectIsland) => void;
+  onPickDestination: (destination: WorldDestination) => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
@@ -531,6 +555,9 @@ function WorldOverlay({
                 ? "Drag to orbit · scroll to zoom · click a beacon."
                 : "Drag to explore · pinch to zoom · tap a beacon."}
           </p>
+          <div className="mt-2">
+            <WorldCompass needleRef={compassNeedleRef} />
+          </div>
         </div>
         <div className="flex max-w-[60%] flex-wrap items-center justify-end gap-1.5">
           {finePointer ? (
@@ -757,6 +784,21 @@ function WorldOverlay({
           </button>
         ))}
       </div>
+
+      {!selected ? (
+        <>
+          <div className="pointer-events-none absolute bottom-40 right-3 sm:bottom-44 sm:right-4">
+            <WorldMinimap
+              islands={islands}
+              selectedId={null}
+              accent={minimapAccent}
+              onPickDestination={onPickDestination}
+              onPickIsland={onPickIsland}
+            />
+          </div>
+          <WorldHints />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -787,6 +829,7 @@ export default function WorldCanvas({
   const [projectsOpen, setProjectsOpen] = useState(false);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const flightRef = useRef(false);
+  const needleRef = useRef<HTMLDivElement>(null);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
@@ -924,6 +967,7 @@ export default function WorldCanvas({
         >
           <IntroRig />
           <ZoomRig zoom={zoom} controlsRef={controlsRef} flightRef={flightRef} />
+          <CompassProbe needleRef={needleRef} />
           <NexusScene
             palette={palette}
             quality={quality}
@@ -983,6 +1027,11 @@ export default function WorldCanvas({
           mapMode={mapMode}
           onToggleMap={() => setMapMode((m) => !m)}
           guideEnabled={guideEnabled}
+          compassNeedleRef={needleRef}
+          islands={visibleIslands}
+          minimapAccent={palette.structureEmissive}
+          onPickIsland={(island) => setSelected(islandToSelection(island))}
+          onPickDestination={(destination) => setSelected(destination)}
         />
         {projectsOpen ? (
           <WorldProjectsPanel

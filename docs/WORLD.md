@@ -47,7 +47,12 @@ frontend/
 │   ├── theme.ts                       # Palette resolution, quality detection, DPR, fog, light boost
 │   ├── facade-texture.ts              # Procedural canvas window-facade texture (3 cached variants)
 │   ├── WorldLiteMap.tsx               # DOM fallback map (reduced-motion / save-data / 2g / Map toggle)
-│   └── ExplorerRig.tsx                # First/third-person WASD + pointer-lock explorer modes (fine pointers only)
+│   ├── ExplorerRig.tsx                # First/third-person WASD + pointer-lock explorer modes (fine pointers only)
+│   ├── navigation.tsx                 # CompassProbe/WorldCompass, WorldMinimap, WorldHints onboarding
+│   └── city/
+│       ├── city-layout.ts             # Deterministic street plan: hub spokes + ring road, plazas,
+│       │                              #   lamps, trees, parks, ponds, lane dashes (quality-scaled)
+│       └── CityGround.tsx             # Instanced ground detail + click-to-travel surface
 └── components/public/SiteHeader.tsx / SiteFooter.tsx
                                      # Hidden on /world so the world is truly full-screen
 ```
@@ -58,21 +63,33 @@ frontend/
 
 - **EnvironmentRig** — background color, linear fog (quality-scaled),
   ambient + hemisphere + directional lights, optional starfield, ground
-  disc, grid, orbit rings. Point lights only on `high` quality; `low`
+  disc. Point lights only on `high` quality; `low`
   quality receives an ambient/hemisphere boost instead so mobile stays
   readable.
-- **NexusCore** — the Central Hub: tiered glowing-rimmed base, instanced
-  capital skyline (real windowed facade texture), super-spire with energy
-  bands, orbital rings and crown.
-- **GrandGuide (ULTRON)** — colossal additive hologram projected above the
-  spire crown (~y30) with halo rings, visor, emitter beam and floating
-  nameplate sprite. Click target opens the guide console.
-- **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry gets an
-  arcology platform: keel, deck, rim ring, holo beam, a unique
-  `DistrictLandmark` silhouette (lighthouse, gyroscope, branching spire,
-  ziggurat, pyramid, twin towers, dome), an instanced city of 45–150
-  windowed buildings (2 draw calls per district), a pulsing beacon and a
-  clickable beacon mesh.
+- **CityGround** — street-level city detail rendered on the ground disc:
+  a road network (hub-and-spoke + ring road between districts), glowing
+  edge lines and dashed centre lines, district plazas with selection
+  rings and curb blocks, parks with ponds, street lamps and trees — all
+  instanced (~13 draw calls total, counts scale with quality). Clicking a plaza or
+  a road flies the camera to that district (`event.delta` guards against
+  orbit-drags).
+- **NexusCore** — the Central Hub: three stepped plaza terraces, an
+  instanced windowed skyline on the middle terrace (entrance forecourt
+  kept open), a glass headquarters tower with emissive corner fins,
+  antenna mast and crown beacon, orbital rings, and a grand entrance
+  gatehouse with lit walkway facing the Project Archipelago.
+- **GrandGuide (ULTRON)** — a ground-level kiosk hologram on the hub
+  forecourt (~y8): dais platform, emitter beam, visor, emitter rings
+  and floating nameplate sprite ("Spectral SC" Google Font, loaded at
+  runtime with a serif fallback). Click target opens the guide console.
+- **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry is now a
+  ground-level neighborhood on its CityGround plaza: a unique
+  `DistrictLandmark` silhouette at the center (lighthouse, gyroscope,
+  branching spire, ziggurat, pyramid, twin towers, dome), a street-grid
+  city of instanced windowed buildings on rotated blocks with real
+  avenues (cross streets left open, taller toward the landmark, kept
+  clear of the road network — 2 draw calls per district), a pulsing
+  beacon above the landmark and a clickable beacon mesh.
 - **ProjectBuildingMesh × N** — one per project island (see below).
 - **TechNodeMesh × N** — rotating emissive octahedra on stalks, colored by
   technology category.
@@ -157,6 +174,12 @@ selected — an additive light beam plus enlarged beacon/ring.
   (first-person WASD + pointer-lock mouse look).
 - Chrome pills: zoom −/+, Map, Search, Projects, ◎ Centre, ✦ ULTRON, Exit.
 - Click empty space (tap, not drag) clears the selection.
+- **Compass** (top-left) shows camera heading; **minimap** (right edge)
+  plots districts, projects and roads — tap a dot to travel.
+- **Click-to-travel**: clicking a district plaza or road segment selects
+  that destination (drag-orbits don't trigger it).
+- First visit shows a 3-step onboarding hint card (persisted in
+  localStorage).
 
 ### Mobile / tablet (coarse pointer)
 
@@ -205,9 +228,9 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 
 | Tier | DPR | Shadows | Stars | City buildings/district | Project islands cap | Particles |
 | --- | --- | --- | --- | --- | --- | --- |
-| high | ≤2 | on | 2200 | 150 | 36 | 1200 |
-| balanced | ≤1.5 | off | 1200 | 90 | 28 | 600 |
-| low | 1 | off | off | 45 | 16 | 250 |
+| high | ≤2 | on | 2200 | ~110 grid | 36 | 1200 |
+| balanced | ≤1.5 | off | 1200 | ~70 grid | 28 | 600 |
+| low | 1 | off | off | ~35 grid | 16 | 250 |
 
 - Fog near/far scales with quality but always covers the whole city
   (see below) — the earlier `low` fog ended at 46 units while the camera

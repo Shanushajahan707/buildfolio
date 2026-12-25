@@ -11,6 +11,8 @@ import { ProjectBuildingMesh } from "./project-buildings";
 import type { PathMonolith } from "./region-layout";
 import { EcosystemGrove, EcosystemWeb, KnowledgeSanctum } from "./region-meshes";
 import { GrandGuide } from "./AiGuide";
+import { CityGround } from "./city/CityGround";
+import { buildRoadNetwork, pointToSegment } from "./city/city-layout";
 import { getFacadeTexture } from "./facade-texture";
 import type { TechNode } from "./tech-layout";
 import type { EcosystemGraph } from "@/types/ecosystem";
@@ -30,6 +32,77 @@ function mulberry32(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Shared street plan — district blocks must keep clear of the roads. */
+const CITY_ROADS = buildRoadNetwork();
+
+interface CityBlock {
+  position: THREE.Vector3;
+  rotation: THREE.Euler;
+  scale: THREE.Vector3;
+  shade: number;
+}
+
+/**
+ * Street-grid neighborhood for a district: buildings sit on a rotated
+ * square grid with real avenues (the cross streets through local
+ * |x|/|z| < AVENUE_HALF are left empty), keep clear of the road network,
+ * and get taller toward the central landmark — a believable downtown
+ * gradient instead of random scatter.
+ */
+function districtCityBlocks(
+  x: number,
+  z: number,
+  quality: WorldQuality,
+): { bodies: CityBlock[]; caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] } {
+  const random = mulberry32(x * 31 + z * 17 + 7);
+  const rotation = random() * Math.PI;
+  const cosR = Math.cos(rotation);
+  const sinR = Math.sin(rotation);
+  const spacing = quality === "low" ? 1.4 : quality === "balanced" ? 1.15 : 1.0;
+  const extent = quality === "low" ? 5.6 : 6.7;
+  const AVENUE_HALF = 0.85;
+  const MIN_DIST = 2.6;
+
+  const bodies: CityBlock[] = [];
+  const caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
+
+  for (let lx = -extent; lx <= extent; lx += spacing) {
+    for (let lz = -extent; lz <= extent; lz += spacing) {
+      // avenues — leave the cross streets open
+      if (Math.abs(lx) < AVENUE_HALF || Math.abs(lz) < AVENUE_HALF) continue;
+      const jx = lx + (random() - 0.5) * spacing * 0.3;
+      const jz = lz + (random() - 0.5) * spacing * 0.3;
+      const wx = jx * cosR - jz * sinR;
+      const wz = jx * sinR + jz * cosR;
+      const dist = Math.hypot(wx, wz);
+      if (dist < MIN_DIST || dist > extent) continue;
+      if (CITY_ROADS.some((s) => pointToSegment(wx, wz, s) < 2.3)) continue;
+
+      const w = spacing * (0.52 + random() * 0.22);
+      const d = spacing * (0.52 + random() * 0.22);
+      const height =
+        Math.min(
+          4.6,
+          (0.7 + random() * 2.6) * (1.32 - dist / 8.5) + 0.3,
+        );
+      const quarterTurn = random() < 0.5 ? 0 : Math.PI / 2;
+      bodies.push({
+        position: new THREE.Vector3(wx, height / 2 + 0.05, wz),
+        rotation: new THREE.Euler(0, rotation + quarterTurn, 0),
+        scale: new THREE.Vector3(w, height, d),
+        shade: 0.75 + random() * 0.5,
+      });
+      if (random() > 0.5 && quality !== "low") {
+        caps.push({
+          position: new THREE.Vector3(wx, height + 0.12, wz),
+          scale: new THREE.Vector3(w * 0.82, 0.14, d * 0.82),
+        });
+      }
+    }
+  }
+  return { bodies, caps };
 }
 
 interface SceneProps {
@@ -116,56 +189,44 @@ function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPale
           metalness={0.05}
         />
       </mesh>
-      <gridHelper
-        args={[120, 60, palette.terrainAccent, palette.terrainAccent]}
-        position={[0, 0, 0]}
-      />
-      {[18, 34, 52].map((radius) => (
-        <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <ringGeometry args={[radius - 0.15, radius + 0.15, 128]} />
-          <meshBasicMaterial
-            color={palette.terrainAccent}
-            transparent
-            opacity={0.35}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
+      {/* street-level detail (roads, parks, plazas, lamps, trees) is
+          rendered by CityGround — the plain terrain disc stays as base. */}
     </>
   );
 }
 
+/** Angle of the hub's grand entrance — faces the Project Archipelago. */
+const HUB_ENTRANCE_ANGLE = 0.42;
+
 function NexusCore({ palette, quality }: { palette: WorldPalette; quality: WorldQuality }) {
   const facade = useMemo(() => getFacadeTexture(1), []);
-  const spireHeight = quality === "low" ? 16 : 24;
+  const towerHeight = quality === "low" ? 9 : 14;
 
-  // Ring of real buildings around the super-spire — the capital skyline.
+  // Terrace skyline on the second tier — real windowed buildings ringing
+  // the tower, with the entrance forecourt left open.
   const skyline = useMemo(() => {
     const random = mulberry32(0xc0de);
     const count = quality === "low" ? 22 : quality === "balanced" ? 38 : 56;
-    const bodies: {
-      position: THREE.Vector3;
-      rotation: THREE.Euler;
-      scale: THREE.Vector3;
-      shade: number;
-    }[] = [];
+    const bodies: CityBlock[] = [];
     const caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 + random() * 0.35;
-      const dist = 8 + random() * 3.4;
-      const height = 5 + random() * 11;
-      const width = 0.6 + random() * 0.7;
-      const depth = 0.6 + random() * 0.7;
+      let delta = ((angle - HUB_ENTRANCE_ANGLE) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (delta > Math.PI) delta = Math.PI * 2 - delta;
+      if (delta < 0.55) continue;
+      const dist = 6.6 + random() * 3.1;
+      const height = 2.4 + random() * 6.2;
+      const width = 0.75 + random() * 0.5;
+      const depth = 0.75 + random() * 0.5;
       bodies.push({
-        position: new THREE.Vector3(Math.cos(angle) * dist, height / 2, Math.sin(angle) * dist),
+        position: new THREE.Vector3(Math.cos(angle) * dist, 2.35 + height / 2, Math.sin(angle) * dist),
         rotation: new THREE.Euler(0, random() * Math.PI, 0),
         scale: new THREE.Vector3(width, height, depth),
         shade: 0.8 + random() * 0.45,
       });
       if (random() > 0.5) {
         caps.push({
-          position: new THREE.Vector3(Math.cos(angle) * dist, height + 0.1, Math.sin(angle) * dist),
+          position: new THREE.Vector3(Math.cos(angle) * dist, 2.35 + height + 0.1, Math.sin(angle) * dist),
           scale: new THREE.Vector3(width * 1.04, 0.14, depth * 1.04),
         });
       }
@@ -201,11 +262,16 @@ function NexusCore({ palette, quality }: { palette: WorldPalette; quality: World
     cap.instanceMatrix.needsUpdate = true;
   }, [skyline]);
 
+  // Stepped plaza terraces — wide, low, walkable-looking tiers instead of
+  // a floating sci-fi stack. Top surfaces: 1.2 / 2.3 / 3.35.
   const tiers = [
-    { r: 12, h: 1.6, y: 0.8 },
-    { r: 9, h: 1.4, y: 2.5 },
-    { r: 6.2, h: 1.2, y: 3.9 },
+    { r: 13, h: 1.2, y: 0.6 },
+    { r: 10.5, h: 1.1, y: 1.75 },
+    { r: 8, h: 1.0, y: 2.85 },
   ];
+  const tier3Top = 3.35;
+  const podiumTop = tier3Top + 1.5;
+  const shaftTop = podiumTop + towerHeight;
 
   return (
     <group>
@@ -261,60 +327,190 @@ function NexusCore({ palette, quality }: { palette: WorldPalette; quality: World
         </instancedMesh>
       ) : null}
 
-      {/* super-spire rising from the crown tier */}
-      <mesh position={[0, 4.4 + spireHeight / 2, 0]} castShadow={quality === "high"}>
-        <cylinderGeometry args={[0.7, 1.5, spireHeight, 10]} />
-        <meshStandardMaterial
-          color={palette.structurePrimary}
-          emissive={palette.structureEmissive}
-          emissiveIntensity={0.6}
-          roughness={0.35}
-          metalness={0.55}
-        />
-      </mesh>
-      {/* energy bands */}
-      {[8, 14, 19].map((band) => (
-        <mesh key={band} position={[0, 4.4 + band, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.15, 1.45, 32]} />
+      {/* central tower — the hub's headquarters */}
+      <group>
+        {/* podium on the crown terrace */}
+        <mesh position={[0, tier3Top + 0.75, 0]} castShadow={quality === "high"}>
+          <boxGeometry args={[6.4, 1.5, 6.4]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            roughness={0.6}
+            metalness={0.4}
+          />
+        </mesh>
+        {/* glass shaft with the shared facade texture */}
+        <mesh position={[0, podiumTop + towerHeight / 2, 0]} castShadow={quality === "high"}>
+          <boxGeometry args={[3.9, towerHeight, 3.9]} />
+          <meshStandardMaterial
+            map={facade}
+            emissiveMap={facade}
+            emissive="#ffffff"
+            emissiveIntensity={0.95}
+            color={palette.structurePrimary}
+            roughness={0.38}
+            metalness={0.5}
+          />
+        </mesh>
+        {/* emissive corner fins */}
+        {[
+          [-1.95, -1.95],
+          [1.95, -1.95],
+          [-1.95, 1.95],
+          [1.95, 1.95],
+        ].map(([cx, cz], i) => (
+          <mesh
+            key={i}
+            position={[cx, podiumTop + towerHeight / 2, cz]}
+          >
+            <boxGeometry args={[0.14, towerHeight, 0.14]} />
+            <meshBasicMaterial
+              color={palette.structureEmissive}
+              transparent
+              opacity={0.85}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+        {/* crown */}
+        <mesh position={[0, shaftTop + 0.55, 0]}>
+          <boxGeometry args={[2.8, 1.1, 2.8]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={palette.structureEmissive}
+            emissiveIntensity={0.5}
+            roughness={0.4}
+            metalness={0.5}
+          />
+        </mesh>
+        {/* antenna mast + beacon */}
+        <mesh position={[0, shaftTop + 2.1, 0]}>
+          <cylinderGeometry args={[0.14, 0.3, 2.6, 8]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={palette.structureEmissive}
+            emissiveIntensity={0.5}
+            roughness={0.35}
+            metalness={0.6}
+          />
+        </mesh>
+        <mesh position={[0, shaftTop + 3.6, 0]}>
+          <octahedronGeometry args={[0.55]} />
+          <meshStandardMaterial
+            color={palette.structureEmissive}
+            emissive={palette.structureEmissive}
+            emissiveIntensity={1.8}
+            roughness={0.2}
+            metalness={0.4}
+          />
+        </mesh>
+        {/* energy bands around the shaft */}
+        {[podiumTop + towerHeight * 0.35, podiumTop + towerHeight * 0.7].map((band) => (
+          <mesh key={band} position={[0, band, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[2.15, 2.45, 40]} />
+            <meshBasicMaterial
+              color={palette.terrainAccent}
+              transparent
+              opacity={0.7}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+        {/* orbital rings */}
+        <mesh position={[0, podiumTop + towerHeight * 0.55, 0]} rotation={[Math.PI / 2.4, 0.3, 0]}>
+          <torusGeometry args={[5.2, 0.06, 8, 72]} />
           <meshBasicMaterial
-            color={palette.terrainAccent}
+            color={palette.linkColor}
             transparent
-            opacity={0.8}
-            side={THREE.DoubleSide}
+            opacity={0.5}
             depthWrite={false}
           />
         </mesh>
-      ))}
-      {/* orbital rings */}
-      <mesh position={[0, 4.4 + 11, 0]} rotation={[Math.PI / 2.4, 0.3, 0]}>
-        <torusGeometry args={[4.6, 0.06, 8, 72]} />
-        <meshBasicMaterial
-          color={palette.linkColor}
-          transparent
-          opacity={0.5}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh position={[0, 4.4 + 17, 0]} rotation={[-Math.PI / 2.6, -0.4, 0]}>
-        <torusGeometry args={[5.4, 0.05, 8, 72]} />
-        <meshBasicMaterial
-          color={palette.linkColor}
-          transparent
-          opacity={0.4}
-          depthWrite={false}
-        />
-      </mesh>
-      {/* crown */}
-      <mesh position={[0, 4.4 + spireHeight + 1.4, 0]}>
-        <octahedronGeometry args={[1.3]} />
-        <meshStandardMaterial
-          color={palette.structureEmissive}
-          emissive={palette.structureEmissive}
-          emissiveIntensity={1.6}
-          roughness={0.2}
-          metalness={0.4}
-        />
-      </mesh>
+        <mesh position={[0, podiumTop + towerHeight * 0.85, 0]} rotation={[-Math.PI / 2.6, -0.4, 0]}>
+          <torusGeometry args={[4.4, 0.05, 8, 72]} />
+          <meshBasicMaterial
+            color={palette.linkColor}
+            transparent
+            opacity={0.4}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* grand entrance — gatehouse on the forecourt terrace with a lit
+          walkway leading to the tower */}
+      <group
+        position={[
+          Math.cos(HUB_ENTRANCE_ANGLE) * 12.1,
+          1.2,
+          Math.sin(HUB_ENTRANCE_ANGLE) * 12.1,
+        ]}
+        rotation={[0, Math.PI / 2 - HUB_ENTRANCE_ANGLE, 0]}
+      >
+        {[-1.7, 1.7].map((side) => (
+          <mesh key={side} position={[side, 1.5, 0]} castShadow={quality === "high"}>
+            <boxGeometry args={[0.55, 3, 0.55]} />
+            <meshStandardMaterial
+              color={palette.structurePrimary}
+              emissive={palette.structureEmissive}
+              emissiveIntensity={0.35}
+              roughness={0.5}
+              metalness={0.5}
+            />
+          </mesh>
+        ))}
+        <mesh position={[0, 3.15, 0]}>
+          <boxGeometry args={[4.1, 0.5, 0.7]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={palette.structureEmissive}
+            emissiveIntensity={0.6}
+            roughness={0.45}
+            metalness={0.55}
+          />
+        </mesh>
+        {/* glowing doorway */}
+        <mesh position={[0, 1.35, 0.05]}>
+          <boxGeometry args={[2.7, 2.7, 0.12]} />
+          <meshBasicMaterial
+            color={palette.guideCore}
+            transparent
+            opacity={0.75}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+        {/* canopy */}
+        <mesh position={[0, 3.6, 0.5]} rotation={[-0.45, 0, 0]}>
+          <boxGeometry args={[3.6, 0.12, 1.6]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            emissive={palette.structureEmissive}
+            emissiveIntensity={0.5}
+            roughness={0.4}
+            metalness={0.6}
+          />
+        </mesh>
+      </group>
+      {/* lit walkway from the gate to the tower podium */}
+      <group
+        position={[
+          Math.cos(HUB_ENTRANCE_ANGLE) * 8.6,
+          1.27,
+          Math.sin(HUB_ENTRANCE_ANGLE) * 8.6,
+        ]}
+        rotation={[0, -HUB_ENTRANCE_ANGLE, 0]}
+      >
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[7.2, 1.7]} />
+          <meshBasicMaterial
+            color={palette.terrainAccent}
+            transparent
+            opacity={0.3}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -502,51 +698,7 @@ function DistrictPlatform({
   onSelect: (destination: WorldDestination) => void;
 }) {
   const [x, , z] = destination.position;
-  const radius = destination.id === "nexus" ? 0 : 7;
-  const city = useMemo(() => {
-    const random = mulberry32(x * 31 + z * 17 + 7);
-    const count = quality === "low" ? 45 : quality === "balanced" ? 90 : 150;
-    const bodies: {
-      position: THREE.Vector3;
-      rotation: THREE.Euler;
-      scale: THREE.Vector3;
-      shade: number;
-    }[] = [];
-    const caps: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
-    let placed = 0;
-    let guard = 0;
-    while (placed < count && guard < count * 30) {
-      guard += 1;
-      const angle = random() * Math.PI * 2;
-      // density falls off toward the rim; keep clear of the central spire
-      const dist = 1.4 + Math.pow(random(), 0.6) * (radius - 1.6);
-      const height = 0.7 + Math.pow(random(), 1.6) * 4.6;
-      const width = 0.45 + random() * 0.85;
-      const depth = 0.45 + random() * 0.85;
-      bodies.push({
-        position: new THREE.Vector3(
-          Math.cos(angle) * dist,
-          height / 2 + 0.05,
-          Math.sin(angle) * dist,
-        ),
-        rotation: new THREE.Euler(0, random() * Math.PI, 0),
-        scale: new THREE.Vector3(width, height, depth),
-        shade: 0.75 + random() * 0.5,
-      });
-      if (random() > 0.55 && quality !== "low") {
-        caps.push({
-          position: new THREE.Vector3(
-            Math.cos(angle) * dist,
-            height + 0.1,
-            Math.sin(angle) * dist,
-          ),
-          scale: new THREE.Vector3(width * 0.8, 0.12, depth * 0.8),
-        });
-      }
-      placed += 1;
-    }
-    return { bodies, caps };
-  }, [x, z, radius, quality]);
+  const city = useMemo(() => districtCityBlocks(x, z, quality), [x, z, quality]);
 
   const facade = useMemo(
     () => getFacadeTexture(Math.abs(Math.round(x * 7 + z * 13)) % 3),
@@ -582,21 +734,13 @@ function DistrictPlatform({
     cap.instanceMatrix.needsUpdate = true;
   }, [city]);
 
-  const ringRef = useRef<THREE.Mesh>(null);
   const beaconRef = useRef<THREE.Mesh>(null);
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const node = beaconRef.current;
     if (node) {
-      const targetY = 5.5 + Math.sin(performance.now() * 0.0012 + x) * 0.35;
+      const targetY = 10.4 + Math.sin(performance.now() * 0.0012 + x) * 0.35;
       node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
       node.rotation.y += delta * (selected ? 1.6 : 0.8);
-    }
-    const pulse = ringRef.current;
-    if (pulse && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const t = state.clock.elapsedTime;
-      pulse.scale.setScalar(1 + Math.sin(t * 2 + x) * 0.12);
-      (pulse.material as THREE.MeshBasicMaterial).opacity =
-        (selected ? 0.85 : 0.5) * (0.75 + Math.sin(t * 2 + x) * 0.25);
     }
   });
 
@@ -616,51 +760,8 @@ function DistrictPlatform({
   return (
     <group position={[x, 0, z]}>
       {destination.id !== "nexus" ? (
-        <group>
-          {/* underside keel */}
-          <mesh position={[0, -2.4, 0]}>
-            <coneGeometry args={[radius * 0.8, 3.2, 24]} />
-            <meshStandardMaterial
-              color={palette.terrainBase}
-              roughness={0.9}
-              metalness={0.1}
-            />
-          </mesh>
-          {/* main deck */}
-          <mesh position={[0, -0.7, 0]} receiveShadow>
-            <cylinderGeometry args={[radius, radius * 0.86, 1.4, 28]} />
-            <meshStandardMaterial
-              color={palette.structurePrimary}
-              roughness={0.6}
-              metalness={0.4}
-            />
-          </mesh>
-          {/* glowing rim */}
-          <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[radius - 0.35, radius - 0.05, 64]} />
-            <meshBasicMaterial
-              color={palette.terrainAccent}
-              transparent
-              opacity={selected ? 0.9 : 0.5}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-            />
-          </mesh>
-          {/* holographic light beam */}
-          <mesh position={[0, 7, 0]}>
-            <cylinderGeometry args={[0.6, 1.5, 14, 16, 1, true]} />
-            <meshBasicMaterial
-              color={palette.linkColor}
-              transparent
-              opacity={selected ? 0.22 : 0.1}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              blending={THREE.AdditiveBlending}
-            />
-          </mesh>
-          {/* district landmark — unique tall anchor per district */}
-          <DistrictLandmark id={destination.id} palette={palette} quality={quality} />
-        </group>
+        // district landmark — unique tall anchor at the neighborhood center
+        <DistrictLandmark id={destination.id} palette={palette} quality={quality} />
       ) : null}
 
       {destination.id !== "nexus" ? (
@@ -700,7 +801,7 @@ function DistrictPlatform({
 
       <mesh
         ref={beaconRef}
-        position={[0, 5.5, 0]}
+        position={[0, 10.4, 0]}
         onClick={handleClick}
         onPointerOver={handleOver}
         onPointerOut={handleOut}
@@ -712,20 +813,6 @@ function DistrictPlatform({
           emissiveIntensity={selected ? 2.2 : 1.3}
           roughness={0.2}
           metalness={0.4}
-        />
-      </mesh>
-      <mesh
-        ref={ringRef}
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.05, 0]}
-      >
-        <ringGeometry args={[1.1, 1.35, 32]} />
-        <meshBasicMaterial
-          color={palette.linkColor}
-          transparent
-          opacity={selected ? 0.9 : 0.45}
-          side={THREE.DoubleSide}
-          depthWrite={false}
         />
       </mesh>
     </group>
@@ -1010,6 +1097,12 @@ export default function NexusScene({
         />
       ))}
       <EnergyLinks palette={palette} quality={quality} />
+      <CityGround
+        palette={palette}
+        quality={quality}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
       {islands.map((island) => (
         <ProjectBuildingMesh
           key={island.project.slug}
