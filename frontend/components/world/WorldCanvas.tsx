@@ -54,6 +54,12 @@ import {
   resolveWorldPalette,
   type WorldQuality,
 } from "./theme";
+import {
+  ENVIRONMENT_CYCLE,
+  environmentLabel,
+  themeEnvironment,
+  type EnvironmentChoice,
+} from "./environment";
 
 export interface WorldSelection extends WorldDestination {
   project?: PublicProjectSummary | undefined;
@@ -510,6 +516,8 @@ function WorldOverlay({
   minimapAccent,
   onPickIsland,
   onPickDestination,
+  environmentLabel,
+  onCycleEnvironment,
 }: {
   quality: WorldQuality;
   mode: WorldMode;
@@ -538,6 +546,8 @@ function WorldOverlay({
   minimapAccent: string;
   onPickIsland: (island: ProjectIsland) => void;
   onPickDestination: (destination: WorldDestination) => void;
+  environmentLabel: string;
+  onCycleEnvironment: () => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
@@ -579,6 +589,14 @@ function WorldOverlay({
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={onCycleEnvironment}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
+            aria-label="Cycle environment preset"
+          >
+            {environmentLabel}
+          </button>
           <span className="rounded-full border border-border bg-surface/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-muted backdrop-blur">
             {mode === "god" ? "God" : mode === "explore" ? "3rd" : "1st"} · {quality}
           </span>
@@ -837,6 +855,16 @@ export default function WorldCanvas({
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const starsEnabled = theme?.tokens.world?.effects?.stars !== false;
   const guideEnabled = theme?.tokens.world?.guide?.enabled !== false;
+  // Atmosphere: the admin theme may declare day/sunset/night via
+  // tokens.world.environment; the visitor can cycle presets in the UI.
+  const [envChoice, setEnvChoice] = useState<EnvironmentChoice>("auto");
+  const tokenEnv = useMemo(() => themeEnvironment(theme?.tokens), [theme]);
+  const effectiveEnv: EnvironmentChoice =
+    envChoice === "auto" ? (tokenEnv ?? "auto") : envChoice;
+  const envLabel =
+    envChoice === "auto" && tokenEnv
+      ? environmentLabel(tokenEnv)
+      : environmentLabel(envChoice);
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
   // Each building costs ~30 draw calls — cap how many are rendered per
   // quality tier so low-end devices stay smooth. The Projects panel and
@@ -1005,6 +1033,7 @@ export default function WorldCanvas({
             particlesEnabled={particlesEnabled}
             starsEnabled={starsEnabled}
             guideEnabled={guideEnabled}
+            environment={effectiveEnv}
             selectedId={selected?.id ?? null}
             islands={visibleIslands}
             techNodes={techNodes}
@@ -1064,6 +1093,13 @@ export default function WorldCanvas({
           minimapAccent={palette.structureEmissive}
           onPickIsland={(island) => setSelected(islandToSelection(island))}
           onPickDestination={(destination) => setSelected(destination)}
+          environmentLabel={envLabel}
+          onCycleEnvironment={() =>
+            setEnvChoice((c) => {
+              const i = ENVIRONMENT_CYCLE.indexOf(c);
+              return ENVIRONMENT_CYCLE[(i + 1) % ENVIRONMENT_CYCLE.length];
+            })
+          }
         />
         {mode !== "god" && !finePointer ? <ExplorerJoystick /> : null}
         {projectsOpen ? (

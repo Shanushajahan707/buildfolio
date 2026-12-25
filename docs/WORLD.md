@@ -65,7 +65,8 @@ frontend/
   ambient + hemisphere + directional lights, optional starfield, ground
   disc. Point lights only on `high` quality; `low`
   quality receives an ambient/hemisphere boost instead so mobile stays
-  readable.
+  readable. Atmosphere presets (`environment.ts`) damp lighting, fog and
+  sky toward Day/Sunset/Night targets — see Admin theme integration.
 - **CityGround** — street-level city detail rendered on the ground disc:
   a road network (hub-and-spoke + ring road between districts), glowing
   edge lines and dashed centre lines, district plazas with selection
@@ -264,7 +265,15 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 color role (sky, fog, terrain, structures, links, particles, guide).
 Optional `tokens.world` settings control `effects.particles`,
 `effects.stars`, `guide.enabled`, `guide.core/hologram` — all optional and
-backward-compatible; existing themes render with defaults. Building accent
+backward-compatible; existing themes render with defaults.
+
+**Atmosphere presets** (`environment.ts`): `tokens.world.environment`
+may declare `day`, `sunset` or `night`; that becomes the world's default
+atmosphere. Presets only *modulate* the resolved palette (sun/ambient
+intensity + tint, fog distance, sky tint, stars hidden at day) so admin
+themes stay authoritative for hue. Visitors can override via the
+Auto → Day → Sunset → Night pill in the chrome; transitions are damped
+in `EnvironmentRig`'s frame loop. Building accent
 colors come from each project's `accentColor`. The world never mutates the
 saved theme; if a theme yields poor contrast the palette fallbacks keep it
 legible.

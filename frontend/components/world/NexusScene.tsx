@@ -22,6 +22,10 @@ import {
   type WorldPalette,
   type WorldQuality,
 } from "./theme";
+import {
+  environmentParams,
+  type EnvironmentChoice,
+} from "./environment";
 
 function mulberry32(seed: number): () => number {
   let state = seed;
@@ -111,6 +115,7 @@ interface SceneProps {
   particlesEnabled: boolean;
   starsEnabled: boolean;
   guideEnabled: boolean;
+  environment?: EnvironmentChoice;
   selectedId: string | null;
   islands: ProjectIsland[];
   techNodes: TechNode[];
@@ -128,25 +133,119 @@ interface SceneProps {
   flightRef?: React.RefObject<boolean>;
 }
 
-function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPalette; quality: WorldQuality; starsEnabled: boolean }) {
+function EnvironmentRig({
+  palette,
+  quality,
+  starsEnabled,
+  environment = "auto",
+}: {
+  palette: WorldPalette;
+  quality: WorldQuality;
+  starsEnabled: boolean;
+  environment?: EnvironmentChoice;
+}) {
   const [fogNear, fogFar] = worldFogRange(quality);
   const boost = worldLightBoost(quality);
+  const params = environmentParams(environment);
+
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const dirRef = useRef<THREE.DirectionalLight>(null);
+  const fogRef = useRef<THREE.Fog>(null);
+  const bgRef = useRef<THREE.Color>(null);
+
+  // Atmosphere targets — palette colours stay authoritative; presets
+  // only modulate intensity and lerp toward a mood tint.
+  const targets = useMemo(() => {
+    const keyTarget = new THREE.Color(palette.key);
+    if (params.keyTint) keyTarget.lerp(new THREE.Color(params.keyTint), 0.65);
+    const ambientTarget = new THREE.Color(palette.ambient);
+    if (params.ambientTint) {
+      ambientTarget.lerp(new THREE.Color(params.ambientTint), 0.5);
+    }
+    const skyTarget = new THREE.Color(palette.skyTop);
+    if (params.skyTint) skyTarget.lerp(new THREE.Color(params.skyTint), params.skyMix);
+    const fogTarget = new THREE.Color(palette.fogColor).lerp(skyTarget, 0.35);
+    return {
+      ambientIntensity: palette.lightIntensity * 0.9 * boost * params.ambientMul,
+      hemiIntensity: palette.lightIntensity * 0.7 * boost * params.ambientMul,
+      dirIntensity:
+        palette.lightIntensity * 1.6 * (quality === "low" ? 1.15 : 1) * params.keyMul,
+      keyTarget,
+      ambientTarget,
+      skyTarget,
+      fogTarget,
+      fogFar: fogFar * params.fogFarMul,
+    };
+  }, [palette, quality, boost, fogFar, params]);
+
+  useFrame((_, delta) => {
+    const k = 1 - Math.exp(-2.4 * delta);
+    if (ambientRef.current) {
+      ambientRef.current.intensity = THREE.MathUtils.damp(
+        ambientRef.current.intensity,
+        targets.ambientIntensity,
+        2.4,
+        delta,
+      );
+      ambientRef.current.color.lerp(targets.ambientTarget, k);
+    }
+    if (hemiRef.current) {
+      hemiRef.current.intensity = THREE.MathUtils.damp(
+        hemiRef.current.intensity,
+        targets.hemiIntensity,
+        2.4,
+        delta,
+      );
+    }
+    if (dirRef.current) {
+      dirRef.current.intensity = THREE.MathUtils.damp(
+        dirRef.current.intensity,
+        targets.dirIntensity,
+        2.4,
+        delta,
+      );
+      dirRef.current.color.lerp(targets.keyTarget, k);
+    }
+    if (fogRef.current) {
+      fogRef.current.far = THREE.MathUtils.damp(
+        fogRef.current.far,
+        targets.fogFar,
+        2.4,
+        delta,
+      );
+      fogRef.current.color.lerp(targets.fogTarget, k);
+    }
+    if (bgRef.current) {
+      bgRef.current.lerp(targets.skyTarget, k);
+    }
+  });
+
+  // Stars read best against night skies; hide them entirely at day.
+  const showStars = starsEnabled && environment !== "day" && quality !== "low";
+
   return (
     <>
-      <color attach="background" args={[palette.skyTop]} />
-      <fog attach="fog" args={[palette.fogColor, fogNear, fogFar]} />
-      <ambientLight color={palette.ambient} intensity={palette.lightIntensity * 0.9 * boost} />
+      <color ref={bgRef} attach="background" args={[palette.skyTop]} />
+      <fog ref={fogRef} attach="fog" args={[palette.fogColor, fogNear, fogFar]} />
+      <ambientLight
+        ref={ambientRef}
+        color={palette.ambient}
+        intensity={targets.ambientIntensity}
+      />
       <hemisphereLight
-        args={[palette.skyBottom, palette.terrainBase, palette.lightIntensity * 0.7 * boost]}
+        ref={hemiRef}
+        args={[palette.skyBottom, palette.terrainBase, targets.hemiIntensity]}
       />
       <directionalLight
+        ref={dirRef}
         position={[18, 26, 12]}
         color={palette.key}
-        intensity={palette.lightIntensity * 1.6 * (quality === "low" ? 1.15 : 1)}
+        intensity={targets.dirIntensity}
         castShadow={quality === "high"}
         shadow-mapSize={[1024, 1024]}
       />
-      {quality !== "low" && starsEnabled ? (
+      {showStars ? (
         <Stars
           radius={220}
           depth={60}
@@ -1048,6 +1147,7 @@ export default function NexusScene({
   particlesEnabled,
   starsEnabled,
   guideEnabled,
+  environment = "auto",
   selectedId,
   islands,
   techNodes,
@@ -1076,7 +1176,12 @@ export default function NexusScene({
 
   return (
     <>
-      <EnvironmentRig palette={palette} quality={quality} starsEnabled={starsEnabled} />
+      <EnvironmentRig
+        palette={palette}
+        quality={quality}
+        starsEnabled={starsEnabled}
+        environment={environment}
+      />
       <NexusCore palette={palette} quality={quality} />
       {guideEnabled ? (
         <GrandGuide
