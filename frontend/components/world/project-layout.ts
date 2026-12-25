@@ -18,9 +18,9 @@ export interface ProjectIsland {
 export const ARCHIPELAGO_CENTER: [number, number, number] = [38, 0, 8];
 export const MAX_ISLANDS = 30;
 const GOLDEN_ANGLE = 2.399963229728653;
-const WORLD_BOUND = 74;
+const WORLD_BOUND = 76;
 // Visual breathing room between two island footprints.
-const ISLAND_GAP = 1.1;
+const ISLAND_GAP = 0.9;
 
 function slugSeed(slug: string): number {
   let hash = 2166136261;
@@ -68,21 +68,24 @@ export function layoutProjectIslands(
   const count = sorted.length;
 
   const inner = 9;
-  // Small archives stay a compact cluster around the platform; bigger
-  // ones expand outward so footprints never overlap.
-  const outer = Math.min(count > 28 ? 48 : count > 20 ? 44 : 36, 15 + count * 0.75);
-  const maxRadius = outer + (count > 20 ? 16 : 10);
+  // District-scale field around the platform for typical archives; only
+  // larger catalogues expand outward — and only as much as they need.
+  const compact = count <= 16;
+  const outer = compact
+    ? Math.min(30, 13 + count * 0.55)
+    : Math.min(38, 14 + count * 0.75);
+  const maxRadius = outer + (compact ? 8 : 12);
 
   // Keep-clear radii cover each district platform (~r7-9) plus the largest
   // possible building footprint (~r6.5) so structures never intersect.
   const keepClear = WORLD_DESTINATIONS.filter((d) => d.id !== "archipelago").map(
-    (d) => ({ x: d.position[0], z: d.position[2], radius: 15 }),
+    (d) => ({ x: d.position[0], z: d.position[2], radius: 14 }),
   );
   // the Central Hub compound (tiered base + skyline ring + ULTRON) needs
   // a wide berth so project buildings never crowd it
   keepClear.push({ x: 0, z: 0, radius: 26 });
   // the district platform itself sits at the field center
-  keepClear.push({ x: anchor[0], z: anchor[2], radius: 14 });
+  keepClear.push({ x: anchor[0], z: anchor[2], radius: 13 });
 
   const placed: { x: number; z: number; r: number }[] = [];
 
@@ -134,9 +137,11 @@ export function layoutProjectIslands(
     // Footprint: the island pad is r3.6 and the widest archetype (deck/hub)
     // reaches ~r3.3 at scale 1 — pad dominates. Add margin for glow rings
     // and floating labels so neighbours never visually collide.
-    const footprint = 3.6 * scale + 0.8;
+    const footprint = 3.6 * scale + 0.6;
     const t = count > 1 ? index / (count - 1) : 0;
-    const baseRadius = inner + (outer - inner) * Math.sqrt(t);
+    // Spread base slots across ~85% of the field so the archipelago reads
+    // as a wide field of islands, not a tight cluster around the platform.
+    const baseRadius = inner + (maxRadius * 0.85 - inner) * Math.sqrt(t);
     const rayAngle = index * GOLDEN_ANGLE;
     return { project, scale, footprint, baseRadius, rayAngle, random, index };
   });

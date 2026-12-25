@@ -112,14 +112,16 @@ Coordinates are world units; the hub sits at the origin.
   depth (≤6) and completed status feed a 0.8–1.55 multiplier, so big real
   projects get big buildings and small experiments stay small. Featured
   projects get a ×1.22 boost.
-- Each island gets a **footprint radius** `3.6 × scale + 0.8` covering the
+- Each island gets a **footprint radius** `3.6 × scale + 0.6` covering the
   island pad (r3.6), the widest archetype (~r3.3) and glow/label margin.
 - Islands are placed **largest-footprint first** (they are hardest to
   fit), each claiming the first collision-free slot on a golden-angle
-  spiral whose field radius adapts to catalogue size. Validation checks:
-  world bound (r ≤ 74), every other district platform + hub compound
-  (keep-clear radii 13–26), the archipelago platform, and pairwise
-  footprint separation (`rᵢ + rⱼ + gap`).
+  spiral. Archives ≤16 projects use a compact district-scale field
+  (~r30 around the platform); larger catalogues expand outward in tiers.
+  Validation checks: world bound (r ≤ 76), every other district platform
+  + hub compound (keep-clear radii 13–26), the archipelago platform, and
+  pairwise footprint separation (`rᵢ + rⱼ + gap`, gap 0.9, relaxed to
+  0.6 beyond 28 projects).
 - Fallback chain: strict spiral retries → ray sweep → full-field fine
   sweep (arc-length angular steps) → full-field loose sweep (footprints
   may touch, never overlap) → dense sweep → last-resort ring position.
