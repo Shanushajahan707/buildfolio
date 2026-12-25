@@ -143,5 +143,5 @@ export function worldFogRange(quality: WorldQuality): [number, number] {
 
 /** Extra ambient/hemisphere fill on `low` devices where point lights are skipped. */
 export function worldLightBoost(quality: WorldQuality): number {
-  return quality === "low" ? 1.35 : 1;
+  return quality === "low" ? 1.5 : quality === "balanced" ? 1.15 : 1;
 }

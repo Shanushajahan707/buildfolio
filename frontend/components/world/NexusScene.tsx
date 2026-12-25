@@ -62,9 +62,9 @@ function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPale
     <>
       <color attach="background" args={[palette.skyTop]} />
       <fog attach="fog" args={[palette.fogColor, fogNear, fogFar]} />
-      <ambientLight color={palette.ambient} intensity={palette.lightIntensity * 0.7 * boost} />
+      <ambientLight color={palette.ambient} intensity={palette.lightIntensity * 0.9 * boost} />
       <hemisphereLight
-        args={[palette.skyBottom, palette.terrainBase, palette.lightIntensity * 0.5 * boost]}
+        args={[palette.skyBottom, palette.terrainBase, palette.lightIntensity * 0.7 * boost]}
       />
       <directionalLight
         position={[18, 26, 12]}
@@ -108,7 +108,13 @@ function EnvironmentRig({ palette, quality, starsEnabled }: { palette: WorldPale
       ) : null}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
         <circleGeometry args={[90, 72]} />
-        <meshStandardMaterial color={palette.terrainBase} roughness={0.95} metalness={0.05} />
+        <meshStandardMaterial
+          color={palette.terrainBase}
+          emissive={palette.terrainAccent}
+          emissiveIntensity={0.07}
+          roughness={0.95}
+          metalness={0.05}
+        />
       </mesh>
       <gridHelper
         args={[120, 60, palette.terrainAccent, palette.terrainAccent]}
