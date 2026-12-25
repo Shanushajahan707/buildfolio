@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ApiConnectionIndicator } from "@/components/public/ApiConnectionIndicator";
 import {
   isAnalyticsOptedOut,
@@ -37,6 +38,9 @@ function OptOutToggle() {
 }
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  // The 3D world is a full-screen experience with its own chrome.
+  if (pathname === "/world") return null;
   return (
     <footer className="border-t border-border bg-surface/60">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">

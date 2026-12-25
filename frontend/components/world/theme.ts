@@ -122,3 +122,26 @@ export function qualityDpr(quality: WorldQuality): [number, number] {
       return [1, 1];
   }
 }
+
+/**
+ * Linear fog [near, far] scaled to the actual world footprint. The city
+ * spans ~60 units and the camera orbits out to ~110, so `far` must stay
+ * well beyond the intro framing distance (~62) — anything shorter renders
+ * the whole scene as flat fog color (the "invisible world" bug on mobile,
+ * where `low` quality used to cap fog at 46).
+ */
+export function worldFogRange(quality: WorldQuality): [number, number] {
+  switch (quality) {
+    case "high":
+      return [42, 150];
+    case "balanced":
+      return [36, 140];
+    default:
+      return [30, 125];
+  }
+}
+
+/** Extra ambient/hemisphere fill on `low` devices where point lights are skipped. */
+export function worldLightBoost(quality: WorldQuality): number {
+  return quality === "low" ? 1.5 : quality === "balanced" ? 1.15 : 1;
+}

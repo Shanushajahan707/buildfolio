@@ -16,7 +16,11 @@ import NexusScene, { type WorldControlsRef } from "./NexusScene";
 import { shouldSkipHeavyEffects } from "@/components/animations/DeferredMount";
 import { ExplorerRig, type ExplorerMode } from "./ExplorerRig";
 import { WorldLiteMap } from "./WorldLiteMap";
-import { layoutProjectIslands, type ProjectIsland } from "./project-layout";
+import {
+  layoutProjectIslands,
+  ARCHIPELAGO_CENTER,
+  type ProjectIsland,
+} from "./project-layout";
 import { layoutTechNodes, type TechNode } from "./tech-layout";
 import { layoutEcoSatellites, layoutPathMonoliths, type PathMonolith } from "./region-layout";
 import {
@@ -159,7 +163,7 @@ function WorldSearch({
                 id: `project:${project.slug}`,
                 label: project.title,
                 description: project.tagline || project.shortDescription,
-                position: [0, 0, 0],
+                position: ARCHIPELAGO_CENTER,
                 href: `/projects/${project.slug}`,
                 project,
               });
@@ -262,6 +266,98 @@ function WorldSearch({
   );
 }
 
+/** Slide-over list of every project building — bottom sheet on mobile, side panel on desktop. */
+function WorldProjectsPanel({
+  islands,
+  selectedId,
+  onPick,
+  onClose,
+}: {
+  islands: ProjectIsland[];
+  selectedId: string | null;
+  onPick: (island: ProjectIsland) => void;
+  onClose: () => void;
+}) {
+  const sorted = useMemo(
+    () =>
+      [...islands].sort(
+        (a, b) =>
+          Number(b.project.isFeatured) - Number(a.project.isFeatured) ||
+          a.project.title.localeCompare(b.project.title),
+      ),
+    [islands],
+  );
+  return (
+    <div
+      className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex max-h-[70svh] flex-col rounded-t-2xl border-t border-border bg-surface/95 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:bottom-0 sm:right-0 sm:top-0 sm:h-full sm:max-h-none sm:w-80 sm:rounded-none sm:border-l sm:border-t-0"
+      role="dialog"
+      aria-label="Project buildings"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
+            Project Archipelago
+          </p>
+          <h2 className="font-display text-base text-foreground">
+            {islands.length} building{islands.length === 1 ? "" : "s"}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:text-foreground"
+          aria-label="Close project list"
+        >
+          ✕
+        </button>
+      </div>
+      <ul className="flex-1 overflow-y-auto p-2">
+        {sorted.map((island) => {
+          const id = `project:${island.project.slug}`;
+          const active = selectedId === id;
+          return (
+            <li key={island.project.slug}>
+              <button
+                type="button"
+                onClick={() => onPick(island)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                  active
+                    ? "border border-accent/60 bg-accent/10"
+                    : "border border-transparent hover:bg-raised"
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: island.project.accentColor || "var(--color-primary, #2dd4bf)" }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {island.project.title}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] text-muted">
+                    {island.project.tagline || island.project.category}
+                  </span>
+                </span>
+                {island.project.isFeatured ? (
+                  <span className="shrink-0 rounded-full border border-accent/50 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-accent">
+                    ★
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="border-t border-border px-4 py-2 text-[10px] text-muted">
+        Tap a building to fly the camera to it — or tap one in the world.
+      </p>
+    </div>
+  );
+}
+
 class WorldErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -310,24 +406,34 @@ const INTRO_MS = 2600;
 function ZoomRig({
   zoom,
   controlsRef,
+  flightRef,
 }: {
   zoom: number;
   controlsRef: WorldControlsRef;
+  flightRef: React.RefObject<boolean>;
 }) {
-  const applied = useRef(1);
-  useFrame((state) => {
+  const applied = useRef(zoom);
+  useFrame((state, delta) => {
+    // CameraRig owns the camera while flying to a destination — adopt the
+    // requested zoom silently so buttons pressed mid-flight don't jump later.
+    if (flightRef.current) {
+      applied.current = zoom;
+      return;
+    }
     if (Math.abs(zoom - applied.current) < 1e-4) return;
     const controls = controlsRef.current;
     if (!controls) {
       applied.current = zoom;
       return;
     }
+    const next = THREE.MathUtils.damp(applied.current, zoom, 8, delta);
+    const settled = Math.abs(next - zoom) < 0.01 ? zoom : next;
     const offset = state.camera.position.clone().sub(controls.target);
     state.camera.position
       .copy(controls.target)
-      .addScaledVector(offset, zoom / applied.current);
+      .addScaledVector(offset, settled / applied.current);
     controls.update();
-    applied.current = zoom;
+    applied.current = settled;
   });
   return null;
 }
@@ -373,6 +479,7 @@ function WorldOverlay({
   onGuidePick,
   onOpenGuide,
   onOpenSearch,
+  onOpenProjects,
   onReturnCentre,
   onZoomIn,
   onZoomOut,
@@ -395,6 +502,7 @@ function WorldOverlay({
   onGuidePick: (suggestion: GuideSuggestion) => void;
   onOpenGuide: () => void;
   onOpenSearch: () => void;
+  onOpenProjects: () => void;
   onReturnCentre: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -418,7 +526,7 @@ function WorldOverlay({
           </h1>
           <p className="mt-0.5 hidden max-w-sm truncate text-xs text-muted sm:block">
             {mode !== "god"
-              ? "Click to capture mouse · WASD move · Shift sprint · Esc release."
+              ? "WASD move · drag or click to look · Shift sprint · Esc release."
               : finePointer
                 ? "Drag to orbit · scroll to zoom · click a beacon."
                 : "Drag to explore · pinch to zoom · tap a beacon."}
@@ -426,7 +534,7 @@ function WorldOverlay({
         </div>
         <div className="flex max-w-[60%] flex-wrap items-center justify-end gap-1.5">
           {finePointer ? (
-            <div className="flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
+            <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
               {(["god", "explore", "first"] as const).map((candidate) => (
                 <button
                   key={candidate}
@@ -451,7 +559,7 @@ function WorldOverlay({
               <button
                 type="button"
                 onClick={onZoomOut}
-                className="px-2.5 py-1 text-sm leading-none text-muted transition-colors hover:text-foreground"
+                className="flex h-9 w-9 items-center justify-center text-base leading-none text-muted transition-colors hover:text-foreground sm:h-8 sm:w-8"
                 aria-label="Zoom out"
               >
                 −
@@ -460,7 +568,7 @@ function WorldOverlay({
               <button
                 type="button"
                 onClick={onZoomIn}
-                className="px-2.5 py-1 text-sm leading-none text-muted transition-colors hover:text-foreground"
+                className="flex h-9 w-9 items-center justify-center text-base leading-none text-muted transition-colors hover:text-foreground sm:h-8 sm:w-8"
                 aria-label="Zoom in"
               >
                 +
@@ -480,6 +588,13 @@ function WorldOverlay({
             className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
           >
             Search
+          </button>
+          <button
+            type="button"
+            onClick={onOpenProjects}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
+          >
+            Projects
           </button>
           <button
             type="button"
@@ -669,13 +784,23 @@ export default function WorldCanvas({
   const [guideSuggestions, setGuideSuggestions] = useState<GuideSuggestion[]>([]);
   const [zoom, setZoom] = useState(1);
   const [mapMode, setMapMode] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
+  const flightRef = useRef(false);
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const starsEnabled = theme?.tokens.world?.effects?.stars !== false;
   const guideEnabled = theme?.tokens.world?.guide?.enabled !== false;
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
+  // Each building costs ~30 draw calls — cap how many are rendered per
+  // quality tier so low-end devices stay smooth. The Projects panel and
+  // search only offer buildings that actually exist in the world.
+  const visibleIslands = useMemo(() => {
+    const cap = quality === "low" ? 16 : quality === "balanced" ? 28 : 36;
+    return islands.slice(0, cap);
+  }, [islands, quality]);
   const techNodes = useMemo(() => layoutTechNodes(technologies), [technologies]);
   const pathMonoliths = useMemo(
     () => layoutPathMonoliths(learningPaths),
@@ -692,7 +817,7 @@ export default function WorldCanvas({
 
   const pickGuideSuggestion = (suggestion: GuideSuggestion) => {
     if (suggestion.kind === "project") {
-      const island = islands.find((i) => i.project.slug === suggestion.ref);
+      const island = visibleIslands.find((i) => i.project.slug === suggestion.ref);
       if (island) setSelected(islandToSelection(island));
       return;
     }
@@ -767,6 +892,9 @@ export default function WorldCanvas({
       <div
         ref={containerRef}
         className="relative h-[100svh] w-full overflow-hidden bg-background"
+        onPointerDown={(event) => {
+          pointerDownRef.current = { x: event.clientX, y: event.clientY };
+        }}
         onClick={(event) => {
           if (mode === "god") return;
           const target = event.target as HTMLElement;
@@ -782,9 +910,20 @@ export default function WorldCanvas({
           camera={{ position: [36, 28, 46], fov: 50, near: 0.1, far: 500 }}
           gl={{ antialias: quality !== "low", alpha: false }}
           shadows={quality === "high"}
+          onPointerMissed={(event) => {
+            // Tap on empty space (not a drag) clears the current selection.
+            if (mode !== "god") return;
+            const down = pointerDownRef.current;
+            if (
+              down &&
+              Math.hypot(event.clientX - down.x, event.clientY - down.y) < 12
+            ) {
+              setSelected(null);
+            }
+          }}
         >
           <IntroRig />
-          <ZoomRig zoom={zoom} controlsRef={controlsRef} />
+          <ZoomRig zoom={zoom} controlsRef={controlsRef} flightRef={flightRef} />
           <NexusScene
             palette={palette}
             quality={quality}
@@ -792,7 +931,7 @@ export default function WorldCanvas({
             starsEnabled={starsEnabled}
             guideEnabled={guideEnabled}
             selectedId={selected?.id ?? null}
-            islands={islands}
+            islands={visibleIslands}
             techNodes={techNodes}
             pathMonoliths={pathMonoliths}
             ecoGraph={ecosystem}
@@ -807,6 +946,7 @@ export default function WorldCanvas({
             }
             onSelectGuide={openGuide}
             controlsRef={controlsRef}
+            flightRef={flightRef}
             orbitEnabled={mode === "god"}
             autoRotate={mode === "god" && !finePointer && quality !== "low"}
           />
@@ -832,22 +972,35 @@ export default function WorldCanvas({
           guideSuggestions={guideSuggestions}
           onGuideSend={sendToGuide}
           onOpenSearch={() => setSearchOpen(true)}
-          onReturnCentre={() =>
-            setSelected(WORLD_DESTINATIONS.find((d) => d.id === "nexus") ?? null)
-          }
-          onZoomIn={() => setZoom((z) => Math.min(3, +(z * 1.3).toFixed(3)))}
-          onZoomOut={() => setZoom((z) => Math.max(0.35, +(z / 1.3).toFixed(3)))}
+          onOpenProjects={() => setProjectsOpen(true)}
+          onReturnCentre={() => {
+            setZoom(1);
+            setSelected(WORLD_DESTINATIONS.find((d) => d.id === "nexus") ?? null);
+          }}
+          onZoomIn={() => setZoom((z) => Math.max(0.35, +(z / 1.3).toFixed(3)))}
+          onZoomOut={() => setZoom((z) => Math.min(3, +(z * 1.3).toFixed(3)))}
           canZoom={mode === "god"}
           mapMode={mapMode}
           onToggleMap={() => setMapMode((m) => !m)}
           guideEnabled={guideEnabled}
         />
+        {projectsOpen ? (
+          <WorldProjectsPanel
+            islands={visibleIslands}
+            selectedId={selected?.id ?? null}
+            onPick={(island) => {
+              setSelected(islandToSelection(island));
+              setProjectsOpen(false);
+            }}
+            onClose={() => setProjectsOpen(false)}
+          />
+        ) : null}
         {searchOpen ? (
           <WorldSearch
             projects={projects}
             technologies={technologies}
             learningPaths={learningPaths}
-            islands={islands}
+            islands={visibleIslands}
             techNodes={techNodes}
             pathMonoliths={pathMonoliths}
             onPick={setSelected}

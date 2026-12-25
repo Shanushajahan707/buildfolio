@@ -18,7 +18,7 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     id: "archipelago",
     label: "Project Archipelago",
     description: "Every published project is an island waiting to be explored.",
-    position: [30, 0, 6],
+    position: [38, 0, 8],
     href: "/projects",
   },
   {
