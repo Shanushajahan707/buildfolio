@@ -5,7 +5,7 @@ import { Billboard, Text } from "@react-three/drei";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { PublicProjectSummary } from "@/types/project";
-import type { ProjectIsland } from "./project-layout";
+import { ARCHIPELAGO_CENTER, type ProjectIsland } from "./project-layout";
 import type { WorldPalette, WorldQuality } from "./theme";
 
 export type BuildingArchetype =
@@ -358,6 +358,69 @@ function FacadeWindows({
     >
       <boxGeometry args={[0.16, 0.22, 0.05]} />
       <meshBasicMaterial transparent opacity={0.9} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+/** Slim floor-slab bands wrapping each facade — reads as storeys, not a monolith. */
+function FloorBands({
+  bounds,
+  accent,
+}: {
+  bounds: { w: number; h: number; d: number };
+  accent: string;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const instances = useMemo(() => {
+    const rows = Math.max(3, Math.min(12, Math.floor(bounds.h * 1.1)));
+    const y0 = 0.55;
+    const y1 = bounds.h - 0.35;
+    const proud = 0.045;
+    const thick = 0.035;
+    const list: { position: THREE.Vector3; scale: THREE.Vector3 }[] = [];
+    for (let r = 0; r < rows; r += 1) {
+      const y = y0 + ((y1 - y0) * r) / Math.max(rows - 1, 1);
+      list.push({
+        position: new THREE.Vector3(0, y, bounds.d / 2 + proud),
+        scale: new THREE.Vector3(bounds.w + proud * 2, thick, 0.02),
+      });
+      list.push({
+        position: new THREE.Vector3(0, y, -bounds.d / 2 - proud),
+        scale: new THREE.Vector3(bounds.w + proud * 2, thick, 0.02),
+      });
+      list.push({
+        position: new THREE.Vector3(bounds.w / 2 + proud, y, 0),
+        scale: new THREE.Vector3(0.02, thick, bounds.d + proud * 2),
+      });
+      list.push({
+        position: new THREE.Vector3(-bounds.w / 2 - proud, y, 0),
+        scale: new THREE.Vector3(0.02, thick, bounds.d + proud * 2),
+      });
+    }
+    return list;
+  }, [bounds]);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    instances.forEach((inst, index) => {
+      matrix.compose(inst.position, quaternion, inst.scale);
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [instances]);
+
+  if (instances.length === 0) return null;
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[undefined, undefined, instances.length]}
+      frustumCulled={false}
+    >
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial color={accent} transparent opacity={0.22} depthWrite={false} />
     </instancedMesh>
   );
 }
@@ -776,13 +839,32 @@ export function ProjectBuildingMesh({
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
 
   const bounds = ARCHETYPE_BOUNDS[archetype];
+  // Archetype components multiply bounds by `scale` AND sit inside the
+  // outer scaled group — the size they actually draw in local units is
+  // bounds*scale. Detail layers (windows, entrance, strips) must use this
+  // effective size or they end up buried inside the building.
+  const localBounds = useMemo(
+    () => ({
+      w: bounds.w * scale,
+      h: bounds.h * scale,
+      d: bounds.d * scale,
+    }),
+    [bounds, scale],
+  );
+  // Face the entrance toward the archipelago district — the "street" all
+  // project buildings front onto.
+  const yaw = useMemo(() => {
+    const dx = ARCHIPELAGO_CENTER[0] - position[0];
+    const dz = ARCHIPELAGO_CENTER[2] - position[2];
+    return Math.atan2(dx, dz);
+  }, [position]);
   const [hovered, setHovered] = useState(false);
   const bodyRef = useRef<THREE.Group>(null);
   const beaconRef = useRef<THREE.Mesh>(null);
   useFrame((_, delta) => {
     const node = beaconRef.current;
     if (node) {
-      const targetY = bounds.h + 1.9 + Math.sin(performance.now() * 0.001 + position[0]) * 0.3;
+      const targetY = localBounds.h + 1.9 + Math.sin(performance.now() * 0.001 + position[0]) * 0.3;
       node.position.y = THREE.MathUtils.damp(node.position.y, targetY, 3, delta);
       node.rotation.y += delta * (selected ? 1.8 : 0.9);
     }
@@ -808,12 +890,23 @@ export function ProjectBuildingMesh({
 
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[2.6, 2.2, 0.7, 20]} />
+      {/* plaza pad — octagonal paved slab with a low curb, not a disc */}
+      <mesh position={[0, -0.38, 0]} receiveShadow>
+        <cylinderGeometry args={[3.0, 3.3, 0.75, 8]} />
         <meshStandardMaterial
           color={palette.structurePrimary}
           roughness={0.7}
           metalness={0.3}
+        />
+      </mesh>
+      <mesh position={[0, -0.02, 0]} receiveShadow>
+        <cylinderGeometry args={[3.18, 3.18, 0.14, 8]} />
+        <meshStandardMaterial
+          color={palette.structurePrimary}
+          emissive={accent}
+          emissiveIntensity={0.12}
+          roughness={0.6}
+          metalness={0.35}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
@@ -839,7 +932,7 @@ export function ProjectBuildingMesh({
       {/* invisible bounding volume — whole building is clickable/hoverable.
           Slightly oversized for forgiving touch selection. */}
       <mesh
-        position={[0, bounds.h / 2 + 0.6, 0]}
+        position={[0, localBounds.h / 2 + 0.6, 0]}
         onClick={handleClick}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -851,13 +944,13 @@ export function ProjectBuildingMesh({
           handleOut();
         }}
       >
-        <cylinderGeometry args={[Math.max(bounds.w, bounds.d) * 0.9, Math.max(bounds.w, bounds.d) * 0.9, bounds.h + 5, 12]} />
+        <cylinderGeometry args={[Math.max(localBounds.w, localBounds.d) * 0.9, Math.max(localBounds.w, localBounds.d) * 0.9, localBounds.h + 5, 12]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       {/* selection beam — unmistakable "you are here" marker */}
       {selected ? (
-        <mesh position={[0, (bounds.h + 5) / 2, 0]}>
-          <cylinderGeometry args={[0.35, 0.6, bounds.h + 5, 12, 1, true]} />
+        <mesh position={[0, (localBounds.h + 5) / 2, 0]}>
+          <cylinderGeometry args={[0.35, 0.6, localBounds.h + 5, 12, 1, true]} />
           <meshBasicMaterial
             color={accent}
             transparent
@@ -868,39 +961,71 @@ export function ProjectBuildingMesh({
           />
         </mesh>
       ) : null}
-      <group ref={bodyRef} position={[0, 0.4, 0]}>
-        <Building
-          accent={accent}
-          palette={palette}
-          quality={quality}
-          scale={scale}
-          seed={seed}
-        />
-        <FacadeWindows
-          bounds={bounds}
-          accent={accent}
-          palette={palette}
-          seed={seed}
-        />
-        <EdgeStrips bounds={bounds} accent={accent} />
-        <EntrancePortal bounds={bounds} accent={accent} palette={palette} />
-        <group position={[bounds.w * 0.3, 0, 0]}>
-          <RoofAntenna bounds={bounds} accent={accent} palette={palette} />
+      {/* street-facing group — building, entrance and walkway all rotate
+          together so the portal looks onto the archipelago "street" */}
+      <group rotation={[0, yaw, 0]}>
+        {/* walkway from the plaza pad to the entrance */}
+        <mesh position={[0, 0.05, localBounds.d / 2 + 1.7]}>
+          <boxGeometry args={[1.8, 0.09, 3.6]} />
+          <meshStandardMaterial
+            color={palette.structurePrimary}
+            roughness={0.85}
+            metalness={0.2}
+          />
+        </mesh>
+        <mesh position={[0, 0.1, localBounds.d / 2 + 1.7]}>
+          <boxGeometry args={[0.14, 0.02, 3.4]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.5} depthWrite={false} />
+        </mesh>
+        <group ref={bodyRef} position={[0, 0.4, 0]}>
+          <Building
+            accent={accent}
+            palette={palette}
+            quality={quality}
+            scale={scale}
+            seed={seed}
+          />
+          <FacadeWindows
+            bounds={localBounds}
+            accent={accent}
+            palette={palette}
+            seed={seed}
+          />
+          <FloorBands bounds={localBounds} accent={accent} />
+          <EdgeStrips bounds={localBounds} accent={accent} />
+          <EntrancePortal bounds={localBounds} accent={accent} palette={palette} />
+          <group position={[localBounds.w * 0.3, 0, 0]}>
+            <RoofAntenna bounds={localBounds} accent={accent} palette={palette} />
+          </group>
+          {/* crown beacon */}
+          <mesh position={[0, localBounds.h + 2.2, 0]}>
+            <octahedronGeometry args={[0.22]} />
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={2}
+              roughness={0.2}
+              metalness={0.4}
+            />
+          </mesh>
         </group>
-        {/* crown beacon */}
-        <mesh position={[0, bounds.h + 2.4, 0]}>
-          <octahedronGeometry args={[0.22]} />
+        {/* entrance marker */}
+        <mesh
+          position={[0, 0.9, localBounds.d / 2 + 1.2]}
+          {...{ onClick: handleClick, onPointerOver: handleOver, onPointerOut: handleOut }}
+        >
+          <boxGeometry args={[0.5, 1.6, 0.2]} />
           <meshStandardMaterial
             color={accent}
             emissive={accent}
-            emissiveIntensity={2}
-            roughness={0.2}
+            emissiveIntensity={1.6}
+            roughness={0.3}
             metalness={0.4}
           />
         </mesh>
       </group>
       {quality !== "low" ? (
-        <Billboard position={[0, 0.4 + bounds.h + 1.7, 0]}>
+        <Billboard position={[0, 0.4 + localBounds.h + 1.7, 0]}>
           <Text
             fontSize={0.42}
             maxWidth={7}
@@ -915,20 +1040,9 @@ export function ProjectBuildingMesh({
           </Text>
         </Billboard>
       ) : null}
-      {/* entrance marker */}
-      <mesh position={[0, 0.9, 2.6]} {...{ onClick: handleClick, onPointerOver: handleOver, onPointerOut: handleOut }}>
-        <boxGeometry args={[0.5, 1.6, 0.2]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={1.6}
-          roughness={0.3}
-          metalness={0.4}
-        />
-      </mesh>
       <mesh
         ref={beaconRef}
-        position={[0, bounds.h + 1.9, 0]}
+        position={[0, localBounds.h + 1.9, 0]}
         onClick={handleClick}
         onPointerOver={handleOver}
         onPointerOut={handleOut}

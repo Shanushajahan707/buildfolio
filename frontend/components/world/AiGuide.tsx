@@ -36,8 +36,8 @@ export function GrandGuide({
   const ringC = useRef<THREE.Mesh>(null);
   const label = useRef<THREE.Sprite>(null);
 
-  // Nameplate texture — drawn once with a serif fallback, then redrawn
-  // when the Spectral SC webfont finishes loading (if it can be fetched).
+  // Nameplate texture — drawn once with a sans fallback, then redrawn
+  // when the Quicksand webfont finishes loading (if it can be fetched).
   const [labelTexture, setLabelTexture] = useState<THREE.CanvasTexture | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -58,14 +58,14 @@ export function GrandGuide({
         ctx.strokeStyle = palette.guideCore;
         ctx.lineWidth = 3;
         ctx.strokeRect(6, 30, canvas.width - 12, 68);
-        ctx.font = '600 44px "Spectral SC", Georgia, serif';
+        ctx.font = '600 44px "Quicksand", ui-sans-serif, system-ui, sans-serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.shadowColor = palette.guideCore;
         ctx.shadowBlur = 18;
         ctx.fillStyle = palette.guideCore;
         ctx.fillText(`✦ ${GUIDE_NAME}`, canvas.width / 2, 52);
-        ctx.font = '500 24px "Spectral SC", Georgia, serif';
+        ctx.font = '500 24px "Quicksand", ui-sans-serif, system-ui, sans-serif';
         ctx.shadowBlur = 8;
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fillText("AI EXPLORATION GUIDE", canvas.width / 2, 92);
@@ -78,10 +78,10 @@ export function GrandGuide({
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href =
-      "https://fonts.googleapis.com/css2?family=Spectral+SC:wght@500;600&display=swap";
+      "https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap";
     document.head.appendChild(link);
     document.fonts
-      .load('600 44px "Spectral SC"')
+      .load('600 44px "Quicksand"')
       .then(() => {
         if (!cancelled) draw();
       })

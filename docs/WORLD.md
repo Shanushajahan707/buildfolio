@@ -80,7 +80,7 @@ frontend/
   gatehouse with lit walkway facing the Project Archipelago.
 - **GrandGuide (ULTRON)** — a ground-level kiosk hologram on the hub
   forecourt (~y8): dais platform, emitter beam, visor, emitter rings
-  and floating nameplate sprite ("Spectral SC" Google Font, loaded at
+  and floating nameplate sprite ("Quicksand" Google Font, loaded at
   runtime with a serif fallback). Click target opens the guide console.
 - **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry is now a
   ground-level neighborhood on its CityGround plaza: a unique
@@ -159,11 +159,17 @@ keywords into six massing types, each now rectilinear architecture:
 | `deck` | Mid-rise slab, recessed deck, parapet, bulkheads |
 | `stack` | Podium + three offset towers |
 
-Every building also gets: procedural window grid (one instanced draw
-call), emissive corner strips, entrance portal (door, canopy, light pool),
-roof antenna, crown beacon, ground glow, an enlarged invisible cylinder
-hitbox (forgiving touch targets), hover/selected scale lift, and — when
-selected — an additive light beam plus enlarged beacon/ring.
+Every building sits on an **octagonal plaza pad** with a low curb and a
+lit entrance walkway facing the archipelago centre — the "street" all
+project buildings front onto (yaw = atan2 toward `ARCHIPELAGO_CENTER`).
+Each also gets: procedural window grid (one instanced draw call) sized to
+the *effective* local bounds (`archetype × scale` — previously details
+were computed from unscaled bounds and could sit inside the mesh),
+floor-slab bands on all four facades, emissive corner strips, entrance
+portal (door, canopy, light pool), roof antenna, crown beacon, ground
+glow, an enlarged invisible cylinder hitbox (forgiving touch targets),
+hover/selected scale lift, and — when selected — an additive light beam
+plus enlarged beacon/ring.
 
 ## Controls
 
