@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GUIDE_NAME } from "./guide-data";
 import type { WorldPalette, WorldQuality } from "./theme";
@@ -35,6 +35,44 @@ export function GrandGuide({
   const ringB = useRef<THREE.Mesh>(null);
   const ringC = useRef<THREE.Mesh>(null);
   const label = useRef<THREE.Sprite>(null);
+  const greet = useRef<THREE.Sprite>(null);
+  const worldPos = useRef(new THREE.Vector3());
+  const reduced = useRef<boolean | null>(null);
+
+  // Proximity greeting bubble — appears when the camera comes near the
+  // kiosk so first-time visitors discover ULTRON is clickable.
+  const greetTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "rgba(6,12,20,0.8)";
+      ctx.strokeStyle = palette.guideCore;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(8, 16, 496, 94, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(232, 108);
+      ctx.lineTo(258, 108);
+      ctx.lineTo(244, 126);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(6,12,20,0.8)";
+      ctx.fill();
+      ctx.font = '600 36px "Quicksand", ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = palette.guideCore;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = "#eaf6ff";
+      ctx.fillText("Need a guide? Click ULTRON", 256, 66);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 4;
+    return texture;
+  }, [palette.guideCore]);
 
   // Nameplate texture — drawn once with a sans fallback, then redrawn
   // when the Quicksand webfont finishes loading (if it can be fetched).
@@ -94,17 +132,45 @@ export function GrandGuide({
     };
   }, [palette.guideCore]);
 
-  useFrame((state) => {
-    if (!figure.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  useFrame((state, delta) => {
+    if (!figure.current || !root.current) return;
+    if (reduced.current === null) {
+      reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    if (reduced.current) return;
     const t = state.clock.elapsedTime;
     figure.current.position.y = 5.0 + Math.sin(t * 0.9) * 0.5;
-    figure.current.rotation.y = Math.sin(t * 0.22) * 0.35;
+
+    // Proximity: when the camera comes near the kiosk ULTRON turns to
+    // face the visitor, pulses with attention and shows the greeting.
+    root.current.getWorldPosition(worldPos.current);
+    const camera = state.camera.position;
+    const near =
+      camera.distanceTo(worldPos.current) < 32 && !selected;
+    if (near) {
+      const target = Math.atan2(
+        camera.x - worldPos.current.x,
+        camera.z - worldPos.current.z,
+      );
+      figure.current.rotation.y = THREE.MathUtils.damp(
+        figure.current.rotation.y,
+        target,
+        5,
+        delta,
+      );
+    } else {
+      figure.current.rotation.y = Math.sin(t * 0.22) * 0.35;
+    }
     if (ringA.current) ringA.current.rotation.z = t * 0.5;
     if (ringB.current) ringB.current.rotation.z = -t * 0.38;
     if (ringC.current) ringC.current.rotation.x = t * 0.3;
-    const pulse = selected ? 1.12 : 1 + Math.sin(t * 1.6) * 0.03;
+    const pulse = selected ? 1.12 : near ? 1.07 : 1 + Math.sin(t * 1.6) * 0.03;
     figure.current.scale.setScalar(0.55 * THREE.MathUtils.lerp(figure.current.scale.x / 0.55, pulse, 0.06));
+    if (greet.current) {
+      const mat = greet.current.material as THREE.SpriteMaterial;
+      mat.opacity = THREE.MathUtils.damp(mat.opacity, near ? 0.95 : 0, 8, delta);
+      greet.current.visible = mat.opacity > 0.02;
+    }
     if (label.current) {
       label.current.position.y = 9.0 + Math.sin(t * 1.1) * 0.35;
       const mat = label.current.material as THREE.SpriteMaterial;
@@ -240,6 +306,17 @@ export function GrandGuide({
           />
         </sprite>
       ) : null}
+
+      {/* proximity greeting bubble */}
+      <sprite ref={greet} position={[0, 11.4, 0]} scale={[5.4, 1.35, 1]} renderOrder={10}>
+        <spriteMaterial
+          map={greetTexture}
+          transparent
+          depthTest={false}
+          depthWrite={false}
+          opacity={0}
+        />
+      </sprite>
     </group>
   );
 }

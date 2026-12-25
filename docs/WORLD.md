@@ -81,7 +81,10 @@ frontend/
 - **GrandGuide (ULTRON)** — a ground-level kiosk hologram on the hub
   forecourt (~y8): dais platform, emitter beam, visor, emitter rings
   and floating nameplate sprite ("Quicksand" Google Font, loaded at
-  runtime with a serif fallback). Click target opens the guide console.
+  runtime with a sans fallback). Proximity-aware: when the camera comes
+  within ~32 units ULTRON turns to face the visitor, pulses with
+  attention and shows a "Need a guide? Click ULTRON" bubble. Click
+  target opens the guide console.
 - **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry is now a
   ground-level neighborhood on its CityGround plaza: a unique
   `DistrictLandmark` silhouette at the center (lighthouse, gyroscope,
