@@ -7,12 +7,14 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
 import * as THREE from "three";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
 import { buildRoadNetwork } from "./city/city-layout";
 import type { ProjectIsland } from "./project-layout";
+import { explorerTouch } from "./explorer-input";
 
 const MINIMAP_SIZE = 168;
 const WORLD_EXTENT = 82;
@@ -285,6 +287,80 @@ export function WorldHints() {
           />
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Virtual joystick for touch explorer modes. Writes normalized axes to
+ * `explorerTouch`, which ExplorerRig consumes inside the render loop.
+ * Rendered only when a non-god mode is active on a coarse pointer.
+ */
+export function ExplorerJoystick() {
+  const baseRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; cx: number; cy: number } | null>(null);
+  const RADIUS = 44;
+
+  const apply = (dx: number, dy: number) => {
+    const len = Math.hypot(dx, dy);
+    const kx = len > 0 ? (dx / len) * Math.min(len, RADIUS) : 0;
+    const ky = len > 0 ? (dy / len) * Math.min(len, RADIUS) : 0;
+    if (knobRef.current) {
+      knobRef.current.style.transform = `translate(${kx}px, ${ky}px)`;
+    }
+    explorerTouch.moveX = kx / RADIUS;
+    explorerTouch.moveY = -ky / RADIUS;
+  };
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const rect = baseRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    drag.current = {
+      id: event.pointerId,
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    apply(event.clientX - drag.current.cx, event.clientY - drag.current.cy);
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    apply(event.clientX - d.cx, event.clientY - d.cy);
+  };
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== event.pointerId) return;
+    drag.current = null;
+    apply(0, 0);
+  };
+
+  // Always release the axes if the joystick unmounts mid-drag.
+  useEffect(
+    () => () => {
+      explorerTouch.moveX = 0;
+      explorerTouch.moveY = 0;
+    },
+    [],
+  );
+
+  return (
+    <div
+      ref={baseRef}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      className="pointer-events-auto absolute bottom-6 left-6 flex h-32 w-32 touch-none select-none items-center justify-center rounded-full border border-border bg-surface/60 backdrop-blur"
+      role="application"
+      aria-label="Movement joystick"
+    >
+      <div className="absolute inset-3 rounded-full border border-border/60" aria-hidden="true" />
+      <div
+        ref={knobRef}
+        className="h-12 w-12 rounded-full border border-accent/60 bg-accent/25 backdrop-blur"
+      />
     </div>
   );
 }

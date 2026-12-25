@@ -20,9 +20,9 @@ import type {
   PublicTheme,
 } from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
-import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import NexusScene, { districtCityBlocks, type WorldControlsRef } from "./NexusScene";
 import { shouldSkipHeavyEffects } from "@/components/animations/DeferredMount";
-import { ExplorerRig, type ExplorerMode } from "./ExplorerRig";
+import { ExplorerRig, type ExplorerMode, type ExplorerObstacle } from "./ExplorerRig";
 import { WorldLiteMap } from "./WorldLiteMap";
 import {
   layoutProjectIslands,
@@ -43,6 +43,7 @@ import { respond as guideRespond } from "./guide-brain";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
   CompassProbe,
+  ExplorerJoystick,
   WorldCompass,
   WorldHints,
   WorldMinimap,
@@ -550,7 +551,9 @@ function WorldOverlay({
           </h1>
           <p className="mt-0.5 hidden max-w-sm truncate text-xs text-muted sm:block">
             {mode !== "god"
-              ? "WASD move · drag or click to look · Shift sprint · Esc release."
+              ? finePointer
+                ? "WASD move · drag or click to look · Shift sprint · Esc release."
+                : "Left stick to move · drag to look around."
               : finePointer
                 ? "Drag to orbit · scroll to zoom · click a beacon."
                 : "Drag to explore · pinch to zoom · tap a beacon."}
@@ -560,24 +563,22 @@ function WorldOverlay({
           </div>
         </div>
         <div className="flex max-w-[60%] flex-wrap items-center justify-end gap-1.5">
-          {finePointer ? (
-            <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
-              {(["god", "explore", "first"] as const).map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  onClick={() => onModeChange(candidate)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    mode === candidate
-                      ? "bg-accent text-background"
-                      : "text-muted hover:text-foreground"
-                  }`}
-                >
-                  {candidate === "god" ? "God" : candidate === "explore" ? "Explore" : "First"}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
+            {(["god", "explore", "first"] as const).map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                onClick={() => onModeChange(candidate)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  mode === candidate
+                    ? "bg-accent text-background"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {candidate === "god" ? "God" : candidate === "explore" ? "Explore" : "First"}
+              </button>
+            ))}
+          </div>
           <span className="rounded-full border border-border bg-surface/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-muted backdrop-blur">
             {mode === "god" ? "God" : mode === "explore" ? "3rd" : "1st"} · {quality}
           </span>
@@ -853,6 +854,36 @@ export default function WorldCanvas({
     () => (ecosystem ? layoutEcoSatellites(ecosystem.nodes) : []),
     [ecosystem],
   );
+  // Collision circles for explorer modes: Nexus tower, ULTRON kiosk,
+  // district landmarks + every instanced district building (reusing the
+  // same generator the renderer uses), and project island pads.
+  const explorerObstacles = useMemo<ExplorerObstacle[]>(() => {
+    const list: ExplorerObstacle[] = [
+      { x: 0, z: 0, r: 5.5 },
+      { x: 8, z: 10, r: 2.4 },
+    ];
+    for (const d of WORLD_DESTINATIONS) {
+      if (d.id === "nexus") continue;
+      const [dx, , dz] = d.position;
+      list.push({ x: dx, z: dz, r: 5 });
+      const city = districtCityBlocks(dx, dz, quality);
+      for (const b of city.bodies) {
+        list.push({
+          x: dx + b.position.x,
+          z: dz + b.position.z,
+          r: Math.max(b.scale.x, b.scale.z) * 0.5 + 0.35,
+        });
+      }
+    }
+    for (const island of visibleIslands) {
+      list.push({
+        x: island.position[0],
+        z: island.position[2],
+        r: island.radius * 0.6,
+      });
+    }
+    return list;
+  }, [quality, visibleIslands]);
   const suggestions = useMemo(
     () => buildGuideSuggestions(projects, technologies, learningPaths),
     [projects, technologies, learningPaths],
@@ -998,6 +1029,7 @@ export default function WorldCanvas({
             <ExplorerRig
               mode={mode}
               palette={palette}
+              obstacles={explorerObstacles}
             />
           ) : null}
         </Canvas>
@@ -1033,6 +1065,7 @@ export default function WorldCanvas({
           onPickIsland={(island) => setSelected(islandToSelection(island))}
           onPickDestination={(destination) => setSelected(destination)}
         />
+        {mode !== "god" && !finePointer ? <ExplorerJoystick /> : null}
         {projectsOpen ? (
           <WorldProjectsPanel
             islands={visibleIslands}

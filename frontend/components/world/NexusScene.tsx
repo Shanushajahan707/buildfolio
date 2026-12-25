@@ -51,7 +51,7 @@ interface CityBlock {
  * and get taller toward the central landmark — a believable downtown
  * gradient instead of random scatter.
  */
-function districtCityBlocks(
+export function districtCityBlocks(
   x: number,
   z: number,
   quality: WorldQuality,

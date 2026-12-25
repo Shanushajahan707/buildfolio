@@ -180,7 +180,10 @@ plus enlarged beacon/ring.
 
 - Left-drag orbits, scroll zooms, right-drag pans (OrbitControls defaults).
 - Mode switcher: **God** (orbit), **Explore** (third-person), **First**
-  (first-person WASD + pointer-lock mouse look).
+  (first-person WASD + pointer-lock mouse look). Spawns on the hub
+  forecourt facing the Nexus; circle collision keeps the walker out of
+  buildings, landmarks, pads and the ULTRON kiosk (obstacle circles are
+  generated from the same `districtCityBlocks` data the renderer uses).
 - Chrome pills: zoom −/+, Map, Search, Projects, ◎ Centre, ✦ ULTRON, Exit.
 - Click empty space (tap, not drag) clears the selection.
 - **Compass** (top-left) shows camera heading; **minimap** (right edge)
@@ -194,8 +197,10 @@ plus enlarged beacon/ring.
 
 - One-finger drag rotates, two-finger pinch zooms, two-finger drag pans —
   OrbitControls touch defaults with `touch-action: none` on the canvas.
-- Mode switcher hidden (explorer modes need keyboard/pointer-lock);
-  gentle auto-rotate keeps the world alive until first touch.
+- Mode switcher now visible on touch too: **Explore**/**First** give a
+  third/first-person walker with a virtual joystick (bottom-left) for
+  movement and one-finger canvas drag for looking — same collision
+  rules as desktop.
 - Same chrome pills with 36–40 px touch targets; Projects panel becomes a
   bottom sheet, side panel on ≥sm screens.
 - Page does not scroll or pinch-zoom while touching the canvas; the rest
