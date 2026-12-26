@@ -3,7 +3,15 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Link from "next/link";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { EcosystemGraph } from "@/types/ecosystem";
 import type { PublicLearningPathSummary } from "@/types/learning-path";
 import type {
@@ -12,9 +20,9 @@ import type {
   PublicTheme,
 } from "@/types/project";
 import { WORLD_DESTINATIONS, type WorldDestination } from "./destinations";
-import NexusScene, { type WorldControlsRef } from "./NexusScene";
+import NexusScene, { districtCityBlocks, type WorldControlsRef } from "./NexusScene";
 import { shouldSkipHeavyEffects } from "@/components/animations/DeferredMount";
-import { ExplorerRig, type ExplorerMode } from "./ExplorerRig";
+import { ExplorerRig, type ExplorerMode, type ExplorerObstacle } from "./ExplorerRig";
 import { WorldLiteMap } from "./WorldLiteMap";
 import {
   layoutProjectIslands,
@@ -34,11 +42,24 @@ import { GuidePanel, type GuideMessage } from "./GuidePanel";
 import { respond as guideRespond } from "./guide-brain";
 import { ArchitectureDirectory } from "./ArchitectureDirectory";
 import {
+  CompassProbe,
+  ExplorerJoystick,
+  WorldCompass,
+  WorldHints,
+  WorldMinimap,
+} from "./navigation";
+import {
   detectWorldQuality,
   qualityDpr,
   resolveWorldPalette,
   type WorldQuality,
 } from "./theme";
+import {
+  ENVIRONMENT_CYCLE,
+  environmentLabel,
+  themeEnvironment,
+  type EnvironmentChoice,
+} from "./environment";
 
 export interface WorldSelection extends WorldDestination {
   project?: PublicProjectSummary | undefined;
@@ -84,7 +105,7 @@ function guideToSelection(): WorldSelection {
     id: "guide:ultron",
     label: `${GUIDE_NAME} — AI Exploration Guide`,
     description: GUIDE_WELCOME,
-    position: [0, 36, 0],
+    position: [8, 4, 10],
     href: null,
   };
 }
@@ -490,6 +511,13 @@ function WorldOverlay({
   guideMessages,
   guideSuggestions,
   onGuideSend,
+  compassNeedleRef,
+  islands,
+  minimapAccent,
+  onPickIsland,
+  onPickDestination,
+  environmentLabel,
+  onCycleEnvironment,
 }: {
   quality: WorldQuality;
   mode: WorldMode;
@@ -513,6 +541,13 @@ function WorldOverlay({
   guideMessages: GuideMessage[];
   guideSuggestions: GuideSuggestion[];
   onGuideSend: (text: string) => void;
+  compassNeedleRef: RefObject<HTMLDivElement | null>;
+  islands: ProjectIsland[];
+  minimapAccent: string;
+  onPickIsland: (island: ProjectIsland) => void;
+  onPickDestination: (destination: WorldDestination) => void;
+  environmentLabel: string;
+  onCycleEnvironment: () => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
@@ -526,31 +561,42 @@ function WorldOverlay({
           </h1>
           <p className="mt-0.5 hidden max-w-sm truncate text-xs text-muted sm:block">
             {mode !== "god"
-              ? "WASD move · drag or click to look · Shift sprint · Esc release."
+              ? finePointer
+                ? "WASD move · drag or click to look · Shift sprint · Esc release."
+                : "Left stick to move · drag to look around."
               : finePointer
                 ? "Drag to orbit · scroll to zoom · click a beacon."
                 : "Drag to explore · pinch to zoom · tap a beacon."}
           </p>
+          <div className="mt-2">
+            <WorldCompass needleRef={compassNeedleRef} />
+          </div>
         </div>
         <div className="flex max-w-[60%] flex-wrap items-center justify-end gap-1.5">
-          {finePointer ? (
-            <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
-              {(["god", "explore", "first"] as const).map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  onClick={() => onModeChange(candidate)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    mode === candidate
-                      ? "bg-accent text-background"
-                      : "text-muted hover:text-foreground"
-                  }`}
-                >
-                  {candidate === "god" ? "God" : candidate === "explore" ? "Explore" : "First"}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className="pointer-events-auto flex rounded-full border border-border bg-surface/80 p-0.5 backdrop-blur">
+            {(["god", "explore", "first"] as const).map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                onClick={() => onModeChange(candidate)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  mode === candidate
+                    ? "bg-accent text-background"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {candidate === "god" ? "God" : candidate === "explore" ? "Explore" : "First"}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onCycleEnvironment}
+            className="pointer-events-auto rounded-full border border-border bg-surface/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur transition-colors hover:text-accent"
+            aria-label="Cycle environment preset"
+          >
+            {environmentLabel}
+          </button>
           <span className="rounded-full border border-border bg-surface/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-muted backdrop-blur">
             {mode === "god" ? "God" : mode === "explore" ? "3rd" : "1st"} · {quality}
           </span>
@@ -757,6 +803,21 @@ function WorldOverlay({
           </button>
         ))}
       </div>
+
+      {!selected ? (
+        <>
+          <div className="pointer-events-none absolute bottom-40 right-3 sm:bottom-44 sm:right-4">
+            <WorldMinimap
+              islands={islands}
+              selectedId={null}
+              accent={minimapAccent}
+              onPickDestination={onPickDestination}
+              onPickIsland={onPickIsland}
+            />
+          </div>
+          <WorldHints />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -787,12 +848,23 @@ export default function WorldCanvas({
   const [projectsOpen, setProjectsOpen] = useState(false);
   const controlsRef = useRef<WorldControlsRef["current"]>(null);
   const flightRef = useRef(false);
+  const needleRef = useRef<HTMLDivElement>(null);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const palette = useMemo(() => resolveWorldPalette(theme?.tokens), [theme]);
   const particlesEnabled = theme?.tokens.world?.effects?.particles !== false;
   const starsEnabled = theme?.tokens.world?.effects?.stars !== false;
   const guideEnabled = theme?.tokens.world?.guide?.enabled !== false;
+  // Atmosphere: the admin theme may declare day/sunset/night via
+  // tokens.world.environment; the visitor can cycle presets in the UI.
+  const [envChoice, setEnvChoice] = useState<EnvironmentChoice>("auto");
+  const tokenEnv = useMemo(() => themeEnvironment(theme?.tokens), [theme]);
+  const effectiveEnv: EnvironmentChoice =
+    envChoice === "auto" ? (tokenEnv ?? "auto") : envChoice;
+  const envLabel =
+    envChoice === "auto" && tokenEnv
+      ? environmentLabel(tokenEnv)
+      : environmentLabel(envChoice);
   const islands = useMemo(() => layoutProjectIslands(projects), [projects]);
   // Each building costs ~30 draw calls — cap how many are rendered per
   // quality tier so low-end devices stay smooth. The Projects panel and
@@ -810,6 +882,36 @@ export default function WorldCanvas({
     () => (ecosystem ? layoutEcoSatellites(ecosystem.nodes) : []),
     [ecosystem],
   );
+  // Collision circles for explorer modes: Nexus tower, ULTRON kiosk,
+  // district landmarks + every instanced district building (reusing the
+  // same generator the renderer uses), and project island pads.
+  const explorerObstacles = useMemo<ExplorerObstacle[]>(() => {
+    const list: ExplorerObstacle[] = [
+      { x: 0, z: 0, r: 5.5 },
+      { x: 8, z: 10, r: 2.4 },
+    ];
+    for (const d of WORLD_DESTINATIONS) {
+      if (d.id === "nexus") continue;
+      const [dx, , dz] = d.position;
+      list.push({ x: dx, z: dz, r: 5 });
+      const city = districtCityBlocks(dx, dz, quality);
+      for (const b of city.bodies) {
+        list.push({
+          x: dx + b.position.x,
+          z: dz + b.position.z,
+          r: Math.max(b.scale.x, b.scale.z) * 0.5 + 0.35,
+        });
+      }
+    }
+    for (const island of visibleIslands) {
+      list.push({
+        x: island.position[0],
+        z: island.position[2],
+        r: island.radius * 0.6,
+      });
+    }
+    return list;
+  }, [quality, visibleIslands]);
   const suggestions = useMemo(
     () => buildGuideSuggestions(projects, technologies, learningPaths),
     [projects, technologies, learningPaths],
@@ -924,12 +1026,14 @@ export default function WorldCanvas({
         >
           <IntroRig />
           <ZoomRig zoom={zoom} controlsRef={controlsRef} flightRef={flightRef} />
+          <CompassProbe needleRef={needleRef} />
           <NexusScene
             palette={palette}
             quality={quality}
             particlesEnabled={particlesEnabled}
             starsEnabled={starsEnabled}
             guideEnabled={guideEnabled}
+            environment={effectiveEnv}
             selectedId={selected?.id ?? null}
             islands={visibleIslands}
             techNodes={techNodes}
@@ -954,6 +1058,7 @@ export default function WorldCanvas({
             <ExplorerRig
               mode={mode}
               palette={palette}
+              obstacles={explorerObstacles}
             />
           ) : null}
         </Canvas>
@@ -983,7 +1088,20 @@ export default function WorldCanvas({
           mapMode={mapMode}
           onToggleMap={() => setMapMode((m) => !m)}
           guideEnabled={guideEnabled}
+          compassNeedleRef={needleRef}
+          islands={visibleIslands}
+          minimapAccent={palette.structureEmissive}
+          onPickIsland={(island) => setSelected(islandToSelection(island))}
+          onPickDestination={(destination) => setSelected(destination)}
+          environmentLabel={envLabel}
+          onCycleEnvironment={() =>
+            setEnvChoice((c) => {
+              const i = ENVIRONMENT_CYCLE.indexOf(c);
+              return ENVIRONMENT_CYCLE[(i + 1) % ENVIRONMENT_CYCLE.length];
+            })
+          }
         />
+        {mode !== "god" && !finePointer ? <ExplorerJoystick /> : null}
         {projectsOpen ? (
           <WorldProjectsPanel
             islands={visibleIslands}

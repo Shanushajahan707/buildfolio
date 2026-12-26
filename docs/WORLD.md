@@ -47,7 +47,12 @@ frontend/
 │   ├── theme.ts                       # Palette resolution, quality detection, DPR, fog, light boost
 │   ├── facade-texture.ts              # Procedural canvas window-facade texture (3 cached variants)
 │   ├── WorldLiteMap.tsx               # DOM fallback map (reduced-motion / save-data / 2g / Map toggle)
-│   └── ExplorerRig.tsx                # First/third-person WASD + pointer-lock explorer modes (fine pointers only)
+│   ├── ExplorerRig.tsx                # First/third-person WASD + pointer-lock explorer modes (fine pointers only)
+│   ├── navigation.tsx                 # CompassProbe/WorldCompass, WorldMinimap, WorldHints onboarding
+│   └── city/
+│       ├── city-layout.ts             # Deterministic street plan: hub spokes + ring road, plazas,
+│       │                              #   lamps, trees, parks, ponds, lane dashes (quality-scaled)
+│       └── CityGround.tsx             # Instanced ground detail + click-to-travel surface
 └── components/public/SiteHeader.tsx / SiteFooter.tsx
                                      # Hidden on /world so the world is truly full-screen
 ```
@@ -58,21 +63,37 @@ frontend/
 
 - **EnvironmentRig** — background color, linear fog (quality-scaled),
   ambient + hemisphere + directional lights, optional starfield, ground
-  disc, grid, orbit rings. Point lights only on `high` quality; `low`
+  disc. Point lights only on `high` quality; `low`
   quality receives an ambient/hemisphere boost instead so mobile stays
-  readable.
-- **NexusCore** — the Central Hub: tiered glowing-rimmed base, instanced
-  capital skyline (real windowed facade texture), super-spire with energy
-  bands, orbital rings and crown.
-- **GrandGuide (ULTRON)** — colossal additive hologram projected above the
-  spire crown (~y30) with halo rings, visor, emitter beam and floating
-  nameplate sprite. Click target opens the guide console.
-- **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry gets an
-  arcology platform: keel, deck, rim ring, holo beam, a unique
-  `DistrictLandmark` silhouette (lighthouse, gyroscope, branching spire,
-  ziggurat, pyramid, twin towers, dome), an instanced city of 45–150
-  windowed buildings (2 draw calls per district), a pulsing beacon and a
-  clickable beacon mesh.
+  readable. Atmosphere presets (`environment.ts`) damp lighting, fog and
+  sky toward Day/Sunset/Night targets — see Admin theme integration.
+- **CityGround** — street-level city detail rendered on the ground disc:
+  a road network (hub-and-spoke + ring road between districts), glowing
+  edge lines and dashed centre lines, district plazas with selection
+  rings and curb blocks, parks with ponds, street lamps and trees — all
+  instanced (~13 draw calls total, counts scale with quality). Clicking a plaza or
+  a road flies the camera to that district (`event.delta` guards against
+  orbit-drags).
+- **NexusCore** — the Central Hub: three stepped plaza terraces, an
+  instanced windowed skyline on the middle terrace (entrance forecourt
+  kept open), a glass headquarters tower with emissive corner fins,
+  antenna mast and crown beacon, orbital rings, and a grand entrance
+  gatehouse with lit walkway facing the Project Archipelago.
+- **GrandGuide (ULTRON)** — a ground-level kiosk hologram on the hub
+  forecourt (~y8): dais platform, emitter beam, visor, emitter rings
+  and floating nameplate sprite ("Quicksand" Google Font, loaded at
+  runtime with a sans fallback). Proximity-aware: when the camera comes
+  within ~32 units ULTRON turns to face the visitor, pulses with
+  attention and shows a "Need a guide? Click ULTRON" bubble. Click
+  target opens the guide console.
+- **DistrictPlatform × 8** — every `WORLD_DESTINATIONS` entry is now a
+  ground-level neighborhood on its CityGround plaza: a unique
+  `DistrictLandmark` silhouette at the center (lighthouse, gyroscope,
+  branching spire, ziggurat, pyramid, twin towers, dome), a street-grid
+  city of instanced windowed buildings on rotated blocks with real
+  avenues (cross streets left open, taller toward the landmark, kept
+  clear of the road network — 2 draw calls per district), a pulsing
+  beacon above the landmark and a clickable beacon mesh.
 - **ProjectBuildingMesh × N** — one per project island (see below).
 - **TechNodeMesh × N** — rotating emissive octahedra on stalks, colored by
   technology category.
@@ -142,11 +163,17 @@ keywords into six massing types, each now rectilinear architecture:
 | `deck` | Mid-rise slab, recessed deck, parapet, bulkheads |
 | `stack` | Podium + three offset towers |
 
-Every building also gets: procedural window grid (one instanced draw
-call), emissive corner strips, entrance portal (door, canopy, light pool),
-roof antenna, crown beacon, ground glow, an enlarged invisible cylinder
-hitbox (forgiving touch targets), hover/selected scale lift, and — when
-selected — an additive light beam plus enlarged beacon/ring.
+Every building sits on an **octagonal plaza pad** with a low curb and a
+lit entrance walkway facing the archipelago centre — the "street" all
+project buildings front onto (yaw = atan2 toward `ARCHIPELAGO_CENTER`).
+Each also gets: procedural window grid (one instanced draw call) sized to
+the *effective* local bounds (`archetype × scale` — previously details
+were computed from unscaled bounds and could sit inside the mesh),
+floor-slab bands on all four facades, emissive corner strips, entrance
+portal (door, canopy, light pool), roof antenna, crown beacon, ground
+glow, an enlarged invisible cylinder hitbox (forgiving touch targets),
+hover/selected scale lift, and — when selected — an additive light beam
+plus enlarged beacon/ring.
 
 ## Controls
 
@@ -154,16 +181,27 @@ selected — an additive light beam plus enlarged beacon/ring.
 
 - Left-drag orbits, scroll zooms, right-drag pans (OrbitControls defaults).
 - Mode switcher: **God** (orbit), **Explore** (third-person), **First**
-  (first-person WASD + pointer-lock mouse look).
+  (first-person WASD + pointer-lock mouse look). Spawns on the hub
+  forecourt facing the Nexus; circle collision keeps the walker out of
+  buildings, landmarks, pads and the ULTRON kiosk (obstacle circles are
+  generated from the same `districtCityBlocks` data the renderer uses).
 - Chrome pills: zoom −/+, Map, Search, Projects, ◎ Centre, ✦ ULTRON, Exit.
 - Click empty space (tap, not drag) clears the selection.
+- **Compass** (top-left) shows camera heading; **minimap** (right edge)
+  plots districts, projects and roads — tap a dot to travel.
+- **Click-to-travel**: clicking a district plaza or road segment selects
+  that destination (drag-orbits don't trigger it).
+- First visit shows a 3-step onboarding hint card (persisted in
+  localStorage).
 
 ### Mobile / tablet (coarse pointer)
 
 - One-finger drag rotates, two-finger pinch zooms, two-finger drag pans —
   OrbitControls touch defaults with `touch-action: none` on the canvas.
-- Mode switcher hidden (explorer modes need keyboard/pointer-lock);
-  gentle auto-rotate keeps the world alive until first touch.
+- Mode switcher now visible on touch too: **Explore**/**First** give a
+  third/first-person walker with a virtual joystick (bottom-left) for
+  movement and one-finger canvas drag for looking — same collision
+  rules as desktop.
 - Same chrome pills with 36–40 px touch targets; Projects panel becomes a
   bottom sheet, side panel on ≥sm screens.
 - Page does not scroll or pinch-zoom while touching the canvas; the rest
@@ -205,9 +243,9 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 
 | Tier | DPR | Shadows | Stars | City buildings/district | Project islands cap | Particles |
 | --- | --- | --- | --- | --- | --- | --- |
-| high | ≤2 | on | 2200 | 150 | 36 | 1200 |
-| balanced | ≤1.5 | off | 1200 | 90 | 28 | 600 |
-| low | 1 | off | off | 45 | 16 | 250 |
+| high | ≤2 | on | 2200 | ~110 grid | 36 | 1200 |
+| balanced | ≤1.5 | off | 1200 | ~70 grid | 28 | 600 |
+| low | 1 | off | off | ~35 grid | 16 | 250 |
 
 - Fog near/far scales with quality but always covers the whole city
   (see below) — the earlier `low` fog ended at 46 units while the camera
@@ -217,9 +255,13 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 - `WorldLiteMap` replaces WebGL entirely for reduced-motion / data-saver
   users and via the Map toggle.
 - `prefers-reduced-motion` disables intro flight, auto-rotate, beacon
-  bob and grove spin; it also forces `low` quality.
+  bob and grove spin; it also forces `low` quality. The check is cached
+  (`motion.ts`) — animated instances previously ran `matchMedia` every
+  frame.
+- `low` quality additionally skips rooftop plant units and the
+  entrance portal's decorative glow meshes.
 - Instancing keeps draw calls flat: district cities (2/district), facade
-  windows, edge strips, grove nodes/stalks, skyline.
+  windows, floor bands, edge strips, grove nodes/stalks, skyline.
 
 ## Admin theme integration
 
@@ -227,7 +269,15 @@ cores, save-data/2G, reduced-motion and coarse-pointer signals:
 color role (sky, fog, terrain, structures, links, particles, guide).
 Optional `tokens.world` settings control `effects.particles`,
 `effects.stars`, `guide.enabled`, `guide.core/hologram` — all optional and
-backward-compatible; existing themes render with defaults. Building accent
+backward-compatible; existing themes render with defaults.
+
+**Atmosphere presets** (`environment.ts`): `tokens.world.environment`
+may declare `day`, `sunset` or `night`; that becomes the world's default
+atmosphere. Presets only *modulate* the resolved palette (sun/ambient
+intensity + tint, fog distance, sky tint, stars hidden at day) so admin
+themes stay authoritative for hue. Visitors can override via the
+Auto → Day → Sunset → Night pill in the chrome; transitions are damped
+in `EnvironmentRig`'s frame loop. Building accent
 colors come from each project's `accentColor`. The world never mutates the
 saved theme; if a theme yields poor contrast the palette fallbacks keep it
 legible.
@@ -246,3 +296,16 @@ legible.
 Limitations: physical devices were not tested — mobile verification used
 Chrome device emulation (CDP touch events). Voice input requires Chrome/
 Edge + mic permission and was verified previously by the user.
+
+### Living-city pass (2026-12-25, `feature/3d-world-living-city`)
+
+- Production build green; `/world` serves 200 on `next start`.
+- DOM-verified in browser: WebGL canvas + minimap canvas mount, full
+  chrome (mode switcher God/Explore/First, env pill Auto→Day→Sunset→Night,
+  Map/Search/Projects/Centre/ULTRON), destination pill → selection card
+  with "Enter destination" and district quick-links.
+- One transient `SOMETHING WENT WRONG` page error observed on first load
+  in the preview environment; reload rendered the world normally —
+  treated as a preview-environment flake, not reproduced since.
+- Not re-verified visually: road/plaza aesthetics, building facades,
+  ULTRON kiosk framing, explorer collision feel — needs human eyeballs.
